@@ -8,7 +8,7 @@
 - `styles/palette.css`、`styles/themes.css`：原始色板、主题取值与 VitePress 颜色桥接。
 - `styles/tokens.css`：字号、间距、圆角等尺度；具体数值以源码为准。
 - `styles/base.css`：正文、表格、公式与图示的公共排版。
-- `styles/layout.css`、`styles/components/data-display.css`：可直接用于静态 HTML 的布局与展示类。
+- `styles/layout.css`、`styles/components/data-display.css`、`styles/components/article.css`：可直接用于静态 HTML 的布局、展示与独立长文排版类。
 
 ## 颜色与尺度
 
@@ -46,6 +46,7 @@
 - 状态块：`.cs-state` 与 `.cs-state--pass`、`.cs-state--warn`、`.cs-state--fail`。
 - 数字与等宽文本：`.cs-num`、`.cs-mono`。
 - 原生横线表格：`.cs-line-table`，窄标签列使用 `.cs-line-table__label`。
+- 独立长文静态排版（需在 frontmatter 声明 `pageClass: cs-article`）：`.cs-table-wrap`（表格滚动容器，配合 `.cs-cols-3` / `.cs-cols-4` / `.cs-table--wide` / `.cs-cell-code`）、`figure.cs-fig`（静态 SVG 图示与语义绘图类）、`.cs-pair`（正反对照块）、`.cs-spec`（结构化规格清单块）、`.cs-annot` / `.cs-seg`（原文语义拆解块）、`ol.cs-steps`（编号步骤列表）、`.cs-facts`（事实键值列表）。
 
 HTML 表格的结构与阅读形式按根规范选择。`base.css` 提供单元格间距和顶对齐；VitePress 的默认边框、背景与窄屏行为仍可能影响最终呈现，必要时用局部类调整。局部样式限定在当前展示范围内，避免影响整页其他表格或标题。
 

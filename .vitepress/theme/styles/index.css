@@ -21,6 +21,7 @@
 @import './components/lab.css';
 @import './components/controls.css';
 @import './components/data-display.css';
+@import './components/article.css';
 @import './components/prompt-context.css';
 @import './components/memory.css';
 @import './components/knowledge-rag.css';
