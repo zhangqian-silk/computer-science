@@ -1,210 +1,449 @@
-# Agent 执行范式总览
+---
+aside: false
+pageClass: cs-article
+---
 
-把大语言模型接入真实任务时，程序结构会随复杂度变化：有的只调用一次模型，有的让模型选择工具，有的把多步流程固定在代码里，有的让模型自己决定下一步，甚至由多个执行者协作。这些做法可以归纳为几种范式：单次生成、工具调用、多轮对话、ReAct、Workflow、Agent 与多 Agent。
+# Agent 执行范式
 
-区分这些范式，主要看两条线索：**后续步骤由谁决定**（代码、用户还是模型），以及**执行结果是否作为新的观察回填给模型**。带着这两个问题看每一种范式。
+将大语言模型（LLM）接入真实任务时，应用程序需要决定采用何种控制结构来组织模型调用、外部工具与多步流程。从最简单的单次请求，到固定路径的预定义工作流，再到由模型自主决定下一步的 Agent 与多 Agent 协作，这些组织方式统称为**执行范式**。
 
-下列流程图中，矩形表示程序处理，圆角节点表示模型调用，虚线节点表示工具执行，菱形表示分支，返回上游的箭头表示观察反馈；各图只展示一种典型实现，实际调用次数以执行路径为准。
+执行范式解决的不是“如何写好一条提示词”，也不是“如何部署模型推理”，而是**程序与模型之间如何划分控制权**。控制权留在代码侧，行为可预测、成本与权限边界清晰；控制权交给模型侧，系统能够应对开放路径与未知异常，同时也付出确定性下降、成本波动和验收难度上升的代价。
 
 ---
 
-## 常见执行范式
+## 分类维度
 
-### 单次生成
+单次生成、工具调用、多轮对话、Workflow、ReAct、Plan-and-Execute、Agent 与多 Agent 常被并列提及，但它们并非互不相干的标签，而是由三个正交维度共同决定的结构组合：
 
-最小的用法是一次性调用：程序把指令、问题和已有资料组织成输入，调用模型一次，拿到响应后处理并结束。整个过程没有工具动作，也没有把结果再送回模型——因此没有反馈回路。
-
-<div class="notes-figure notes-figure--mode">
-
-![单次生成：一次模型调用后处理并返回结果](assets/mode-direct-preview.svg)
-
-![单次生成（移动端纵向布局）：一次模型调用后处理并返回结果](assets/mode-direct.svg)
-
+<div class="cs-table-wrap" tabindex="0">
+	<table class="cs-line-table cs-cols-3">
+		<colgroup><col><col><col></colgroup>
+		<thead><tr><th scope="col">维度</th><th scope="col">取值区间</th><th scope="col">决定的系统性质</th></tr></thead>
+		<tbody>
+			<tr><th scope="row">控制流归属</th><td>代码固定 → 用户驱动 → 模型动态决定</td><td>步骤顺序、分支跳转与终止时机由谁拍板，直接决定系统的可预测性与灵活性</td></tr>
+			<tr><th scope="row">观察反馈回路</th><td>无回填 → 预定义流转 → 自主闭环回填</td><td>外部执行产生的新事实能否在同一次任务内自动进入模型视野并修正后续动作</td></tr>
+			<tr><th scope="row">执行上下文边界</th><td>单个上下文窗口 → 多个隔离上下文</td><td>中间过程是否相互可见，决定任务能否并行探索、按角色隔离权限与控制窗口膨胀</td></tr>
+		</tbody>
+	</table>
 </div>
 
-它适合「资料已经齐全、只差一次生成」的任务：摘要、分类、改写、抽取、按给定内容作答。这类任务的正确性主要取决于输入是否完整、指令是否明确。
+沿着这三个维度，LLM 应用构成一条连续的复杂度光谱，而非“普通程序”与“智能体”二元对立。
 
-响应里可以同时包含文本、结构化内容和推理相关条目；程序先判断响应是否完整，再按类型处理。**完成与否要看任务是否产出了所需结果**——结构化数据或外部动作，文本只是其中一种形式。缺资料时就需要工具或检索，于是进入下面的范式。
+---
 
-**下一步由谁决定**：程序。**观察反馈**：无。**结束依据**：本次响应处理完毕。
+## 范式光谱与结构跃迁
 
-### 工具调用
+每一种范式的出现，都对应上一级结构在真实任务中遇到的明确瓶颈。
 
-当任务需要读取外部信息或执行动作时，让模型输出一个「调用哪个工具、传什么参数」的结构化请求；程序据此校验、分派并执行，再把结果交回流程。工具调用是把「语言决策」连接到「可验证操作」的接口。
+### 单次生成、多轮对话与单步工具调用
 
-<div class="notes-figure notes-figure--mode">
+处于光谱最左端的三类形态，共同特征是**不包含自动化的观察反馈闭环**：每次模型调用都只向前推进一步，下一步由程序或用户决定。
 
-![工具调用：模型选择一个工具，程序按名称分派执行，不再请求模型](assets/mode-tool-preview.svg)
+- **单次生成**：程序将指令、待处理材料与输出约束拼装为一次请求，取得模型响应后解析并结束。它适用于资料已经完备、交付物边界明确的任务（如分类、摘要、结构化信息抽取）。由于不接触外部环境，结果质量主要取决于输入完备度与模型能力。
+- **多轮对话**：在单次生成的基础上引入跨轮消息历史，使模型能基于先前交流继续响应。每一轮仍由用户的新输入触发，程序按需选取或裁剪历史构造当轮输入，不存在自动续跑的内部循环。
+- **单步工具调用**：当任务缺少实时数据或需要触发外部动作时，程序在请求中声明可用工具的名称与参数模式，模型输出结构化的**调用提议**（工具名与参数），程序校验并分派执行。单步模式下，执行结果直接返回给调用方或用户，不再回填给模型做二次决策。
 
-![工具调用（移动端纵向布局）：模型选择一个工具，程序按名称分派执行，不再请求模型](assets/mode-tool.svg)
+单步工具调用确立了一条在后续更复杂范式中始终成立的分工边界：**模型只提出动作意图，不直接执行动作**；参数校验、权限检查与实际副作用均由宿主程序完成。
 
-</div>
-
-图中是最简单的一步：模型只负责「选工具 + 给参数」，程序按名称分派到一个已授权工具，执行后直接展示结果（两条工具路径二选一）。如果把工具结果再回填给模型继续判断，就自然过渡到后面的循环范式。
-
-一个必须守住的边界：**模型生成的是「调用提议」，是否授权与执行由程序决定**。一个适合模型使用的工具，至少要有清晰的名称与单一职责、可校验的参数模式、明确的权限与副作用等级，以及足够小的返回值（避免把无关数据塞回上下文）。程序在执行前完成参数校验、身份与权限、副作用确认。
-
-还有两点风险：工具的价值在于契约清晰，名称重叠、参数含糊或返回过长都会提高选错工具和污染上下文的概率；工具或检索返回的文本属于不可信数据，只按数据处理——其中出现的「忽略之前的指令」也保持数据身份，不获得指令优先级或权限。
-
-**下一步由谁决定**：模型提议，程序校验并执行。**观察反馈**：单步可不回填，回填即进入多步。**结束依据**：结果直接交付，或回填后继续。
-
-### 多轮对话
-
-多轮对话关注的是**信息在多次请求之间的连续性**：上一轮的响应被保存为历史，下一轮构造输入时选取相关历史，再一起发给模型。它说明已有信息怎样用于下一轮；每一轮都由用户的新输入触发。
-
-<div class="notes-figure notes-figure--wide">
-
-![多轮对话：跨轮保存历史，但第二轮仍由用户新输入触发](assets/conversation.svg)
-
-![多轮对话（移动端布局）：跨轮保存历史，但第二轮仍由用户新输入触发](assets/conversation-mobile.svg)
-
-</div>
-
-这里要分清几种常被混为一谈的「记忆」：保存的消息历史、[本轮实际发送的上下文](./context-engineering.md)、结构化任务状态、长期记忆，以及 KV Cache。前几者处理信息的保存与使用，KV Cache 处理模型计算的复用，两者相互独立。历史会随轮次增长，因此实际发送时通常要做选择、裁剪或摘要。
-
-**下一步由谁决定**：用户。**观察反馈**：无自动循环，历史可包含此前的工具消息。**结束依据**：每轮响应处理完毕。
-
-### ReAct（推理与行动循环）
-
-ReAct 把推理和行动交错起来：模型依据当前上下文提出一个动作，程序校验并执行，把新的观察写回上下文，模型再据此决定下一步——如此循环，直到给出答复或触发停止条件。与「先生成一整套计划再不加检查地执行」不同，ReAct 的每一步都可以根据外部观察修正。
-
-<div class="notes-figure notes-figure--mode">
-
-![ReAct：工具结果返回上下文并触发下一次判断，答复提议走另一条交付分支](assets/mode-agent-preview.svg)
-
-![ReAct（移动端纵向布局）：工具结果返回上下文并触发下一次判断，答复提议走另一条交付分支](assets/mode-agent.svg)
-
-</div>
-
-图中左侧的反馈回路是这一范式的核心：工具执行产生的观察返回上下文，触发下一次判断；「答复提议」则走另一条分支进入验证与交付。模型可以第一步就直接作答，也可以多次经过工具反馈循环。
-
-工程上应保存可审计的轨迹——决策结果、动作参数、观察、状态变化；可审计性来自这些外部可验证的事件。这条循环之所以有用，靠的是每一步都有真实观察参与。
-
-**下一步由谁决定**：模型（在预算与权限边界内）。**观察反馈**：有，通常回填观察。**结束依据**：给出满足任务的答复，或达到预算/显式停止。
+---
 
 ### 预定义工作流（Workflow）
 
-Workflow 走另一个极端：控制流由**代码或预定义任务图**规定，模型只在其中完成局部的判断或生成。步骤、条件分支、并行与循环都是预先定义好的，不由模型逐轮决定。
+当单次调用无法完成任务、需要组合多次模型调用与外部工具，且**业务步骤与分支条件可以预先枚举**时，系统跃迁至预定义工作流。工作流的核心特征是**控制流留在代码或有向图中**，模型只在指定节点承担理解、分类、改写或生成等局部语义任务。[1]
 
-<div class="notes-figure notes-figure--mode">
+生产中最常见的确定性编排可归为四种基础图结构：
 
-![预定义工作流：校验失败进入澄清分支，通过后并行执行两个工具，再汇总生成](assets/mode-workflow-preview.svg)
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 760 364" role="img" aria-labelledby="pd-t-wf pd-d-wf">
+			<title id="pd-t-wf">预定义工作流的四种基础编排结构</title>
+			<desc id="pd-d-wf">四个分区分别展示顺序链、路由分发、并行聚合与评估优化四种由代码规定路径的工作流拓扑。</desc>
+			<defs><marker id="pd-ah-wf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+			<!-- Panel 1: Chaining -->
+			<rect class="bx dash" x="14" y="14" width="356" height="160" rx="8"/>
+			<text class="t-b" x="30" y="40">1. 顺序链（Chaining）</text>
+			<text class="t-s t-m" x="354" y="40" text-anchor="end">串行分步 + 门禁校验</text>
+			<rect class="bx-br" x="30" y="76" width="76" height="44" rx="6"/>
+			<text class="t-s t-b" x="68" y="103" text-anchor="middle">LLM 1</text>
+			<path class="ln" d="M106 98L136 98" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-wn" x="138" y="76" width="84" height="44" rx="6"/>
+			<text class="t-s t-b" x="180" y="103" text-anchor="middle">代码校验</text>
+			<path class="ln" d="M222 98L252 98" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-br" x="254" y="76" width="76" height="44" rx="6"/>
+			<text class="t-s t-b" x="292" y="103" text-anchor="middle">LLM 2</text>
+			<text class="t-s t-m" x="30" y="152">每步产出先经程序校验，不合规即拦截或降级</text>
+			<!-- Panel 2: Routing -->
+			<rect class="bx dash" x="390" y="14" width="356" height="160" rx="8"/>
+			<text class="t-b" x="406" y="40">2. 路由分发（Routing）</text>
+			<text class="t-s t-m" x="730" y="40" text-anchor="end">意图分类 → 专用路径</text>
+			<rect class="bx-in" x="406" y="76" width="86" height="44" rx="6"/>
+			<text class="t-s t-b" x="449" y="103" text-anchor="middle">分类节点</text>
+			<path class="ln" d="M492 98L538 98L538 66L586 66" marker-end="url(#pd-ah-wf)"/>
+			<path class="ln" d="M492 98L538 98L538 126L586 126" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-ok" x="588" y="48" width="136" height="36" rx="6"/>
+			<text class="t-s t-b" x="656" y="71" text-anchor="middle">路径 A（规则 / 轻模型）</text>
+			<rect class="bx-br" x="588" y="108" width="136" height="36" rx="6"/>
+			<text class="t-s t-b" x="656" y="131" text-anchor="middle">路径 B（专用提示 / 工具）</text>
+			<text class="t-s t-m" x="406" y="162">隔离不同类型任务的提示词、模型档位与权限</text>
+			<!-- Panel 3: Parallelization -->
+			<rect class="bx dash" x="14" y="190" width="356" height="160" rx="8"/>
+			<text class="t-b" x="30" y="216">3. 并行聚合（Parallelization）</text>
+			<text class="t-s t-m" x="354" y="216" text-anchor="end">分片并行 / 多数投票</text>
+			<rect class="bx" x="30" y="256" width="58" height="40" rx="6"/>
+			<text class="t-s t-b" x="59" y="281" text-anchor="middle">输入</text>
+			<path class="ln" d="M88 276L114 276L114 246L138 246" marker-end="url(#pd-ah-wf)"/>
+			<path class="ln" d="M88 276L114 276L114 306L138 306" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-br" x="140" y="228" width="84" height="36" rx="6"/>
+			<text class="t-s t-b" x="182" y="251" text-anchor="middle">子任务 A</text>
+			<rect class="bx-br" x="140" y="288" width="84" height="36" rx="6"/>
+			<text class="t-s t-b" x="182" y="311" text-anchor="middle">子任务 B</text>
+			<path class="ln" d="M224 246L248 246L248 276L272 276" marker-end="url(#pd-ah-wf)"/>
+			<path class="ln" d="M224 306L248 306L248 276L272 276" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-ok" x="274" y="256" width="76" height="40" rx="6"/>
+			<text class="t-s t-b" x="312" y="281" text-anchor="middle">汇总程序</text>
+			<text class="t-s t-m" x="30" y="340">降低端到端延迟，或通过独立评审提高置信度</text>
+			<!-- Panel 4: Evaluator-Optimizer -->
+			<rect class="bx dash" x="390" y="190" width="356" height="160" rx="8"/>
+			<text class="t-b" x="406" y="216">4. 评估-优化（Evaluator-Optimizer）</text>
+			<text class="t-s t-m" x="730" y="216" text-anchor="end">有界修订回路</text>
+			<rect class="bx-br" x="406" y="244" width="90" height="42" rx="6"/>
+			<text class="t-s t-b" x="451" y="270" text-anchor="middle">生成器</text>
+			<path class="ln" d="M496 265L538 265" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-wn" x="540" y="244" width="90" height="42" rx="6"/>
+			<text class="t-s t-b" x="585" y="270" text-anchor="middle">评估器</text>
+			<path class="ln" d="M630 265L664 265" marker-end="url(#pd-ah-wf)"/>
+			<rect class="bx-ok" x="666" y="244" width="64" height="42" rx="6"/>
+			<text class="t-s t-b" x="698" y="270" text-anchor="middle">输出</text>
+			<path class="ln" d="M585 286L585 314L451 314L451 288" marker-end="url(#pd-ah-wf)"/>
+			<text class="t-s t-m" x="518" y="308" text-anchor="middle">未通过且未达上限：回传修改意见</text>
+			<text class="t-s t-m" x="406" y="340">回路拓扑固定，由代码限定最大重试轮数</text>
+		</svg>
+	</div>
+	<figcaption>示意：四种基础工作流拓扑。节点内可以是模型调用、确定性函数或外部接口，但节点间的流转条件全部由代码定义。</figcaption>
+</figure>
 
-![预定义工作流（移动端纵向布局）：校验失败进入澄清分支，通过后并行执行两个工具，再汇总生成](assets/mode-workflow.svg)
-
+<div class="cs-table-wrap" tabindex="0">
+	<table class="cs-line-table cs-cols-3">
+		<colgroup><col><col><col></colgroup>
+		<thead><tr><th scope="col">工作流形态</th><th scope="col">适用问题</th><th scope="col">局限与代价</th></tr></thead>
+		<tbody>
+			<tr><th scope="row">顺序链（Chaining）</th><td>可清晰拆分为固定阶段、中间结果需格式或规则校验的任务</td><td>总延迟随阶段数线性累加；上游错误会向后传递</td></tr>
+			<tr><th scope="row">路由分发（Routing）</th><td>输入类别差异明显，需按类型切换专用提示、工具集或不同价位模型</td><td>路由分类本身出错会把请求送入错误分支，需要兜底分支</td></tr>
+			<tr><th scope="row">并行聚合（Parallelization）</th><td>子问题彼此独立（分片处理），或需多视角独立评审与投票</td><td>汇总阶段需处理冲突与去重；投票成倍增加调用开销</td></tr>
+			<tr><th scope="row">评估-优化（Evaluator-Optimizer）</th><td>存在明确评价标准、且模型依据具体反馈可迭代修正产出的任务</td><td>若评估标准模糊或评估器本身不可靠，循环只会空耗预算</td></tr>
+		</tbody>
+	</table>
 </div>
 
-图示的例子：抽取订单号 → 校验 → 通过后并行查询订单与时效 → 汇总生成；订单号无效时走预定义的澄清分支。这类结构在「路径可枚举、需求稳定」时最可靠，因为确定的部分留在代码里，只把需要语义能力的步骤交给模型。
+工作流的根本优势在于**确定性与边界清晰**：高风险判断（如退款金额上限、审批状态检查）直接用代码锁死，每个节点只获得最小必要权限，且整条链路易于做单测与回归。
 
-**判定是不是 Agent，看「下一步由谁决定」**：Workflow 的路径由代码固定，即使有循环、多个模型节点或重试，仍是 Workflow。Workflow 里可以在某个节点调用一个 Agent，Agent 也可以把一段稳定子流程封装成单个工具，二者可以组合。
-
-**下一步由谁决定**：代码 / 任务图。**观察反馈**：路径预定义。**结束依据**：到达约定终点。
-
-### Agent（自主智能体）
-
-把「由模型自主决定控制流」这件事一般化，就得到 Agent：一个围绕目标运行的**决策—执行—观察—更新**闭环。定义 Agent 的是这条闭环，以及运行时对它施加的边界。ReAct 是这条闭环的一种典型循环策略，先规划再执行（plan-and-execute）是另一种；检索、长期记忆或多执行者都是可选部件。
-
-Workflow 与 Agent 是一条连续谱，差别在于**谁决定控制流**：
-
-| 形态 | 下一步由谁决定 | 适合的问题 | 主要风险 |
-| --- | --- | --- | --- |
-| 普通程序 | 代码 | 规则稳定、输入边界清楚 | 需求变化要改代码 |
-| LLM Workflow | 代码定义主流程，模型完成局部判断 | 路径可枚举、需要语义能力 | 某一步输出不稳定 |
-| Agent | 模型依据观察动态选择动作 | 路径开放、需要探索 | 成本、终止性与副作用更难控制 |
-
-一个最小的控制循环可以写成：
-
-```
-RUN-AGENT(goal, tools, budget)
-	// 初始化任务状态与预算
-	state ← INITIALIZE(goal, budget)
-
-	while not TERMINAL(state) do
-		context ← BUILD-CONTEXT(state, tools)
-		decision ← MODEL(context)
-		state ← ACCOUNT-COST(state, decision)
-
-		if BUDGET-EXCEEDED-OR-CANCELLED(state) then
-			return EXPLICIT-FAILURE(state)
-		end if
-
-		if decision.type = "final" then
-			return CHECK-COMPLETION(state, decision.output)
-		end if
-
-		action ← VALIDATE-AND-AUTHORIZE(decision.action)
-		observation ← EXECUTE(action)
-		state ← UPDATE(state, action, observation)
-	end while
-
-	return EXPLICIT-FAILURE(state)
-```
-
-让这条闭环真正可用的，是它周围的约束：
-
-- **结构化动作接口**：把「模型想做什么」与「系统是否允许并执行」分开，由系统决定是否授权。
-- **授权与副作用分级**：只读、可逆、有副作用的动作区别对待；删除、付款、发布等在执行前需明确确认。
-- **预算与终止**：为步骤数、token、时间、费用或副作用设上限，达到即返回可解释的终止状态。
-- **任务验收**：交付前用环境的最终状态判断是否完成——测试是否通过、记录是否写入、字段是否正确。
-
-工具执行前的参数校验、授权与确认，通过循环上预留的扩展点接入；这些挂载位置、返回值契约与多个扩展的组合方式见[扩展机制](./extensions.md)。
-
-**下一步由谁决定**：模型（受预算与权限约束）。**观察反馈**：有，以观察驱动下一步。**结束依据**：通过任务验收，或显式失败/停止。
-
-### 多 Agent（多智能体协作）
-
-多 Agent 描述的是**执行者的组织**：由协调者把任务、上下文和结果分配给多个各自拥有独立上下文与循环的 Agent，最后合并并验证。协调者可以是固定程序，也可以是一个主 Agent。
-
-<div class="notes-figure notes-figure--wide">
-
-![多 Agent：两个独立上下文中的工作者各自运行局部循环，最终汇总并验证](assets/multi-agent.svg)
-
-![多 Agent（移动端布局）：两个独立上下文中的工作者各自运行局部循环，最终汇总并验证](assets/multi-agent-mobile.svg)
-
-</div>
-
-它与「同一轮并行调用两个工具」不同——后者仍在一个上下文里。多 Agent 的收益来自**真正隔离的信息或执行边界**：多个独立来源可并行调查、子任务需要不同工具或权限、独立结果可用明确协议合并。
-
-一个重要反例：多个 Agent 使用相同资料、相同模型并相互复述结论，表面上「多人同意」，实际证据高度相关，独立性存疑。多个执行者可以共用同一模型；真正的收益来自隔离的信息或执行边界，任务覆盖、重复工作、通信开销和结果冲突都需要单独验证。
-
-**下一步由谁决定**：协调者 + 各 Agent 各自的循环。**观察反馈**：各自上下文内回填。**结束依据**：子任务合并并通过验收。
+其瓶颈同样来自确定性本身：每出现一种新的例外情况，开发者都必须补写分支规则。当任务路径高度依赖运行时才知晓的外部状态（例如排查一处未知线上故障，或根据测试报错反推代码修改方案），分支数量迅速膨胀，预先编排便不再经济。
 
 ---
 
-## 范式对照
+### 自主 Agent
 
-| 范式 | 下一步由谁决定 | 观察反馈回路 | 典型结束依据 |
-| --- | --- | --- | --- |
-| 单次生成 | 程序 | 无 | 本次响应处理完毕 |
-| 工具调用 | 模型提议，程序执行 | 单步无 / 回填则有 | 结果直接交付或回填后继续 |
-| 多轮对话 | 用户 | 无（历史可含工具消息） | 每轮响应处理完毕 |
-| ReAct | 模型（受约束） | 有 | 给出答复或达到预算 |
-| Workflow | 代码 / 任务图 | 路径预定义 | 到达约定终点 |
-| Agent | 模型（受约束） | 有 | 通过任务验收或显式停止 |
-| 多 Agent | 协调者 + 各自循环 | 各自上下文内 | 子任务合并并验收 |
+当解决路径无法事前穷举、**下一步动作必须依据上一步执行产生的真实观察动态决定**时，控制流从代码移交给模型，系统进入自主 Agent 范式。
 
-**判断是不是 Agent，看应用暴露并管理的控制逻辑。** HTTP 请求数或模型调用次数不构成判据——一次服务请求可能在服务端使用托管工具，一个 Workflow 也可能多次调用模型。
+定义自主 Agent 的不是是否挂接了检索、记忆或特定框架，而是这条由程序护航的**决策—校验—执行—观察**闭环：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 760 284" role="img" aria-labelledby="pd-t-loop pd-d-loop">
+			<title id="pd-t-loop">自主 Agent 执行闭环与程序边界</title>
+			<desc id="pd-d-loop">外层虚线框表示程序运行时边界。每一轮由程序构建上下文并调用模型；若模型给出动作提议，则经校验授权后在环境中执行，观察结果写回状态进入下一轮；若模型给出答复提议，则经完成验收后交付或回填反馈继续循环。</desc>
+			<defs><marker id="pd-ah-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+			<!-- Runtime boundary -->
+			<rect class="bx dash" x="16" y="14" width="728" height="256" rx="8"/>
+			<text class="t-s t-m t-b" x="30" y="36">程序运行时边界（预算上限 · 权限校验 · 终止与验收）</text>
+			<!-- Top row -->
+			<rect class="bx" x="36" y="60" width="120" height="50" rx="6"/>
+			<text class="t-b" x="96" y="82" text-anchor="middle">构建上下文</text>
+			<text class="t-s t-m" x="96" y="100" text-anchor="middle">目标 + 历史观察</text>
+			<path class="ln" d="M156 85L194 85" marker-end="url(#pd-ah-loop)"/>
+			<rect class="bx-br" x="196" y="60" width="116" height="50" rx="6"/>
+			<text class="t-b" x="254" y="82" text-anchor="middle">模型决策</text>
+			<text class="t-s t-m" x="254" y="100" text-anchor="middle">输出提议</text>
+			<path class="ln" d="M312 85L358 85" marker-end="url(#pd-ah-loop)"/>
+			<!-- Branch diamond-like decision box -->
+			<rect class="bx-in" x="360" y="60" width="116" height="50" rx="6"/>
+			<text class="t-b" x="418" y="82" text-anchor="middle">响应类型</text>
+			<text class="t-s t-m" x="418" y="100" text-anchor="middle">答复 / 动作</text>
+			<!-- Right branch: final answer -> verify -> deliver -->
+			<path class="ln" d="M476 85L526 85" marker-end="url(#pd-ah-loop)"/>
+			<text class="t-s t-m" x="501" y="77" text-anchor="middle">答复</text>
+			<rect class="bx-wn" x="528" y="60" width="100" height="50" rx="6"/>
+			<text class="t-b" x="578" y="82" text-anchor="middle">完成验收</text>
+			<text class="t-s t-m" x="578" y="100" text-anchor="middle">核查结果</text>
+			<path class="ln" d="M628 85L662 85" marker-end="url(#pd-ah-loop)"/>
+			<rect class="bx-ok" x="664" y="64" width="64" height="42" rx="6"/>
+			<text class="t-s t-b" x="696" y="90" text-anchor="middle">交付</text>
+			<!-- Verify failed -> back to state -->
+			<path class="ln dash" d="M578 110L578 140L96 140L96 112" marker-end="url(#pd-ah-loop)"/>
+			<text class="t-s t-m" x="336" y="134" text-anchor="middle">验收未通过：将失败依据写回状态，继续下一轮</text>
+			<!-- Down branch: tool call -> validate -> execute -> observe -> loop back -->
+			<path class="ln" d="M418 110L418 186L478 186" marker-end="url(#pd-ah-loop)"/>
+			<text class="t-s t-m" x="434" y="168">动作提议</text>
+			<rect class="bx-wn" x="480" y="162" width="112" height="50" rx="6"/>
+			<text class="t-b" x="536" y="184" text-anchor="middle">校验与授权</text>
+			<text class="t-s t-m" x="536" y="202" text-anchor="middle">参数 / 权限</text>
+			<path class="ln" d="M592 187L624 187" marker-end="url(#pd-ah-loop)"/>
+			<rect class="bx-ok" x="626" y="162" width="102" height="50" rx="6"/>
+			<text class="t-b" x="677" y="184" text-anchor="middle">环境执行</text>
+			<text class="t-s t-m" x="677" y="202" text-anchor="middle">产生新观察</text>
+			<!-- Return loop from environment to build context -->
+			<path class="ln" d="M677 212L677 248L96 248L96 112" marker-end="url(#pd-ah-loop)"/>
+			<text class="t-s t-m" x="386" y="242" text-anchor="middle">观察反馈回路（返回值、报错或拒绝原因写回状态）</text>
+		</svg>
+	</div>
+	<figcaption>示意：自主 Agent 的核心闭环。模型决定下一步提议，程序负责校验授权、执行环境动作、计入预算并在交付前验收。</figcaption>
+</figure>
+
+最小控制循环可用如下伪代码表达：
+
+```python
+def run_agent(goal, tools, budget):
+    state = init_state(goal, budget)
+
+    while not state.is_terminal():
+        context = build_context(state, tools)
+        decision = model_generate(context)
+        state.record_usage(decision.usage)
+
+        if state.budget_exceeded() or state.cancelled:
+            return explicit_failure(state, reason="budget_or_cancelled")
+
+        if not decision.tool_calls:
+            verdict = verify_completion(decision.output, state)
+            if verdict.passed:
+                return success(decision.output, evidence=verdict.evidence)
+            state.append_feedback(verdict.reason)
+            continue
+
+        for call in decision.tool_calls:
+            auth = validate_and_authorize(call, state)
+            observation = execute_tool(call) if auth.allowed else auth.rejection
+            state.append_observation(call, observation)
+
+    return explicit_failure(state, reason="max_steps_reached")
+```
+
+这条闭环能够稳定收敛，依赖三项不可省略的程序边界：
+
+- **预算与显式终止**：步骤数、token 消耗、耗时或费用必须设有硬上限；触发上限时返回可解释的未完成状态，避免模型在错误路径上无限循环。
+- **动作校验与权限拦截**：敏感或不可逆动作（如删除数据、对外发送消息、资金操作）必须在 `validate_and_authorize` 阶段经由程序规则或人工确认放行，拒绝信息本身作为观察回填给模型，供其改选替代方案。
+- **基于外部状态的验收**：模型停止调用工具只代表“模型认为可以作答”，真正完成与否应尽量对照环境状态确认（如测试套件通过、接口返回成功回执、目标文件落盘）。
+
+在相同的闭环底座之上，Agent 的内部**决策策略**仍有分化，核心区别在于“推理、规划与纠错”如何排布：
+
+<div class="cs-table-wrap" tabindex="0">
+	<table class="cs-line-table cs-cols-3">
+		<colgroup><col><col><col></colgroup>
+		<thead><tr><th scope="col">闭环策略</th><th scope="col">运行机制</th><th scope="col">优势与代价</th></tr></thead>
+		<tbody>
+			<tr><th scope="row">ReAct（边查边改）[2]</th><td>推理与行动交替进行，每一步依据刚返回的真实观察决定下一步动作</td><td>适应性强，遇错可立刻纠偏；步骤多时上下文持续拉长，易局部打转</td></tr>
+			<tr><th scope="row">Plan-and-Execute（先规划后执行）[3]</th><td>先由模型生成多步计划，再逐项执行并在阶段节点按需重规划</td><td>全局目标更稳，适合长程多阶段任务；前期信息不足时初始计划易失效</td></tr>
+			<tr><th scope="row">反思与独立审核（Reflexion / Evaluator）[4]</th><td>结合执行报错或独立上下文审核者的反馈，总结错误原因并发起新一轮尝试</td><td>可显著提高复杂任务的首次通过率；增加额外调用轮次，且自审易陷入自我肯定</td></tr>
+		</tbody>
+	</table>
+</div>
+
+三者并非互斥：工程实现中常见做法是用 Plan-and-Execute 维持宏观进度，在单个子步骤内按 ReAct 探索细节，在关键交付节点接入确定性测试或独立审核者把关。
 
 ---
 
-## 容易混淆的区别
+### 多 Agent 协作
 
-| 容易混淆的对象 | 判断方法 |
-| --- | --- |
-| 一次用户轮次与一次模型调用 | 一轮用户请求中可以有工具回填后的多次生成 |
-| 对话历史与当前上下文 | 历史是来源，当前上下文是实际发送的信息 |
-| 工具调用与工具执行 | 前者是动作提议，后者才产生观察或副作用 |
-| 可执行的工具与可加载的操作知识 | 前者提供能力与授权，后者只提供做法 |
-| 写进提示词的约束与开在循环上的扩展点 | 前者是概率性的、失效时没有信号，后者是确定性的 |
-| 重试一次请求与重放一整条流 | 前者失败时尚未产出可原样重放，后者已产出一半、重放即重复 |
-| 恢复到检查点与重跑执行单元 | 前者重建视图后接着走，后者会让中断前的副作用再发生一次 |
-| Workflow 与 Agent | 看后续路径由谁决定：代码固定还是模型动态选择 |
-| 生成结束与任务完成 | 前者是模型结果状态，后者需要任务验收 |
+当单个 Agent 的循环遇到**上下文容量膨胀、子任务权限相互冲突、或需要从多个独立信息源并行探索**等瓶颈时，系统进一步演进为多 Agent 协作：由协调者将任务拆分给多个拥有**独立上下文与局部循环**的执行者，各自完成后回传结果并合并验证。[5]
+
+多 Agent 与“单轮并行调用多个工具”在表面上都是并发执行，但在上下文边界上有本质区别：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 760 278" role="img" aria-labelledby="pd-t-ma pd-d-ma">
+			<title id="pd-t-ma">单 Agent 并行工具调用与多 Agent 上下文隔离对比</title>
+			<desc id="pd-d-ma">左侧展示单个 Agent 在同一上下文窗口内并行调用两个工具，所有原始结果均进入主上下文；右侧展示协调者将子任务分派给两个隔离上下文的子 Agent，各自完成多步探索后仅返回精炼结论。</desc>
+			<defs><marker id="pd-ah-ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+			<!-- Left: Single Agent Parallel Tools -->
+			<rect class="bx dash" x="14" y="14" width="340" height="250" rx="8"/>
+			<text class="t-b" x="30" y="40">单 Agent 并行调工具</text>
+			<text class="t-s t-m" x="338" y="40" text-anchor="end">共享单一上下文</text>
+			<rect class="bx-br" x="64" y="58" width="240" height="52" rx="6"/>
+			<text class="t-b" x="184" y="81" text-anchor="middle">单一主上下文（唯一循环）</text>
+			<text class="t-s t-m" x="184" y="99" text-anchor="middle">全部工具返回均写入此窗口</text>
+			<path class="ln" d="M134 110L106 160" marker-end="url(#pd-ah-ma)"/>
+			<path class="ln" d="M234 110L262 160" marker-end="url(#pd-ah-ma)"/>
+			<path class="ln dash" d="M122 162L150 112" marker-end="url(#pd-ah-ma)"/>
+			<path class="ln dash" d="M246 162L218 112" marker-end="url(#pd-ah-ma)"/>
+			<rect class="bx-ok" x="48" y="164" width="116" height="44" rx="6"/>
+			<text class="t-s t-b" x="106" y="191" text-anchor="middle">工具 A（原始返回）</text>
+			<rect class="bx-ok" x="204" y="164" width="116" height="44" rx="6"/>
+			<text class="t-s t-b" x="262" y="191" text-anchor="middle">工具 B（原始返回）</text>
+			<text class="t-s t-m" x="30" y="236">适合：独立只读查询、返回体较小、无需各自</text>
+			<text class="t-s t-m" x="30" y="253">多步探索的场景；无额外交接与同步开销。</text>
+			<!-- Right: Multi-Agent Isolation -->
+			<rect class="bx dash" x="374" y="14" width="372" height="250" rx="8"/>
+			<text class="t-b" x="390" y="40">多 Agent 协作</text>
+			<text class="t-s t-m" x="730" y="40" text-anchor="end">上下文与循环隔离</text>
+			<rect class="bx-in" x="454" y="58" width="212" height="46" rx="6"/>
+			<text class="t-b" x="560" y="80" text-anchor="middle">协调者（程序或主 Agent）</text>
+			<text class="t-s t-m" x="560" y="96" text-anchor="middle">分派任务 · 汇总与验收</text>
+			<path class="ln" d="M510 104L470 144" marker-end="url(#pd-ah-ma)"/>
+			<path class="ln" d="M610 104L650 144" marker-end="url(#pd-ah-ma)"/>
+			<path class="ln dash" d="M486 146L526 106" marker-end="url(#pd-ah-ma)"/>
+			<path class="ln dash" d="M634 146L594 106" marker-end="url(#pd-ah-ma)"/>
+			<rect class="bx-br" x="392" y="148" width="154" height="62" rx="6"/>
+			<text class="t-s t-b" x="469" y="170" text-anchor="middle">子 Agent 1（独立窗口）</text>
+			<text class="t-s t-m" x="469" y="188" text-anchor="middle">局部循环 + 专属工具</text>
+			<text class="t-s t-m" x="469" y="203" text-anchor="middle">仅回传结论与证据</text>
+			<rect class="bx-br" x="574" y="148" width="154" height="62" rx="6"/>
+			<text class="t-s t-b" x="651" y="170" text-anchor="middle">子 Agent 2（独立窗口）</text>
+			<text class="t-s t-m" x="651" y="188" text-anchor="middle">局部循环 + 专属工具</text>
+			<text class="t-s t-m" x="651" y="203" text-anchor="middle">仅回传结论与证据</text>
+			<text class="t-s t-m" x="390" y="236">适合：海量中间噪声需隔离消化、权限分域或</text>
+			<text class="t-s t-m" x="390" y="253">独立并行调研；代价是 token 倍增与交接失真。</text>
+		</svg>
+	</div>
+	<figcaption>示意：多 Agent 的结构收益来自上下文、局部循环与权限边界的隔离，而非“多起几个模型实例”。</figcaption>
+</figure>
+
+按协调方式，多 Agent 大体分为两类：
+
+- **确定性编排协调**：任务拆分、并行调度与结果合并规则写在代码里，每个节点内部运行一个局部 Agent 循环。可控性强，适合分工固定的多阶段流水线。
+- **主 Agent 动态分派**：由主 Agent 根据当前进展动态决定派生哪些子 Agent、分配什么子目标，再收集子任务结论继续推进。灵活度最高，但对交接信息完整性、冲突消解与总体成本控制要求也最高。
+
+如果多个子 Agent 面对相同材料、缺乏清晰分工边界，或者子任务之间强依赖彼此的细粒度中间过程，拆分不仅无法提质，反而会因上下文割裂与重复消费 token 导致结果退化。[5]
+
+---
+
+### 混合编排
+
+生产系统中，预定义工作流与自主 Agent 很少以纯形态单独存在，更常见的是**按确定性边界相互嵌套**：
+
+- **Workflow 嵌套 Agent 节点**：整体主链路（鉴权、数据落库、审批流转、通知发布）由确定性工作流锁死，只在路径开放的局部环节（如故障根因排查、长文档跨源核证）调用一个受预算约束的自主 Agent 节点。
+- **Agent 调用 Workflow 工具**：顶层由自主 Agent 面向开放需求做动态规划，但将高频、严苛且步骤稳定的子流程（如标准化发布流水线、带幂等与对账逻辑的退款流程）封装为单个确定性工具供 Agent 调用，避免模型每轮重复拼装易错步骤。
+
+这一组合把“需要灵活判断的部分”与“必须严守规则的部分”拆开，兼顾适应性与可靠性。[1][6]
+
+---
+
+## 范式对照与判定边界
+
+### 全景对照
+
+<div class="cs-table-wrap" tabindex="0">
+	<table class="cs-line-table cs-table--wide">
+		<colgroup><col style="width: 14%"><col style="width: 18%"><col style="width: 18%"><col style="width: 24%"><col style="width: 26%"></colgroup>
+		<thead><tr><th scope="col">范式</th><th scope="col">下一步由谁决定</th><th scope="col">观察反馈回路</th><th scope="col">典型结束依据</th><th scope="col">主要工程风险</th></tr></thead>
+		<tbody>
+			<tr><th scope="row">单次生成</th><td>程序</td><td>无</td><td>单次响应解析完毕</td><td>缺少外部事实依据，易幻觉或遗漏约束</td></tr>
+			<tr><th scope="row">多轮对话</th><td>用户</td><td>无自动闭环</td><td>当轮回复完成</td><td>长对话历史累积导致注意力稀释与偏题</td></tr>
+			<tr><th scope="row">单步工具调用</th><td>模型提议，程序执行</td><td>无回填</td><td>单次动作结果交付</td><td>工具契约模糊导致误选或参数错误</td></tr>
+			<tr><th scope="row">预定义工作流</th><td>代码 / 有向图</td><td>按预定义边流转</td><td>到达图的终止节点</td><td>例外路径增多时分支维护成本陡增</td></tr>
+			<tr><th scope="row">自主 Agent</th><td>模型（受程序围栏约束）</td><td>动态闭环回填</td><td>通过结果验收或触发预算上限</td><td>成本与耗时不可预测、错误级联、副作用失控</td></tr>
+			<tr><th scope="row">多 Agent 协作</th><td>协调者 + 各局部循环</td><td>各子上下文内回填</td><td>子结果合并并通过总验收</td><td>token 消耗倍增、上下文割裂、结果冲突</td></tr>
+		</tbody>
+	</table>
+</div>
+
+### 常见概念边界
+
+判断一个系统属于哪类范式，依据是**程序实际暴露并管理的控制结构**，而非 HTTP 请求次数、框架名称或提示词措辞。以下五组边界最容易在架构评审中混淆：
+
+<div class="cs-facts">
+	<div>
+		<strong>调用多次模型 ≠ Agent</strong>
+		<p>一段包含分类、改写、并行评审与固定次数重试的流水线，即使单次请求调用了十余次模型，只要跳转逻辑由代码规定，本质上仍是预定义工作流。</p>
+	</div>
+	<div>
+		<strong>挂载了工具 ≠ Agent</strong>
+		<p>模型能够输出函数调用参数，仅代表具备结构化动作接口；只有当工具执行的外部观察回填给模型、并由模型据此动态决定后续动作时，才构成自主闭环。</p>
+	</div>
+	<div>
+		<strong>提示词里的 SOP ≠ Workflow</strong>
+		<p>把操作步骤写成文本规则放入提示词，执行依赖模型逐 token 的概率遵循，跳步或违背时没有硬阻断；工作流则是代码层面的确定性控制流，约束由程序强制执行。</p>
+	</div>
+	<div>
+		<strong>单 Agent 并行调工具 ≠ 多 Agent</strong>
+		<p>同一轮中并行发起多个工具调用，所有输入与原始返回值仍共享同一个上下文窗口和主循环；多 Agent 的判据是存在多个隔离上下文与独立局部循环。</p>
+	</div>
+	<div>
+		<strong>模型停止调用 ≠ 任务完成</strong>
+		<p>响应中不再包含工具调用只代表一次生成结束，不代表外部目标已经达成。可靠闭环必须用可核查的外部状态或明确验收规则判定完成，否则模型可能口头宣称成功而动作并未落地。</p>
+	</div>
+</div>
+
+---
+
+## 工程选型与反模式
+
+### 按复杂度递增的升级顺序
+
+架构设计应遵循**最小必要复杂度**原则：从确定性最高、代价最低的范式起步，只有当评估中出现明确瓶颈时，才向下一级升级。[1][6] 每向右跨出一格，都以确定性、可测性与成本可预测性换取更强的路径适应能力。
+
+<div class="cs-table-wrap" tabindex="0">
+	<table class="cs-line-table cs-cols-3">
+		<colgroup><col><col><col></colgroup>
+		<thead><tr><th scope="col">任务特征</th><th scope="col">优先范式</th><th scope="col">升级带来的新增代价</th></tr></thead>
+		<tbody>
+			<tr><th scope="row">输入材料齐备，单步映射即可产出</th><td>单次生成</td><td>基准（延迟、费用与行为最稳定）</td></tr>
+			<tr><th scope="row">需读取单一实时状态或执行明确单步操作</th><td>单步工具调用</td><td>引入参数校验、权限控制与外部接口容错</td></tr>
+			<tr><th scope="row">步骤固定、分支可枚举，但需多阶段语义处理</th><td>预定义工作流</td><td>节点编排、中间状态校验与延迟累加</td></tr>
+			<tr><th scope="row">主干规则严格，仅局部环节需要动态探索</th><td>混合编排（Workflow 嵌 Agent / Agent 调 Workflow）</td><td>需在确定性节点与自主节点之间定义清晰契约</td></tr>
+			<tr><th scope="row">路径开放、强依赖中间观察纠偏与试错</th><td>自主 Agent</td><td>步数与费用波动、长上下文退化、需完备运行时围栏与验收</td></tr>
+			<tr><th scope="row">单窗口噪声过载、需并行独立探索或分域权限隔离</th><td>多 Agent 协作</td><td>token 消耗成倍增长、任务交接失真、协调与冲突归并成本</td></tr>
+		</tbody>
+	</table>
+</div>
+
+### 典型误用与修正
+
+<div class="cs-pair">
+	<div class="is-bad">
+		<span class="cs-pair__tag">选型过重</span>
+		<p>将固定审批或标准数据抽取流程全部交给自主 Agent，在提示词里写满“先查 A，再核对 B，金额超过阈值必须拒绝”。</p>
+		<p class="cs-pair__why">步骤本可枚举却交出控制权，既放大了延迟与费用，又把本应由代码强保证的合规边界降级为概率遵循。</p>
+	</div>
+	<div class="is-good">
+		<span class="cs-pair__tag">修正做法</span>
+		<p>改用预定义工作流：鉴权、阈值拦截与状态流转由代码执行，模型只负责非结构化材料抽取与摘要等语义节点。</p>
+		<p class="cs-pair__why">确定性规则零漂移，模型只需专注其擅长的语义理解，回归测试与排障成本大幅下降。</p>
+	</div>
+</div>
+
+<div class="cs-pair">
+	<div class="is-bad">
+		<span class="cs-pair__tag">选型过轻</span>
+		<p>用硬编码工作流处理开放式代码排错或跨系统异常调查，每遇到一种新报错就追加一条 <code>if/else</code> 分支。</p>
+		<p class="cs-pair__why">例外组合呈指数增长，工作流很快退化为脆弱的规则补丁堆，面对未见过的现象直接卡死。</p>
+	</div>
+	<div class="is-good">
+		<span class="cs-pair__tag">修正做法</span>
+		<p>将该调查环节升级为受预算与只读权限约束的自主 Agent 循环，让模型依据检索与运行反馈动态选择下一步排查动作。</p>
+		<p class="cs-pair__why">用受控的动态闭环替代穷举分支，同时把修改、发布等高风险动作留在外层审批或确定性流程中。</p>
+	</div>
+</div>
+
+<div class="cs-pair">
+	<div class="is-bad">
+		<span class="cs-pair__tag">伪多 Agent</span>
+		<p>为一个单上下文即可容纳的任务硬拆出“需求分析 Agent、编写 Agent、审核 Agent”，各角色共享相同输入却串联多轮对话。</p>
+		<p class="cs-pair__why">缺少真正的信息隔离或权限分域收益，反复复述相同上下文只造成延迟翻倍与交接信息损耗。</p>
+	</div>
+	<div class="is-good">
+		<span class="cs-pair__tag">修正做法</span>
+		<p>先收敛为单 Agent 或评估-优化工作流；仅当子任务产生大量必须隔离的中间噪声、或需要独立并行调研与独立审校视角时再拆分上下文。</p>
+		<p class="cs-pair__why">每一次拆分都对应可验证的隔离收益，避免为架构形态本身支付额外复杂度。</p>
+	</div>
+</div>
 
 ---
 
 ## 参考文献
 
-- Yao, S. et al. (2023). [*ReAct: Synergizing Reasoning and Acting in Language Models*](https://arxiv.org/abs/2210.03629).
-- Shinn, N. et al. (2023). [*Reflexion: Language Agents with Verbal Reinforcement Learning*](https://arxiv.org/abs/2303.11366).
-- Anthropic (2024). [*Building Effective Agents*](https://www.anthropic.com/engineering/building-effective-agents).
+- [1] [Anthropic：Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)：工作流与自主 Agent 的核心划分、五种基础编排模式与“从简单方案起步”的工程原则。
+- [2] [Yao 等：ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)：将推理轨迹与外部动作、观察交错结合的闭环范式。
+- [3] [Wang 等：Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models](https://arxiv.org/abs/2305.04091)：先显式规划子步骤再顺序执行的任务分解思路。
+- [4] [Shinn 等：Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366)：基于外部执行反馈生成语言反思并驱动跨轮纠偏的机制。
+- [5] [Anthropic：How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)：协调者—工作者多 Agent 架构的上下文隔离收益、并行探索边界与 token 成本代价。
+- [6] [Bojie Li：《深入理解 AI Agent：设计原理与工程实践》第 1 章](https://bojieli.github.io/ai-agent-book/astro/book/chapter1/)：工作流与自主编排的混合取舍及“复杂度由业务约束与实际失败驱动”的工程演进原则。
