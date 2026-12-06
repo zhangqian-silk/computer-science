@@ -1,0 +1,440 @@
+/* 组件：独立长文排版系统（.cs-article）
+ *
+ * 为独立成篇的技术长文提供统一的静态排版与图示原语，所有颜色、字号、
+ * 间距与圆角均消费第 2 层语义 token，自动适配全部主题与浅深色。
+ *
+ * 页面用法：在 frontmatter 中声明 `pageClass: cs-article`。
+ *
+ * 包含的静态块：
+ *   - 标题与导语节奏      .cs-article .vp-doc h1 / h1 + p / hr + h2
+ *   - 横线表格滚动容器    .cs-table-wrap / .cs-cols-3 / .cs-cols-4 / .cs-cell-code
+ *   - 静态语义 SVG 图示   figure.cs-fig / .cs-fig__scroll / .cs-fig--sm
+ *   - 正反 / 多态对照块   .cs-pair（.is-bad / .is-good / .is-warn / .is-brand）
+ *   - 结构化规格清单块    .cs-spec（.cs-spec__row / __tag / __body / __pre）
+ *   - 原文语义拆解块      .cs-annot / .cs-seg（--do / --use / --not / --pre / --ret）
+ *   - 编号步骤列表        ol.cs-steps
+ *   - 事实键值列表        .cs-facts
+ */
+
+/* ---------- 标题与导语 ---------- */
+.cs-article .vp-doc h1 {
+	margin-bottom: var(--cs-space-7);
+	font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+	font-size: clamp(2.1rem, 3.8vw, 3rem);
+	line-height: var(--cs-leading-tight);
+	letter-spacing: -0.015em;
+}
+
+.cs-article .vp-doc h1 + p {
+	max-width: 72ch;
+	color: var(--cs-color-text);
+	font-size: var(--cs-text-lg);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.cs-article .vp-doc hr + h2 {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+
+/* ---------- 横线表格容器与层级 ---------- */
+.cs-article .vp-doc .cs-table-wrap {
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	margin: var(--cs-space-7) 0;
+}
+
+.cs-article .vp-doc .cs-table-wrap:focus-visible {
+	outline: var(--cs-focus-ring-width) solid var(--cs-color-brand);
+	outline-offset: var(--cs-focus-ring-offset);
+	border-radius: var(--cs-radius-xs);
+}
+
+.cs-article .vp-doc .cs-table-wrap table.cs-line-table {
+	min-width: 36rem;
+	margin: 0;
+}
+
+.cs-article .vp-doc table.cs-line-table thead th {
+	padding-top: var(--cs-space-3);
+	padding-bottom: var(--cs-space-4);
+	border-bottom: var(--cs-border-strong);
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-xs);
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: 0.03em;
+}
+
+.cs-article .vp-doc table.cs-line-table tbody th {
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-bold);
+}
+
+.cs-article .vp-doc table.cs-line-table tbody tr {
+	transition: var(--cs-transition-colors);
+}
+
+.cs-article .vp-doc table.cs-line-table tbody tr:hover th,
+.cs-article .vp-doc table.cs-line-table tbody tr:hover td {
+	background: var(--cs-color-bg-soft);
+}
+
+.cs-article .vp-doc table.cs-cols-3 col:nth-child(1) { width: 18%; }
+.cs-article .vp-doc table.cs-cols-3 col:nth-child(2) { width: 41%; }
+.cs-article .vp-doc table.cs-cols-3 col:nth-child(3) { width: 41%; }
+
+.cs-article .vp-doc table.cs-cols-4 col:nth-child(1) { width: 13%; }
+.cs-article .vp-doc table.cs-cols-4 col:nth-child(2) { width: 21%; }
+.cs-article .vp-doc table.cs-cols-4 col:nth-child(3) { width: 33%; }
+.cs-article .vp-doc table.cs-cols-4 col:nth-child(4) { width: 33%; }
+
+.cs-article .vp-doc .cs-table-wrap table.cs-table--wide {
+	min-width: 42rem;
+}
+
+.cs-article .vp-doc .cs-cell-code {
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-sm);
+	line-height: var(--cs-leading-relaxed);
+	white-space: pre;
+}
+
+/* ---------- 静态语义 SVG 图示 ---------- */
+.cs-article .vp-doc figure.cs-fig {
+	margin: var(--cs-space-8) 0;
+}
+
+.cs-article .vp-doc .cs-fig__scroll {
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	padding: var(--cs-space-5);
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-sm);
+	background: var(--cs-color-bg);
+}
+
+.cs-article .vp-doc .cs-fig__scroll:focus-visible {
+	outline: var(--cs-focus-ring-width) solid var(--cs-color-brand);
+	outline-offset: var(--cs-focus-ring-offset);
+}
+
+.cs-article .vp-doc .cs-fig svg {
+	display: block;
+	width: 100%;
+	min-width: 720px;
+	height: auto;
+	font-family: var(--vp-font-family-base);
+}
+
+.cs-article .vp-doc .cs-fig--sm svg {
+	min-width: 0;
+}
+
+.cs-article .vp-doc .cs-fig figcaption {
+	margin-top: var(--cs-space-4);
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-sm);
+	line-height: var(--cs-leading-normal);
+}
+
+.cs-article .vp-doc .cs-fig svg text {
+	fill: var(--cs-color-text);
+	font-size: 14px;
+}
+
+.cs-article .vp-doc .cs-fig svg .t-s { font-size: 12.5px; }
+.cs-article .vp-doc .cs-fig svg .t-m { fill: var(--cs-color-text-muted); }
+.cs-article .vp-doc .cs-fig svg .t-b { font-weight: var(--cs-font-weight-bold); }
+.cs-article .vp-doc .cs-fig svg .t-mono { font-family: var(--cs-font-mono); }
+.cs-article .vp-doc .cs-fig svg .t-on { fill: var(--cs-color-on-brand); }
+
+.cs-article .vp-doc .cs-fig svg .bx { fill: var(--cs-color-bg-soft); stroke: var(--cs-color-border-strong); stroke-width: 1; }
+.cs-article .vp-doc .cs-fig svg .bx-br { fill: var(--cs-color-brand-soft); stroke: var(--cs-color-brand); stroke-width: 1.5; }
+.cs-article .vp-doc .cs-fig svg .bx-ok { fill: var(--cs-color-success-soft); stroke: var(--cs-color-success); stroke-width: 1.5; }
+.cs-article .vp-doc .cs-fig svg .bx-wn { fill: var(--cs-color-warning-soft); stroke: var(--cs-color-warning); stroke-width: 1.5; }
+.cs-article .vp-doc .cs-fig svg .bx-bd { fill: var(--cs-color-danger-soft); stroke: var(--cs-color-danger); stroke-width: 1.5; }
+.cs-article .vp-doc .cs-fig svg .bx-in { fill: var(--cs-color-info-soft); stroke: var(--cs-color-info); stroke-width: 1.5; }
+
+.cs-article .vp-doc .cs-fig svg .dash { stroke-dasharray: 5 4; }
+.cs-article .vp-doc .cs-fig svg .ln { fill: none; stroke: var(--cs-color-text-muted); stroke-width: 1.5; }
+.cs-article .vp-doc .cs-fig svg .ah { fill: var(--cs-color-text-muted); }
+.cs-article .vp-doc .cs-fig svg .f-br { fill: var(--cs-color-brand); }
+.cs-article .vp-doc .cs-fig svg .f-ok { fill: var(--cs-color-success); }
+.cs-article .vp-doc .cs-fig svg .f-wn { fill: var(--cs-color-warning); }
+.cs-article .vp-doc .cs-fig svg .f-bd { fill: var(--cs-color-danger); }
+.cs-article .vp-doc .cs-fig svg .f-in { fill: var(--cs-color-info); }
+.cs-article .vp-doc .cs-fig svg .f-mut { fill: var(--cs-color-text-muted); }
+.cs-article .vp-doc .cs-fig svg .hollow { fill: var(--cs-color-bg); stroke: var(--cs-color-text-muted); stroke-width: 1.5; }
+
+/* ---------- 正反 / 多态对照块 ---------- */
+.cs-article .vp-doc .cs-pair {
+	margin: var(--cs-space-7) 0;
+	overflow: hidden;
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-sm);
+	background: var(--cs-color-bg);
+}
+
+.cs-article .vp-doc .cs-pair > div {
+	display: grid;
+	grid-template-columns: 5.5rem minmax(0, 1fr);
+	column-gap: var(--cs-space-6);
+	align-items: baseline;
+	padding: var(--cs-space-5) var(--cs-space-6);
+	border-left: var(--cs-border-width-emphasis) solid var(--cs-color-border-strong);
+	border-bottom: var(--cs-border);
+}
+
+.cs-article .vp-doc .cs-pair > div:last-child { border-bottom: 0; }
+.cs-article .vp-doc .cs-pair > .is-bad { border-left-color: var(--cs-color-danger); }
+.cs-article .vp-doc .cs-pair > .is-good { border-left-color: var(--cs-color-success); }
+.cs-article .vp-doc .cs-pair > .is-warn { border-left-color: var(--cs-color-warning); }
+.cs-article .vp-doc .cs-pair > .is-brand { border-left-color: var(--cs-color-brand); }
+
+.cs-article .vp-doc .cs-pair > div > * { grid-column: 2; }
+
+.cs-article .vp-doc .cs-pair__tag {
+	grid-column: 1 !important;
+	grid-row: 1 / span 2;
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-xs);
+	font-weight: var(--cs-font-weight-bold);
+	letter-spacing: 0.03em;
+	line-height: var(--cs-leading-relaxed);
+}
+
+.cs-article .vp-doc .cs-pair > .is-bad .cs-pair__tag { color: var(--cs-color-danger); }
+.cs-article .vp-doc .cs-pair > .is-good .cs-pair__tag { color: var(--cs-color-success); }
+.cs-article .vp-doc .cs-pair > .is-warn .cs-pair__tag { color: var(--cs-color-warning); }
+.cs-article .vp-doc .cs-pair > .is-brand .cs-pair__tag { color: var(--cs-color-brand); }
+
+.cs-article .vp-doc .cs-pair p {
+	margin: 0;
+	line-height: var(--cs-leading-relaxed);
+}
+
+.cs-article .vp-doc .cs-pair p.cs-pair__why {
+	margin-top: var(--cs-space-2);
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-sm);
+}
+
+.cs-article .vp-doc .cs-pair p.cs-pair__mono {
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-sm);
+	line-height: 2;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- 结构化规格清单块（如 Prompt / 请求载荷拆解） ---------- */
+.cs-article .vp-doc .cs-spec {
+	margin: var(--cs-space-7) 0;
+	overflow: hidden;
+	border: var(--cs-border);
+	border-left: var(--cs-border-width-emphasis) solid var(--cs-color-brand);
+	border-radius: var(--cs-radius-sm);
+	background: var(--cs-color-bg);
+}
+
+.cs-article .vp-doc .cs-spec__row {
+	display: grid;
+	grid-template-columns: 10rem minmax(0, 1fr);
+	align-items: baseline;
+	gap: var(--cs-space-5);
+	padding: var(--cs-space-4) var(--cs-space-6);
+	border-bottom: var(--cs-border);
+}
+
+.cs-article .vp-doc .cs-spec__row:last-child { border-bottom: 0; }
+
+.cs-article .vp-doc .cs-spec__tag {
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-xs);
+	font-weight: var(--cs-font-weight-bold);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.cs-article .vp-doc .cs-spec__body {
+	margin: 0;
+	min-width: 0;
+	font-size: var(--cs-text-base);
+	line-height: var(--cs-leading-relaxed);
+	overflow-wrap: anywhere;
+}
+
+.cs-article .vp-doc .cs-spec__pre {
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-sm);
+	line-height: var(--cs-leading-relaxed);
+	white-space: pre-wrap;
+}
+
+/* ---------- 原文语义拆解块（带高亮片段与内联标签） ---------- */
+.cs-article .vp-doc .cs-annot {
+	margin: var(--cs-space-6) 0;
+	padding: var(--cs-space-6);
+	border: var(--cs-border);
+	border-left: var(--cs-border-width-emphasis) solid var(--cs-color-brand);
+	border-radius: var(--cs-radius-sm);
+	background: var(--cs-color-bg-soft);
+	font-size: var(--cs-text-sm);
+	line-height: 2.1;
+	overflow-wrap: anywhere;
+}
+
+.cs-article .vp-doc .cs-annot__name {
+	display: block;
+	margin-bottom: var(--cs-space-3);
+	color: var(--cs-color-text-muted);
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-xs);
+	font-weight: var(--cs-font-weight-semibold);
+	line-height: var(--cs-leading-normal);
+}
+
+.cs-article .vp-doc .cs-seg {
+	padding: 0.1em 0.35em;
+	border-bottom: 2px solid var(--cs-color-border-strong);
+	border-radius: var(--cs-radius-xs);
+	font-family: var(--cs-font-mono);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.cs-article .vp-doc .cs-seg::before {
+	content: attr(data-tag);
+	display: inline-block;
+	margin-right: 0.45em;
+	padding: 0 0.45em;
+	border: var(--cs-border-strong);
+	border-radius: var(--cs-radius-xs);
+	background: var(--cs-color-bg);
+	color: var(--cs-color-text);
+	font-family: var(--vp-font-family-base);
+	font-size: var(--cs-text-2xs);
+	font-weight: var(--cs-font-weight-bold);
+	line-height: 1.5;
+	vertical-align: 0.06em;
+}
+
+.cs-article .vp-doc .cs-seg--do { background: var(--cs-color-info-soft); border-bottom-color: var(--cs-color-info); }
+.cs-article .vp-doc .cs-seg--use { background: var(--cs-color-success-soft); border-bottom-color: var(--cs-color-success); }
+.cs-article .vp-doc .cs-seg--not { background: var(--cs-color-danger-soft); border-bottom-color: var(--cs-color-danger); }
+.cs-article .vp-doc .cs-seg--pre { background: var(--cs-color-warning-soft); border-bottom-color: var(--cs-color-warning); }
+.cs-article .vp-doc .cs-seg--ret { background: var(--cs-color-neutral-soft); }
+
+/* ---------- 编号步骤列表 ---------- */
+.cs-article .vp-doc ol.cs-steps {
+	margin: var(--cs-space-7) 0;
+	padding: 0;
+	border-top: var(--cs-border);
+	list-style: none;
+	counter-reset: cs-step;
+}
+
+.cs-article .vp-doc ol.cs-steps > li {
+	display: grid;
+	grid-template-columns: 2.6rem minmax(0, 1fr);
+	gap: var(--cs-space-5);
+	margin: 0;
+	padding: var(--cs-space-5) 0;
+	border-bottom: var(--cs-border);
+	counter-increment: cs-step;
+}
+
+.cs-article .vp-doc ol.cs-steps > li::before {
+	content: counter(cs-step, decimal-leading-zero);
+	display: grid;
+	place-items: center;
+	width: 2.4rem;
+	height: 2rem;
+	border: var(--cs-border-strong);
+	border-radius: var(--cs-radius-xs);
+	background: var(--cs-color-brand-soft);
+	color: var(--cs-color-brand);
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-sm);
+	font-weight: var(--cs-font-weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+
+.cs-article .vp-doc ol.cs-steps strong {
+	display: block;
+	margin-bottom: var(--cs-space-1);
+	color: var(--cs-color-text);
+	line-height: var(--cs-leading-normal);
+}
+
+.cs-article .vp-doc ol.cs-steps span {
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-sm);
+	line-height: var(--cs-leading-relaxed);
+}
+
+/* ---------- 事实键值列表 ---------- */
+.cs-article .vp-doc .cs-facts {
+	margin: var(--cs-space-7) 0;
+	border-top: var(--cs-border);
+}
+
+.cs-article .vp-doc .cs-facts > div {
+	display: grid;
+	grid-template-columns: 10rem minmax(0, 1fr);
+	column-gap: var(--cs-space-6);
+	align-items: baseline;
+	padding: var(--cs-space-5) 0;
+	border-bottom: var(--cs-border);
+}
+
+.cs-article .vp-doc .cs-facts strong {
+	color: var(--cs-color-text);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.cs-article .vp-doc .cs-facts p {
+	margin: 0;
+	min-width: 0;
+	font-size: var(--cs-text-base);
+	line-height: var(--cs-leading-relaxed);
+}
+
+/* ---------- 移动端适配 ---------- */
+@media (max-width: 640px) {
+	.cs-article .vp-doc .cs-fig__scroll {
+		padding: var(--cs-space-4);
+	}
+
+	.cs-article .vp-doc .cs-facts > div {
+		grid-template-columns: 1fr;
+		row-gap: var(--cs-space-1);
+	}
+
+	.cs-article .vp-doc .cs-pair > div {
+		grid-template-columns: 1fr;
+		row-gap: var(--cs-space-1);
+		padding: var(--cs-space-4) var(--cs-space-5);
+	}
+
+	.cs-article .vp-doc .cs-pair > div > *,
+	.cs-article .vp-doc .cs-pair__tag {
+		grid-column: 1 !important;
+		grid-row: auto;
+	}
+
+	.cs-article .vp-doc .cs-spec__row {
+		grid-template-columns: 1fr;
+		gap: var(--cs-space-1);
+		padding: var(--cs-space-4) var(--cs-space-5);
+	}
+
+	.cs-article .vp-doc .cs-annot {
+		padding: var(--cs-space-5);
+	}
+}
