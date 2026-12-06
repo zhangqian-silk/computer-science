@@ -333,21 +333,44 @@ const aiSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: 'Agent 系统',
-		link: '/ai/agent/',
 		collapsed: false,
 		items: [
-			{ text: '学习总览', link: '/ai/agent/' },
-			{ text: '上下文压缩', link: '/ai/agent/context-compression' },
-			{ text: '上下文工程', link: '/ai/agent/context-engineering' },
-			{ text: 'Agent Skills', link: '/ai/agent/skill' },
-			{ text: 'Memory 记忆系统', link: '/ai/agent/memory' },
-			{ text: '共享知识与 RAG', link: '/ai/agent/knowledge' },
-			{ text: '模型交互：应用接口', link: '/ai/agent/model' },
-			{ text: '模型生成原理', link: '/ai/agent/model-internals' },
-			{ text: 'Prompt 工程', link: '/ai/agent/prompt-engineering' },
-			{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
-			{ text: '扩展机制', link: '/ai/agent/extension-mechanisms' },
-			{ text: '工程接入', link: '/ai/agent/coding-agent-integration' }
+			{
+				text: '范式与调用底座',
+				collapsed: false,
+				items: [
+					{ text: '执行范式', link: '/ai/agent/paradigms' },
+					{ text: '模型调用接口', link: '/ai/agent/model' },
+					{ text: '模型生成原理', link: '/ai/agent/model-internals' },
+					{ text: 'Prompt 工程', link: '/ai/agent/prompt-engineering' }
+				]
+			},
+			{
+				text: '上下文与信息供给',
+				collapsed: false,
+				items: [
+					{ text: '上下文工程', link: '/ai/agent/context-engineering' },
+					{ text: '上下文压缩', link: '/ai/agent/compression' },
+					{ text: '记忆系统', link: '/ai/agent/memory' },
+					{ text: '领域知识库', link: '/ai/agent/knowledge' }
+				]
+			},
+			{
+				text: '能力、工具与管控',
+				collapsed: false,
+				items: [
+					{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
+					{ text: 'Skills', link: '/ai/agent/skills' },
+					{ text: '扩展机制', link: '/ai/agent/extensions' }
+				]
+			},
+			{
+				text: '运行时与工程接入',
+				collapsed: false,
+				items: [
+					{ text: '工程接入', link: '/ai/agent/integration' }
+				]
+			}
 		]
 	}
 ]
