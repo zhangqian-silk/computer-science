@@ -47,8 +47,8 @@ const chapters = [
 		["生成", "/ai/evaluation/generation-evaluation", "字面、事实、证据与任务完成"],
 		["长上下文", "/ai/evaluation/long-context-evaluation", "长度 × 位置 × 任务与成本"]
 	], check: "能写出公平对照、失败切片和结论边界，而非只报告平均分。" },
-	{ name: "Agent", label: "模型怎样参与动作", question: "模型的建议何时才会变成已授权的真实结果？", index: "/ai/agent/", paths: [
-		["系统闭环", "/ai/agent/", "决策、校验、执行、观察与终止"],
+	{ name: "Agent", label: "模型怎样参与动作", question: "模型的建议何时才会变成已授权的真实结果？", index: "/ai/agent/paradigms", paths: [
+		["系统闭环", "/ai/agent/paradigms", "决策、校验、执行、观察与终止"],
 		["检索证据", "/ai/representation/vector-retrieval", "外部知识不是参数记忆"],
 		["生成验收", "/ai/evaluation/generation-evaluation", "回答正确不等于工具成功"],
 		["安全边界", "/ai/infra/platform/security-and-multitenancy", "输入、缓存与执行权限分层"]
