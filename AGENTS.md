@@ -39,7 +39,7 @@
   - **列表**：有序／无序列表自动渲染为与首行汉字严格居中对齐的弱化数字（`1.` `2.`）与 5px 圆点；不使用卡片网格或带底色／方框的装饰性编号（历史类 `.cs-line-table`、`ol.cs-steps` 仅保留兼容旧稿，新稿不再使用）。
   - **引用角标**：自动将 `[N]` 转为可点击上标，配合 `.vitepress/theme/index.ts` 实现站内点击高亮与记住原阅读位置一键回跳。
 - **长文静态原语与克制单强调色 SVG**：
-  - 新写或重写专题在 frontmatter 声明 `pageClass: cs-article`，仅在纯 Markdown 无法表达时复用 `.vitepress/theme/styles/components/article.css` 的静态原语（`figure.cs-fig`、`.cs-pair` 正反对照、`.cs-spec` 规格拆解、`.cs-annot` 语义标注），不在单篇内联大段 `<style>`，不主动新增 Vue 交互组件或 JS 状态。
+  - `.vitepress/theme/styles/components/article.css` 提供的所有 `.cs-*` 静态原语（`figure.cs-fig`、`.cs-pair` 正反对照、`.cs-spec` 规格拆解、`.cs-annot` 语义标注）均在 `.VPDoc .vp-doc` 全局生效，全站任意文档可直接复用；仅需启用大号衬线标题与导语节奏时，在 frontmatter 声明 `pageClass: cs-article`。不在单篇内联大段 `<style>`，不主动新增 Vue 交互组件或 JS 状态。
   - 内联 SVG 融合架构流向清晰度与具象机制可视化（如概率分布、上下文增长、隔离边界），配色严格遵循 **90% 中性灰白骨架 + 10% 单品牌强调色**，严禁多色盒糖果风；连线标签使用不透明底板（`.lbl-chip`）防止线条穿透文字。
 - **语义变量与主题约束**：
   - 样式入口位于 `.vitepress/theme/styles/index.css`（按 `palette → tokens → themes → base → layout → components` 分层）。
