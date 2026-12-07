@@ -5,445 +5,596 @@ pageClass: cs-article
 
 # Agent 执行范式
 
-将大语言模型（LLM）接入真实任务时，应用程序需要决定采用何种控制结构来组织模型调用、外部工具与多步流程。从最简单的单次请求，到固定路径的预定义工作流，再到由模型自主决定下一步的 Agent 与多 Agent 协作，这些组织方式统称为**执行范式**。
+从计算形式看，大语言模型（LLM）是一个自回归的条件概率生成接口：给定输入序列 $x$，模型依据训练得到的参数分布 $P_\theta(y \mid x)$ 逐步采样出输出序列 $y$。
 
-执行范式解决的不是“如何写好一条提示词”，也不是“如何部署模型推理”，而是**程序与模型之间如何划分控制权**。控制权留在代码侧，行为可预测、成本与权限边界清晰；控制权交给模型侧，系统能够应对开放路径与未知异常，同时也付出确定性下降、成本波动和验收难度上升的代价。
-
----
-
-## 分类维度
-
-单次生成、工具调用、多轮对话、Workflow、ReAct、Plan-and-Execute、Agent 与多 Agent 常被并列提及，但它们并非互不相干的标签，而是由三个正交维度共同决定的结构组合：
-
-<div class="cs-table-wrap" tabindex="0">
-	<table class="cs-line-table cs-cols-3">
-		<colgroup><col><col><col></colgroup>
-		<thead><tr><th scope="col">维度</th><th scope="col">取值区间</th><th scope="col">决定的系统性质</th></tr></thead>
-		<tbody>
-			<tr><th scope="row">控制流归属</th><td>代码固定 → 用户驱动 → 模型动态决定</td><td>步骤顺序、分支跳转与终止时机由谁拍板，直接决定系统的可预测性与灵活性</td></tr>
-			<tr><th scope="row">观察反馈回路</th><td>无回填 → 预定义流转 → 自主闭环回填</td><td>外部执行产生的新事实能否在同一次任务内自动进入模型视野并修正后续动作</td></tr>
-			<tr><th scope="row">执行上下文边界</th><td>单个上下文窗口 → 多个隔离上下文</td><td>中间过程是否相互可见，决定任务能否并行探索、按角色隔离权限与控制窗口膨胀</td></tr>
-		</tbody>
-	</table>
-</div>
-
-沿着这三个维度，LLM 应用构成一条连续的复杂度光谱，而非“普通程序”与“智能体”二元对立。
+将其纳入软件工程后，不同任务对状态连续性、外部世界交互、流程确定性与并行规模的要求各异。围绕这一基础调用，工程实践逐渐形成了单次生成、多轮对话、工具调用、预定义工作流、自主 Agent 与多 Agent 协作等执行范式。
 
 ---
 
-## 范式光谱与结构跃迁
+## 单次生成
 
-每一种范式的出现，都对应上一级结构在真实任务中遇到的明确瓶颈。
-
-### 单次生成、多轮对话与单步工具调用
-
-处于光谱最左端的三类形态，共同特征是**不包含自动化的观察反馈闭环**：每次模型调用都只向前推进一步，下一步由程序或用户决定。
-
-- **单次生成**：程序将指令、待处理材料与输出约束拼装为一次请求，取得模型响应后解析并结束。它适用于资料已经完备、交付物边界明确的任务（如分类、摘要、结构化信息抽取）。由于不接触外部环境，结果质量主要取决于输入完备度与模型能力。
-- **多轮对话**：在单次生成的基础上引入跨轮消息历史，使模型能基于先前交流继续响应。每一轮仍由用户的新输入触发，程序按需选取或裁剪历史构造当轮输入，不存在自动续跑的内部循环。
-- **单步工具调用**：当任务缺少实时数据或需要触发外部动作时，程序在请求中声明可用工具的名称与参数模式，模型输出结构化的**调用提议**（工具名与参数），程序校验并分派执行。单步模式下，执行结果直接返回给调用方或用户，不再回填给模型做二次决策。
-
-单步工具调用确立了一条在后续更复杂范式中始终成立的分工边界：**模型只提出动作意图，不直接执行动作**；参数校验、权限检查与实际副作用均由宿主程序完成。
-
----
-
-### 预定义工作流（Workflow）
-
-当单次调用无法完成任务、需要组合多次模型调用与外部工具，且**业务步骤与分支条件可以预先枚举**时，系统跃迁至预定义工作流。工作流的核心特征是**控制流留在代码或有向图中**，模型只在指定节点承担理解、分类、改写或生成等局部语义任务。[1]
-
-生产中最常见的确定性编排可归为四种基础图结构：
+单次生成直接对应一次完整的条件映射 $x \mapsto y$。程序将任务指令、待处理材料与格式约束组织为当次输入，模型完成前向推理并输出响应，程序校验后随即交付结果。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 760 364" role="img" aria-labelledby="pd-t-wf pd-d-wf">
-			<title id="pd-t-wf">预定义工作流的四种基础编排结构</title>
+		<svg viewBox="0 0 820 220" role="img" aria-labelledby="pd-t-single pd-d-single">
+			<title id="pd-t-single">单次生成执行流程与条件采样示意</title>
+			<desc id="pd-d-single">程序将指令、待处理材料与格式约束组织为完整输入序列 x；大语言模型执行一次条件概率分布采样 P(y|x) 生成输出序列 y，经响应解析与截断校验后直接交付。</desc>
+			<defs>
+				<marker id="pd-ah-s-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pd-ah-s-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="card" x="18" y="32" width="184" height="128" rx="8"/>
+			<text class="t-kicker" x="34" y="52">INPUT</text>
+			<text class="t-b" x="34" y="72">构造输入</text>
+			<text class="t-math t-b t-br" x="98" y="72">x</text>
+			<rect class="tok" x="34" y="86" width="46" height="26" rx="4"/>
+			<text class="t-xs t-m" x="57" y="103" text-anchor="middle">指令</text>
+			<rect class="tok" x="86" y="86" width="46" height="26" rx="4"/>
+			<text class="t-xs t-m" x="109" y="103" text-anchor="middle">材料</text>
+			<rect class="tok" x="138" y="86" width="48" height="26" rx="4"/>
+			<text class="t-xs t-m" x="162" y="103" text-anchor="middle">约束</text>
+			<text class="t-xs t-m" x="34" y="138">全部决策依据在请求前完备</text>
+			<path class="ln-br" d="M202 96L242 96" marker-end="url(#pd-ah-s-br)"/>
+			<circle class="step-ring-br" cx="220" cy="76" r="9.5"/>
+			<text class="step-num-on" x="220" y="80" text-anchor="middle">1</text>
+			<rect class="card-accent" x="246" y="20" width="248" height="152" rx="10"/>
+			<text class="t-kicker t-br" x="264" y="40">MODEL · FORWARD PASS</text>
+			<text class="t-b" x="264" y="60">LLM 自回归采样</text>
+			<text class="t-math t-s" x="264" y="86">y ~ P<tspan class="t-m" dy="3" font-size="9.5">θ</tspan><tspan dy="-3">(y | x)</tspan></text>
+			<rect class="tok-hi" x="264" y="100" width="26" height="24" rx="4"/>
+			<text class="t-xs t-math t-br" x="277" y="116" text-anchor="middle">y₁</text>
+			<rect class="tok-hi" x="294" y="100" width="26" height="24" rx="4"/>
+			<text class="t-xs t-math t-br" x="307" y="116" text-anchor="middle">y₂</text>
+			<rect class="tok-hi" x="324" y="100" width="26" height="24" rx="4"/>
+			<text class="t-xs t-math t-br" x="337" y="116" text-anchor="middle">y₃</text>
+			<text class="t-s t-m" x="361" y="116" text-anchor="middle">…</text>
+			<rect class="card" x="384" y="56" width="94" height="82" rx="6"/>
+			<line class="ln-soft" x1="394" y1="118" x2="468" y2="118"/>
+			<rect class="bar-p" x="396" y="104" width="9" height="14" rx="1.5"/>
+			<rect class="bar-p" x="409" y="94" width="9" height="24" rx="1.5"/>
+			<rect class="bar-p-hi" x="422" y="70" width="9" height="48" rx="1.5"/>
+			<circle class="f-br" cx="426.5" cy="64" r="2.2"/>
+			<rect class="bar-p" x="435" y="88" width="9" height="30" rx="1.5"/>
+			<rect class="bar-p" x="448" y="100" width="9" height="18" rx="1.5"/>
+			<rect class="bar-p" x="461" y="109" width="7" height="9" rx="1.5"/>
+			<text class="t-xs t-m" x="431" y="132" text-anchor="middle">条件概率分布</text>
+			<text class="t-xs t-m" x="264" y="158">单次条件生成 · 服务本身无状态</text>
+			<path class="ln" d="M494 96L532 96" marker-end="url(#pd-ah-s-m)"/>
+			<circle class="step-ring" cx="512" cy="76" r="9.5"/>
+			<text class="step-num" x="512" y="80" text-anchor="middle">2</text>
+			<rect class="card" x="536" y="32" width="142" height="128" rx="8"/>
+			<text class="t-kicker" x="552" y="52">VERIFY</text>
+			<text class="t-b" x="552" y="72">响应校验</text>
+			<rect class="tok" x="552" y="86" width="110" height="24" rx="4"/>
+			<text class="t-xs t-m" x="607" y="102" text-anchor="middle">结构化 / 文本解析</text>
+			<rect class="tok" x="552" y="116" width="110" height="24" rx="4"/>
+			<text class="t-xs t-m" x="607" y="132" text-anchor="middle">长度截断检查</text>
+			<path class="ln" d="M678 96L712 96" marker-end="url(#pd-ah-s-m)"/>
+			<circle class="step-ring" cx="694" cy="76" r="9.5"/>
+			<text class="step-num" x="694" y="80" text-anchor="middle">3</text>
+			<rect class="card" x="716" y="46" width="86" height="100" rx="8"/>
+			<text class="t-kicker" x="759" y="68" text-anchor="middle">OUTPUT</text>
+			<text class="t-b" x="759" y="96" text-anchor="middle">交付结果</text>
+			<text class="t-math t-s t-br" x="759" y="122" text-anchor="middle">y</text>
+			<text class="t-xs t-m" x="410" y="202" text-anchor="middle">一次前向计算即告结束 · 延迟与 token 开销可直接预估</text>
+		</svg>
+	</div>
+	<figcaption>示意：单次生成。程序将完备输入 x 送入模型完成一次条件概率采样，经响应解析与完整性校验后直接交付结果 y。</figcaption>
+</figure>
+
+由于全部决策依据都已包含在 $x$ 中，这一形态在文本分类、摘要、翻译、改写与结构化字段抽取等闭卷任务上表现最为稳定。其工程关注点集中在输入组织与响应校验，例如检查生成是否因输出长度上限被截断、结构化字段能否正确反序列化；同时，一次请求即可完成全部计算，延迟与 token 开销也最容易预估。
+
+---
+
+## 多轮对话
+
+很多任务无法在一次请求中说清全部需求，需要通过连续追问、补充约束或逐步澄清来推进。
+
+**大语言模型的推理服务本身无状态，多轮对话的连贯性完全由应用侧维护会话轨迹来实现**：第 $k$ 轮请求时，程序将先前的历史序列 $(x_1, y_1, \dots, x_{k-1}, y_{k-1})$ 与当前输入 $x_k$ 拼接为新的条件上下文，再交由模型生成 $y_k$。
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 336" role="img" aria-labelledby="pd-t-multi pd-d-multi">
+			<title id="pd-t-multi">多轮对话的历史保存与跨轮上下文拼接</title>
+			<desc id="pd-d-multi">模型接口本身无状态。第 1 轮仅送入当前输入 x1 并把回复 y1 持久化到应用侧会话存储；到第 k 轮时，程序从存储中经滑窗裁剪或摘要取出历史序列，与新输入 xk 拼接为拉长的条件上下文磁带送入模型，再将新回复 yk 追加写回。</desc>
+			<defs>
+				<marker id="pd-ah-m-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pd-ah-m-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker" x="802" y="26" text-anchor="end">STATELESS API · 模型接口不保存跨轮记忆</text>
+			<text class="t-xs t-b t-m" x="20" y="84">第 1 轮</text>
+			<rect class="card" x="82" y="52" width="124" height="56" rx="8"/>
+			<rect class="tok-hi" x="100" y="62" width="88" height="22" rx="4"/>
+			<text class="t-xs t-math t-sb t-br" x="144" y="77" text-anchor="middle">x₁</text>
+			<text class="t-xs t-m" x="144" y="100" text-anchor="middle">首轮输入</text>
+			<path class="ln-br" d="M206 80L258 80" marker-end="url(#pd-ah-m-br)"/>
+			<circle class="step-ring-br" cx="231" cy="63" r="9"/>
+			<text class="step-num-on" x="231" y="67" text-anchor="middle">1</text>
+			<rect class="card-accent" x="262" y="50" width="144" height="60" rx="8"/>
+			<text class="t-b" x="334" y="76" text-anchor="middle">LLM 推理</text>
+			<text class="t-xs t-m" x="334" y="96" text-anchor="middle">条件输入短 · 延迟低</text>
+			<path class="ln" d="M406 80L456 80" marker-end="url(#pd-ah-m-m)"/>
+			<circle class="step-ring" cx="430" cy="63" r="9"/>
+			<text class="step-num" x="430" y="67" text-anchor="middle">2</text>
+			<rect class="card" x="460" y="52" width="112" height="56" rx="8"/>
+			<rect class="tok" x="478" y="62" width="76" height="22" rx="4"/>
+			<text class="t-xs t-math t-sb" x="516" y="77" text-anchor="middle">y₁</text>
+			<text class="t-xs t-m" x="516" y="100" text-anchor="middle">模型回复</text>
+			<path class="ln dash" d="M572 80Q628 80 628 122Q628 160 582 160" marker-end="url(#pd-ah-m-m)"/>
+			<text class="t-xs t-m" x="638" y="114">写入 (x₁, y₁)</text>
+			<rect class="card-soft" x="196" y="132" width="380" height="56" rx="8"/>
+			<g transform="translate(214 144)">
+				<ellipse class="ico" cx="11" cy="5.5" rx="8.5" ry="3.5"/>
+				<path class="ico" d="M2.5 5.5V22.5C2.5 24.4 6.3 26 11 26C15.7 26 19.5 24.4 19.5 22.5V5.5"/>
+				<path class="ico" d="M2.5 14C2.5 15.9 6.3 17.5 11 17.5C15.7 17.5 19.5 15.9 19.5 14"/>
+			</g>
+			<text class="t-b" x="248" y="156">应用侧会话历史存储</text>
+			<text class="t-xs t-m" x="248" y="175">持久化完整原始轨迹 · 与当轮送入上下文解耦</text>
+			<text class="t-xs t-b t-m" x="20" y="262">第 k 轮</text>
+			<rect class="card" x="82" y="230" width="84" height="56" rx="8"/>
+			<rect class="tok-hi" x="96" y="240" width="56" height="22" rx="4"/>
+			<text class="t-xs t-math t-sb t-br" x="124" y="255" text-anchor="middle">xₖ</text>
+			<text class="t-xs t-m" x="124" y="278" text-anchor="middle">新输入</text>
+			<path class="ln" d="M166 258L192 258" marker-end="url(#pd-ah-m-m)"/>
+			<path class="ln dash" d="M326 188L326 222" marker-end="url(#pd-ah-m-m)"/>
+			<text class="t-xs t-m" x="336" y="210">按窗口预算：滑窗裁剪 / 阶段摘要</text>
+			<rect class="card" x="196" y="224" width="298" height="68" rx="8"/>
+			<text class="t-xs t-sb t-m" x="210" y="243">拼接条件上下文（随轮次线性拉长）</text>
+			<rect class="tok-muted" x="210" y="252" width="38" height="26" rx="4"/>
+			<text class="t-xs t-math t-m" x="229" y="269" text-anchor="middle">x₁</text>
+			<rect class="tok" x="252" y="252" width="38" height="26" rx="4"/>
+			<text class="t-xs t-math t-m" x="271" y="269" text-anchor="middle">y₁</text>
+			<rect class="tok-muted" x="294" y="252" width="38" height="26" rx="4"/>
+			<text class="t-xs t-math t-m" x="313" y="269" text-anchor="middle">x₂</text>
+			<rect class="tok" x="336" y="252" width="38" height="26" rx="4"/>
+			<text class="t-xs t-math t-m" x="355" y="269" text-anchor="middle">y₂</text>
+			<rect class="tok" x="378" y="252" width="46" height="26" rx="4"/>
+			<text class="t-xs t-m" x="401" y="269" text-anchor="middle">…</text>
+			<rect class="tok-hi" x="428" y="252" width="52" height="26" rx="4"/>
+			<text class="t-xs t-math t-b t-br" x="454" y="269" text-anchor="middle">xₖ</text>
+			<path class="ln-br" d="M494 258L536 258" marker-end="url(#pd-ah-m-br)"/>
+			<circle class="step-ring-br" cx="514" cy="241" r="9"/>
+			<text class="step-num-on" x="514" y="245" text-anchor="middle">3</text>
+			<rect class="card-accent" x="540" y="228" width="126" height="60" rx="8"/>
+			<text class="t-b" x="603" y="254" text-anchor="middle">LLM 推理</text>
+			<text class="t-xs t-m" x="603" y="274" text-anchor="middle">重算整段上下文</text>
+			<path class="ln" d="M666 258L700 258" marker-end="url(#pd-ah-m-m)"/>
+			<circle class="step-ring" cx="682" cy="241" r="9"/>
+			<text class="step-num" x="682" y="245" text-anchor="middle">4</text>
+			<rect class="card" x="704" y="230" width="98" height="56" rx="8"/>
+			<rect class="tok" x="718" y="240" width="70" height="22" rx="4"/>
+			<text class="t-xs t-math t-sb" x="753" y="255" text-anchor="middle">yₖ</text>
+			<text class="t-xs t-m" x="753" y="278" text-anchor="middle">模型回复</text>
+			<path class="ln dash" d="M753 230Q753 160 582 160" marker-end="url(#pd-ah-m-m)"/>
+			<text class="t-xs t-m" x="720" y="206" text-anchor="end">追加 (xₖ, yₖ)</text>
+			<text class="t-xs t-m" x="410" y="320" text-anchor="middle">跨轮语义连续性由应用侧轨迹拼接建立 · 每一轮均由用户新输入触发</text>
+		</svg>
+	</div>
+	<figcaption>示意：多轮对话。模型接口本身无状态，应用侧持久化完整轨迹，并在每轮将历史与新输入拼接为逐轮拉长的条件上下文送入模型。</figcaption>
+</figure>
+
+这一机制带来两个直接的工程约束：
+
+- **存储与送入上下文解耦**：完整保存的会话历史与当轮实际送入模型的上下文相互分离，程序可按窗口容量执行滑窗裁剪或阶段摘要。
+- **上下文随轮次线性膨胀**：随着轮次累积，条件输入的长度持续增长，不仅推高计算开销与首字延迟，也会使早期指令在长序列中的注意力权重被稀释。
+
+---
+
+## 工具调用
+
+模型参数在训练截止后即告固定，仅凭参数记忆与对话文本既无法获取数据库状态、最新文档、业务接口返回值等实时信息，也无法在外部系统中执行确定性操作。
+
+工具调用在输出空间引入结构化的动作协议，将语言模型接入外部世界：**模型只负责依据工具契约产出结构化的调用提议，参数校验、权限检查与真实执行全部留在宿主程序一侧。**
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 292" role="img" aria-labelledby="pd-t-tool pd-d-tool">
+			<title id="pd-t-tool">工具调用的协议与宿主安全边界</title>
+			<desc id="pd-d-tool">左侧模型推理域读取用户消息与工具契约后，只产出结构化的调用提议；跨过安全边界后，由右侧宿主程序完成参数校验、权限检查并分派外部工具执行，结果可直接交付或回填模型整理答复。</desc>
+			<defs>
+				<marker id="pd-ah-t-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pd-ah-t-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="320" height="236" rx="10"/>
+			<text class="t-kicker" x="32" y="38">MODEL DOMAIN · 仅产出意图提议</text>
+			<rect class="card" x="30" y="56" width="122" height="72" rx="8"/>
+			<text class="t-s t-b" x="91" y="78" text-anchor="middle">请求输入</text>
+			<rect class="tok" x="40" y="90" width="46" height="24" rx="4"/>
+			<text class="t-xs t-m" x="63" y="106" text-anchor="middle">消息</text>
+			<rect class="tok" x="92" y="90" width="50" height="24" rx="4"/>
+			<text class="t-xs t-m" x="117" y="106" text-anchor="middle">契约</text>
+			<path class="ln" d="M152 92L192 92" marker-end="url(#pd-ah-t-m)"/>
+			<circle class="step-ring" cx="172" cy="76" r="9"/>
+			<text class="step-num" x="172" y="80" text-anchor="middle">1</text>
+			<rect class="card" x="196" y="56" width="126" height="72" rx="8"/>
+			<text class="t-b" x="259" y="84" text-anchor="middle">LLM 推理</text>
+			<text class="t-xs t-m" x="259" y="106" text-anchor="middle">选定工具与填参</text>
+			<path class="ln-br" d="M259 128L259 158" marker-end="url(#pd-ah-t-br)"/>
+			<rect class="card-accent" x="30" y="162" width="292" height="74" rx="8"/>
+			<text class="t-kicker t-br" x="44" y="182">TOOL CALL PROPOSAL</text>
+			<text class="t-xs t-mono" x="44" y="202">tool: query_order   args: { id: "ORD-804" }</text>
+			<text class="t-xs t-m" x="44" y="222">结构化调用提议 · 本身不触发任何外部副作用</text>
+			<path class="ln-br" d="M322 198C354 198 348 112 386 112" marker-end="url(#pd-ah-t-br)"/>
+			<circle class="step-ring-br" cx="352" cy="154" r="9.5"/>
+			<text class="step-num-on" x="352" y="158" text-anchor="middle">2</text>
+			<rect class="zone-subtle dash" x="368" y="16" width="436" height="236" rx="10"/>
+			<text class="t-kicker" x="384" y="38">HOST RUNTIME · 校验、授权与真实执行边界</text>
+			<rect class="card" x="390" y="64" width="132" height="96" rx="8"/>
+			<g transform="translate(445 76)">
+				<path class="ico ico-br" d="M11 2L19 5.5V11C19 15.8 15.5 19.2 11 20.5C6.5 19.2 3 15.8 3 11V5.5L11 2Z"/>
+				<path class="ico ico-br" d="M7.5 11.5L10 14L14.8 9.2"/>
+			</g>
+			<text class="t-b" x="456" y="118" text-anchor="middle">校验与授权</text>
+			<rect class="tok" x="402" y="128" width="50" height="20" rx="4"/>
+			<text class="t-xs t-m" x="427" y="142" text-anchor="middle">参数</text>
+			<rect class="tok" x="460" y="128" width="50" height="20" rx="4"/>
+			<text class="t-xs t-m" x="485" y="142" text-anchor="middle">权限</text>
+			<path class="ln" d="M522 98C548 98 548 78 576 78" marker-end="url(#pd-ah-t-m)"/>
+			<path class="ln" d="M522 126C548 126 548 146 576 146" marker-end="url(#pd-ah-t-m)"/>
+			<rect class="card" x="580" y="56" width="110" height="44" rx="8"/>
+			<g transform="translate(592 69)">
+				<ellipse class="ico" cx="7.5" cy="3.8" rx="5.5" ry="2.4"/>
+				<path class="ico" d="M2 3.8V13.5C2 14.8 4.5 15.8 7.5 15.8C10.5 15.8 13 14.8 13 13.5V3.8"/>
+			</g>
+			<text class="t-s t-b" x="614" y="83">工具 A</text>
+			<rect class="card" x="580" y="124" width="110" height="44" rx="8"/>
+			<g transform="translate(592 137)">
+				<rect class="ico" x="1.5" y="1.5" width="13.5" height="13.5" rx="2.5"/>
+				<path class="ico" d="M5.2 6.2L8 9L5.2 11.8M9.5 11.8H12"/>
+			</g>
+			<text class="t-s t-b" x="614" y="151">工具 B</text>
+			<path class="ln" d="M690 78C706 78 706 112 718 112" marker-end="url(#pd-ah-t-m)"/>
+			<path class="ln" d="M690 146C706 146 706 112 718 112" marker-end="url(#pd-ah-t-m)"/>
+			<rect class="card" x="722" y="82" width="68" height="60" rx="8"/>
+			<text class="t-s t-b" x="756" y="108" text-anchor="middle">执行</text>
+			<text class="t-s t-b" x="756" y="127" text-anchor="middle">结果</text>
+			<path class="ln dash" d="M756 142L756 212Q756 224 744 224L392 224" marker-end="url(#pd-ah-t-m)"/>
+			<circle class="step-ring" cx="756" cy="180" r="9"/>
+			<text class="step-num" x="756" y="184" text-anchor="middle">3</text>
+			<rect class="lbl-chip" x="432" y="212" width="280" height="24" rx="6"/>
+			<text class="t-xs t-m" x="572" y="228" text-anchor="middle">结果可直接交付，或送回模型组织自然语言答复</text>
+			<text class="t-xs t-m" x="410" y="276" text-anchor="middle">语言理解与填参由模型完成 · 外部读取与副作用执行由宿主程序把控</text>
+		</svg>
+	</div>
+	<figcaption>示意：工具调用。模型只产出包含工具名与参数的调用提议，校验、授权与真实执行均发生在宿主程序边界内。</figcaption>
+</figure>
+
+一次完整的工具调用通常经过四个环节：
+
+1. **声明工具契约**：宿主程序在请求中附带各工具的名称、语义描述与参数模式。
+2. **生成调用提议**：模型结合当前任务选定目标工具，按参数模式填充结构化参数。
+3. **校验与授权**：宿主程序验证参数合法性、调用者权限与副作用等级，决定放行或拒绝。
+4. **执行与结果处理**：程序调用外部接口或本地函数；拿到返回值后可直接交付，或将其送回模型整理为自然语言答复。
+
+这一分工确立了语言模型连接外部系统的安全边界。实践中，工具命名是否清晰、职责是否单一、参数描述是否准确，直接决定模型选对工具与填对参数的命中率。[1]
+
+---
+
+## 预定义工作流（Workflow）
+
+复杂业务往往包含多个相对固定的处理阶段——先判别请求类型，再并行检索多源资料、按规则校验中间结果，最后生成结构化交付物。把全部步骤压进单次推理，模型的注意力容易分散，关键业务规则也难以稳定落实。
+
+预定义工作流将任务建模为确定性的有向图，把流程控制与语言能力明确分开：[1]
+
+- **代码负责编排与约束**：显式规定步骤顺序、条件分支、并行汇聚与校验门禁。
+- **模型负责局部语义**：只在图中的特定节点承担语言理解、分类或生成。
+
+工程实践中常见的工作流可归纳为四种基础拓扑：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 404" role="img" aria-labelledby="pd-t-wf pd-d-wf">
+			<title id="pd-t-wf">预定义工作流的四种基础编排拓扑</title>
 			<desc id="pd-d-wf">四个分区分别展示顺序链、路由分发、并行聚合与评估优化四种由代码规定路径的工作流拓扑。</desc>
-			<defs><marker id="pd-ah-wf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
-			<!-- Panel 1: Chaining -->
-			<rect class="bx dash" x="14" y="14" width="356" height="160" rx="8"/>
-			<text class="t-b" x="30" y="40">1. 顺序链（Chaining）</text>
-			<text class="t-s t-m" x="354" y="40" text-anchor="end">串行分步 + 门禁校验</text>
-			<rect class="bx-br" x="30" y="76" width="76" height="44" rx="6"/>
-			<text class="t-s t-b" x="68" y="103" text-anchor="middle">LLM 1</text>
-			<path class="ln" d="M106 98L136 98" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-wn" x="138" y="76" width="84" height="44" rx="6"/>
-			<text class="t-s t-b" x="180" y="103" text-anchor="middle">代码校验</text>
-			<path class="ln" d="M222 98L252 98" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-br" x="254" y="76" width="76" height="44" rx="6"/>
-			<text class="t-s t-b" x="292" y="103" text-anchor="middle">LLM 2</text>
-			<text class="t-s t-m" x="30" y="152">每步产出先经程序校验，不合规即拦截或降级</text>
-			<!-- Panel 2: Routing -->
-			<rect class="bx dash" x="390" y="14" width="356" height="160" rx="8"/>
-			<text class="t-b" x="406" y="40">2. 路由分发（Routing）</text>
-			<text class="t-s t-m" x="730" y="40" text-anchor="end">意图分类 → 专用路径</text>
-			<rect class="bx-in" x="406" y="76" width="86" height="44" rx="6"/>
-			<text class="t-s t-b" x="449" y="103" text-anchor="middle">分类节点</text>
-			<path class="ln" d="M492 98L538 98L538 66L586 66" marker-end="url(#pd-ah-wf)"/>
-			<path class="ln" d="M492 98L538 98L538 126L586 126" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-ok" x="588" y="48" width="136" height="36" rx="6"/>
-			<text class="t-s t-b" x="656" y="71" text-anchor="middle">路径 A（规则 / 轻模型）</text>
-			<rect class="bx-br" x="588" y="108" width="136" height="36" rx="6"/>
-			<text class="t-s t-b" x="656" y="131" text-anchor="middle">路径 B（专用提示 / 工具）</text>
-			<text class="t-s t-m" x="406" y="162">隔离不同类型任务的提示词、模型档位与权限</text>
-			<!-- Panel 3: Parallelization -->
-			<rect class="bx dash" x="14" y="190" width="356" height="160" rx="8"/>
-			<text class="t-b" x="30" y="216">3. 并行聚合（Parallelization）</text>
-			<text class="t-s t-m" x="354" y="216" text-anchor="end">分片并行 / 多数投票</text>
-			<rect class="bx" x="30" y="256" width="58" height="40" rx="6"/>
-			<text class="t-s t-b" x="59" y="281" text-anchor="middle">输入</text>
-			<path class="ln" d="M88 276L114 276L114 246L138 246" marker-end="url(#pd-ah-wf)"/>
-			<path class="ln" d="M88 276L114 276L114 306L138 306" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-br" x="140" y="228" width="84" height="36" rx="6"/>
-			<text class="t-s t-b" x="182" y="251" text-anchor="middle">子任务 A</text>
-			<rect class="bx-br" x="140" y="288" width="84" height="36" rx="6"/>
-			<text class="t-s t-b" x="182" y="311" text-anchor="middle">子任务 B</text>
-			<path class="ln" d="M224 246L248 246L248 276L272 276" marker-end="url(#pd-ah-wf)"/>
-			<path class="ln" d="M224 306L248 306L248 276L272 276" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-ok" x="274" y="256" width="76" height="40" rx="6"/>
-			<text class="t-s t-b" x="312" y="281" text-anchor="middle">汇总程序</text>
-			<text class="t-s t-m" x="30" y="340">降低端到端延迟，或通过独立评审提高置信度</text>
-			<!-- Panel 4: Evaluator-Optimizer -->
-			<rect class="bx dash" x="390" y="190" width="356" height="160" rx="8"/>
-			<text class="t-b" x="406" y="216">4. 评估-优化（Evaluator-Optimizer）</text>
-			<text class="t-s t-m" x="730" y="216" text-anchor="end">有界修订回路</text>
-			<rect class="bx-br" x="406" y="244" width="90" height="42" rx="6"/>
-			<text class="t-s t-b" x="451" y="270" text-anchor="middle">生成器</text>
-			<path class="ln" d="M496 265L538 265" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-wn" x="540" y="244" width="90" height="42" rx="6"/>
-			<text class="t-s t-b" x="585" y="270" text-anchor="middle">评估器</text>
-			<path class="ln" d="M630 265L664 265" marker-end="url(#pd-ah-wf)"/>
-			<rect class="bx-ok" x="666" y="244" width="64" height="42" rx="6"/>
-			<text class="t-s t-b" x="698" y="270" text-anchor="middle">输出</text>
-			<path class="ln" d="M585 286L585 314L451 314L451 288" marker-end="url(#pd-ah-wf)"/>
-			<text class="t-s t-m" x="518" y="308" text-anchor="middle">未通过且未达上限：回传修改意见</text>
-			<text class="t-s t-m" x="406" y="340">回路拓扑固定，由代码限定最大重试轮数</text>
+			<defs>
+				<marker id="pd-ah-w-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pd-ah-w-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="386" height="178" rx="10"/>
+			<text class="t-kicker t-br" x="34" y="40">01</text>
+			<text class="t-b" x="56" y="41">顺序链（Chaining）</text>
+			<text class="t-xs t-m" x="386" y="40" text-anchor="end">串联 + 门禁</text>
+			<rect class="card-accent" x="34" y="78" width="76" height="44" rx="7"/>
+			<text class="t-s t-b" x="72" y="105" text-anchor="middle">LLM 1</text>
+			<path class="ln" d="M110 100L136 100" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card-soft" x="140" y="78" width="82" height="44" rx="7"/>
+			<text class="t-s t-sb" x="181" y="105" text-anchor="middle">代码校验</text>
+			<path class="ln" d="M222 100L248 100" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card-accent" x="252" y="78" width="76" height="44" rx="7"/>
+			<text class="t-s t-b" x="290" y="105" text-anchor="middle">LLM 2</text>
+			<path class="ln" d="M328 100L348 100" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card" x="352" y="82" width="36" height="36" rx="7"/>
+			<text class="t-xs t-sb t-m" x="370" y="104" text-anchor="middle">出</text>
+			<text class="t-xs t-m" x="34" y="168">每步产出先经程序门禁校验，不合规即拦截或降级</text>
+			<rect class="zone" x="418" y="16" width="386" height="178" rx="10"/>
+			<text class="t-kicker t-br" x="436" y="40">02</text>
+			<text class="t-b" x="458" y="41">路由分发（Routing）</text>
+			<text class="t-xs t-m" x="788" y="40" text-anchor="end">分类 → 专用路</text>
+			<rect class="card-accent" x="436" y="78" width="88" height="44" rx="7"/>
+			<text class="t-s t-b" x="480" y="105" text-anchor="middle">分类节点</text>
+			<path class="ln" d="M524 94C562 94 562 76 604 76" marker-end="url(#pd-ah-w-m)"/>
+			<path class="ln" d="M524 106C562 106 562 128 604 128" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card" x="608" y="58" width="178" height="36" rx="7"/>
+			<text class="t-xs t-sb" x="697" y="80" text-anchor="middle">路径 A（规则 / 轻模型）</text>
+			<rect class="card" x="608" y="110" width="178" height="36" rx="7"/>
+			<text class="t-xs t-sb" x="697" y="132" text-anchor="middle">路径 B（专用提示 / 工具）</text>
+			<text class="t-xs t-m" x="436" y="168">按请求类型隔离提示词、模型档位与工具权限</text>
+			<rect class="zone" x="16" y="210" width="386" height="178" rx="10"/>
+			<text class="t-kicker t-br" x="34" y="234">03</text>
+			<text class="t-b" x="56" y="235">并行聚合（Parallelization）</text>
+			<text class="t-xs t-m" x="386" y="234" text-anchor="end">分片 / 投票</text>
+			<rect class="card" x="34" y="280" width="56" height="40" rx="7"/>
+			<text class="t-s t-sb" x="62" y="305" text-anchor="middle">输入</text>
+			<path class="ln" d="M90 294C116 294 116 266 144 266" marker-end="url(#pd-ah-w-m)"/>
+			<path class="ln" d="M90 300L144 300" marker-end="url(#pd-ah-w-m)"/>
+			<path class="ln" d="M90 306C116 306 116 334 144 334" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card-accent" x="148" y="252" width="96" height="28" rx="6"/>
+			<text class="t-xs t-sb" x="196" y="270" text-anchor="middle">子任务 A</text>
+			<rect class="card-accent" x="148" y="286" width="96" height="28" rx="6"/>
+			<text class="t-xs t-sb" x="196" y="304" text-anchor="middle">子任务 B</text>
+			<rect class="card-accent" x="148" y="320" width="96" height="28" rx="6"/>
+			<text class="t-xs t-sb" x="196" y="338" text-anchor="middle">子任务 C</text>
+			<path class="ln" d="M244 266C268 266 268 294 294 294" marker-end="url(#pd-ah-w-m)"/>
+			<path class="ln" d="M244 300L294 300" marker-end="url(#pd-ah-w-m)"/>
+			<path class="ln" d="M244 334C268 334 268 306 294 306" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card-soft" x="298" y="280" width="88" height="40" rx="7"/>
+			<text class="t-s t-sb" x="342" y="305" text-anchor="middle">汇总程序</text>
+			<text class="t-xs t-m" x="34" y="370">降低端到端延迟，或经多路独立评审提高置信度</text>
+			<rect class="zone" x="418" y="210" width="386" height="178" rx="10"/>
+			<text class="t-kicker t-br" x="436" y="234">04</text>
+			<text class="t-b" x="458" y="235">评估-优化（Evaluator-Optimizer）</text>
+			<text class="t-xs t-m" x="788" y="234" text-anchor="end">有界修订</text>
+			<rect class="card-accent" x="436" y="260" width="94" height="42" rx="7"/>
+			<text class="t-s t-b" x="483" y="286" text-anchor="middle">生成器</text>
+			<path class="ln" d="M530 281L568 281" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card-soft" x="572" y="260" width="96" height="42" rx="7"/>
+			<text class="t-s t-sb" x="620" y="286" text-anchor="middle">评估器</text>
+			<path class="ln" d="M668 281L706 281" marker-end="url(#pd-ah-w-m)"/>
+			<rect class="card" x="710" y="260" width="76" height="42" rx="7"/>
+			<text class="t-s t-sb" x="748" y="286" text-anchor="middle">输出</text>
+			<path class="ln-br" d="M620 302L620 322Q620 330 612 330L491 330Q483 330 483 322L483 306" marker-end="url(#pd-ah-w-br)"/>
+			<text class="t-xs t-br" x="551" y="348" text-anchor="middle">未通过且未达上限：回传修改意见</text>
+			<text class="t-xs t-m" x="436" y="370">回路拓扑固定，由代码严格限定最大重试轮数</text>
 		</svg>
 	</div>
-	<figcaption>示意：四种基础工作流拓扑。节点内可以是模型调用、确定性函数或外部接口，但节点间的流转条件全部由代码定义。</figcaption>
+	<figcaption>示意：预定义工作流的四种基础拓扑。节点内部可执行模型调用或确定性函数，节点间的流转路径与上限均由代码规定。</figcaption>
 </figure>
 
-<div class="cs-table-wrap" tabindex="0">
-	<table class="cs-line-table cs-cols-3">
-		<colgroup><col><col><col></colgroup>
-		<thead><tr><th scope="col">工作流形态</th><th scope="col">适用问题</th><th scope="col">局限与代价</th></tr></thead>
-		<tbody>
-			<tr><th scope="row">顺序链（Chaining）</th><td>可清晰拆分为固定阶段、中间结果需格式或规则校验的任务</td><td>总延迟随阶段数线性累加；上游错误会向后传递</td></tr>
-			<tr><th scope="row">路由分发（Routing）</th><td>输入类别差异明显，需按类型切换专用提示、工具集或不同价位模型</td><td>路由分类本身出错会把请求送入错误分支，需要兜底分支</td></tr>
-			<tr><th scope="row">并行聚合（Parallelization）</th><td>子问题彼此独立（分片处理），或需多视角独立评审与投票</td><td>汇总阶段需处理冲突与去重；投票成倍增加调用开销</td></tr>
-			<tr><th scope="row">评估-优化（Evaluator-Optimizer）</th><td>存在明确评价标准、且模型依据具体反馈可迭代修正产出的任务</td><td>若评估标准模糊或评估器本身不可靠，循环只会空耗预算</td></tr>
-		</tbody>
-	</table>
-</div>
+| 工作流拓扑 | 适用场景 | 主要代价 |
+| --- | --- | --- |
+| 顺序链（Chaining） | 可拆解为固定前后阶段、中间产出需经格式或规则校验的任务 | 端到端延迟随阶段数线性累加；上游误差会向后传递 |
+| 路由分发（Routing） | 输入类别差异显著，需按类型匹配专用提示、工具集或不同价位模型 | 路由误判会将请求送入错误路径，需设默认分支 |
+| 并行聚合（Parallelization） | 子问题彼此独立（分片处理），或需多视角独立评审与投票 | 聚合阶段需处理去重与冲突；多路采样会倍增推理开销 |
+| 评估-优化（Evaluator-Optimizer） | 存在明确评价标准、生成器可依据具体意见迭代修订的任务 | 评价标准含糊时回路难以收敛，仅增加延迟与 token 消耗 |
 
-工作流的根本优势在于**确定性与边界清晰**：高风险判断（如退款金额上限、审批状态检查）直接用代码锁死，每个节点只获得最小必要权限，且整条链路易于做单测与回归。
+预定义工作流的优势在于强可控性与可测性：权限检查、金额阈值与状态流转等硬约束直接落于代码，每个节点只接触完成本步所需的最小上下文与工具，链路也易于分节点回归验证。
 
-其瓶颈同样来自确定性本身：每出现一种新的例外情况，开发者都必须补写分支规则。当任务路径高度依赖运行时才知晓的外部状态（例如排查一处未知线上故障，或根据测试报错反推代码修改方案），分支数量迅速膨胀，预先编排便不再经济。
+这一范式的前提在于执行路径能够预先枚举；当业务例外不断增加时，维护静态分支规则的复杂度也会随之攀升。
 
 ---
 
-### 自主 Agent
+## 自主 Agent
 
-当解决路径无法事前穷举、**下一步动作必须依据上一步执行产生的真实观察动态决定**时，控制流从代码移交给模型，系统进入自主 Agent 范式。
+故障排查、代码修复、跨源深度调研等开放任务在执行前难以穷举有效路径，下一步该做什么，高度依赖上一步从外部世界拿到的实际反馈。
 
-定义自主 Agent 的不是是否挂接了检索、记忆或特定框架，而是这条由程序护航的**决策—校验—执行—观察**闭环：
+自主 Agent 借鉴控制论与强化学习中的“环境（Environment）—观测（Observation）—动作（Action）”闭环，**将步骤选择权交给模型，由外层运行时（常称为 Harness）把控执行与安全边界**：每轮依据当前目标与历史观测提出动作，经运行时校验后在环境中执行，再将新观测写回上下文驱动下一轮决策，直至通过完成验收或触达预算上限。[1][2][3]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 760 284" role="img" aria-labelledby="pd-t-loop pd-d-loop">
-			<title id="pd-t-loop">自主 Agent 执行闭环与程序边界</title>
-			<desc id="pd-d-loop">外层虚线框表示程序运行时边界。每一轮由程序构建上下文并调用模型；若模型给出动作提议，则经校验授权后在环境中执行，观察结果写回状态进入下一轮；若模型给出答复提议，则经完成验收后交付或回填反馈继续循环。</desc>
-			<defs><marker id="pd-ah-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
-			<!-- Runtime boundary -->
-			<rect class="bx dash" x="16" y="14" width="728" height="256" rx="8"/>
-			<text class="t-s t-m t-b" x="30" y="36">程序运行时边界（预算上限 · 权限校验 · 终止与验收）</text>
-			<!-- Top row -->
-			<rect class="bx" x="36" y="60" width="120" height="50" rx="6"/>
-			<text class="t-b" x="96" y="82" text-anchor="middle">构建上下文</text>
-			<text class="t-s t-m" x="96" y="100" text-anchor="middle">目标 + 历史观察</text>
-			<path class="ln" d="M156 85L194 85" marker-end="url(#pd-ah-loop)"/>
-			<rect class="bx-br" x="196" y="60" width="116" height="50" rx="6"/>
-			<text class="t-b" x="254" y="82" text-anchor="middle">模型决策</text>
-			<text class="t-s t-m" x="254" y="100" text-anchor="middle">输出提议</text>
-			<path class="ln" d="M312 85L358 85" marker-end="url(#pd-ah-loop)"/>
-			<!-- Branch diamond-like decision box -->
-			<rect class="bx-in" x="360" y="60" width="116" height="50" rx="6"/>
-			<text class="t-b" x="418" y="82" text-anchor="middle">响应类型</text>
-			<text class="t-s t-m" x="418" y="100" text-anchor="middle">答复 / 动作</text>
-			<!-- Right branch: final answer -> verify -> deliver -->
-			<path class="ln" d="M476 85L526 85" marker-end="url(#pd-ah-loop)"/>
-			<text class="t-s t-m" x="501" y="77" text-anchor="middle">答复</text>
-			<rect class="bx-wn" x="528" y="60" width="100" height="50" rx="6"/>
-			<text class="t-b" x="578" y="82" text-anchor="middle">完成验收</text>
-			<text class="t-s t-m" x="578" y="100" text-anchor="middle">核查结果</text>
-			<path class="ln" d="M628 85L662 85" marker-end="url(#pd-ah-loop)"/>
-			<rect class="bx-ok" x="664" y="64" width="64" height="42" rx="6"/>
-			<text class="t-s t-b" x="696" y="90" text-anchor="middle">交付</text>
-			<!-- Verify failed -> back to state -->
-			<path class="ln dash" d="M578 110L578 140L96 140L96 112" marker-end="url(#pd-ah-loop)"/>
-			<text class="t-s t-m" x="336" y="134" text-anchor="middle">验收未通过：将失败依据写回状态，继续下一轮</text>
-			<!-- Down branch: tool call -> validate -> execute -> observe -> loop back -->
-			<path class="ln" d="M418 110L418 186L478 186" marker-end="url(#pd-ah-loop)"/>
-			<text class="t-s t-m" x="434" y="168">动作提议</text>
-			<rect class="bx-wn" x="480" y="162" width="112" height="50" rx="6"/>
-			<text class="t-b" x="536" y="184" text-anchor="middle">校验与授权</text>
-			<text class="t-s t-m" x="536" y="202" text-anchor="middle">参数 / 权限</text>
-			<path class="ln" d="M592 187L624 187" marker-end="url(#pd-ah-loop)"/>
-			<rect class="bx-ok" x="626" y="162" width="102" height="50" rx="6"/>
-			<text class="t-b" x="677" y="184" text-anchor="middle">环境执行</text>
-			<text class="t-s t-m" x="677" y="202" text-anchor="middle">产生新观察</text>
-			<!-- Return loop from environment to build context -->
-			<path class="ln" d="M677 212L677 248L96 248L96 112" marker-end="url(#pd-ah-loop)"/>
-			<text class="t-s t-m" x="386" y="242" text-anchor="middle">观察反馈回路（返回值、报错或拒绝原因写回状态）</text>
+		<svg viewBox="0 0 820 356" role="img" aria-labelledby="pd-t-loop pd-d-loop">
+			<title id="pd-t-loop">自主 Agent 的观测—动作闭环与运行时围栏</title>
+			<desc id="pd-d-loop">外层虚线围栏为程序运行时（Harness），施加预算上限、权限分级与外部验收。每轮由程序组装目标与历史观测送入模型决策核心；若输出动作提议，则经校验授权后在环境中执行，新观测沿主闭环写回状态驱动下一轮；若输出答复提议，则经外部状态验收通过后交付，未通过则回填失败依据继续循环。</desc>
+			<defs>
+				<marker id="pd-ah-l-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pd-ah-l-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone-subtle dash" x="16" y="14" width="788" height="328" rx="12"/>
+			<text class="t-kicker" x="34" y="38">HARNESS RUNTIME BOUNDARY · 程序运行时围栏</text>
+			<text class="t-xs t-m" x="786" y="38" text-anchor="end">预算上限 · 权限分级 · 可审计轨迹</text>
+			<rect class="card" x="34" y="68" width="154" height="72" rx="8"/>
+			<text class="t-s t-b" x="111" y="90" text-anchor="middle">构建上下文状态</text>
+			<rect class="tok" x="46" y="102" width="38" height="24" rx="4"/>
+			<text class="t-xs t-m" x="65" y="118" text-anchor="middle">目标</text>
+			<rect class="tok-muted" x="88" y="102" width="32" height="24" rx="4"/>
+			<text class="t-xs t-math t-m" x="104" y="118" text-anchor="middle">o₁</text>
+			<rect class="tok-hi" x="124" y="102" width="32" height="24" rx="4"/>
+			<text class="t-xs t-math t-br" x="140" y="118" text-anchor="middle">o₂</text>
+			<text class="t-xs t-m" x="170" y="118" text-anchor="middle">…</text>
+			<path class="ln-br" d="M188 104L226 104" marker-end="url(#pd-ah-l-br)"/>
+			<circle class="step-ring-br" cx="206" cy="86" r="9"/>
+			<text class="step-num-on" x="206" y="90" text-anchor="middle">1</text>
+			<rect class="card-accent" x="230" y="60" width="146" height="88" rx="10"/>
+			<text class="t-kicker t-br" x="303" y="80" text-anchor="middle">POLICY</text>
+			<text class="t-b" x="303" y="101" text-anchor="middle">LLM 决策核心</text>
+			<text class="t-xs t-m" x="303" y="124" text-anchor="middle">依据观测动态选择动作</text>
+			<path class="ln" d="M376 104L412 104" marker-end="url(#pd-ah-l-m)"/>
+			<path class="card" d="M454 68L496 104L454 140L412 104Z"/>
+			<text class="t-xs t-sb" x="454" y="101" text-anchor="middle">响应</text>
+			<text class="t-xs t-sb" x="454" y="116" text-anchor="middle">分流</text>
+			<path class="ln" d="M496 104L546 104" marker-end="url(#pd-ah-l-m)"/>
+			<text class="t-xs t-m" x="521" y="95" text-anchor="middle">答复</text>
+			<rect class="card" x="550" y="68" width="122" height="72" rx="8"/>
+			<g transform="translate(564 79)">
+				<path class="ico" d="M8 2L14 4.8V9.2C14 13 11.4 15.6 8 16.6C4.6 15.6 2 13 2 9.2V4.8L8 2Z"/>
+				<path class="ico" d="M5.5 9.5L7.3 11.3L11 7.6"/>
+			</g>
+			<text class="t-s t-b" x="586" y="92">完成验收</text>
+			<text class="t-xs t-m" x="611" y="120" text-anchor="middle">对照测试 / 外部状态</text>
+			<path class="ln" d="M672 104L706 104" marker-end="url(#pd-ah-l-m)"/>
+			<rect class="card" x="710" y="76" width="74" height="56" rx="8"/>
+			<text class="t-b" x="747" y="109" text-anchor="middle">交付</text>
+			<path class="ln dash" d="M611 140L611 172Q611 180 603 180L152 180Q144 180 144 172L144 144" marker-end="url(#pd-ah-l-m)"/>
+			<rect class="lbl-chip" x="206" y="168" width="212" height="24" rx="6"/>
+			<text class="t-xs t-m" x="312" y="184" text-anchor="middle">验收未通过：失败依据写回状态</text>
+			<path class="ln-br" d="M454 140L454 238Q454 248 464 248L492 248" marker-end="url(#pd-ah-l-br)"/>
+			<rect class="lbl-chip" x="414" y="196" width="80" height="22" rx="6"/>
+			<text class="t-xs t-sb t-br" x="454" y="211" text-anchor="middle">动作提议</text>
+			<rect class="card" x="496" y="212" width="124" height="72" rx="8"/>
+			<g transform="translate(510 223)">
+				<path class="ico" d="M8 2L14 4.8V9.2C14 13 11.4 15.6 8 16.6C4.6 15.6 2 13 2 9.2V4.8L8 2Z"/>
+			</g>
+			<text class="t-s t-b" x="532" y="236">校验与授权</text>
+			<text class="t-xs t-m" x="558" y="264" text-anchor="middle">参数 · 权限 · 确认</text>
+			<path class="ln" d="M620 248L652 248" marker-end="url(#pd-ah-l-m)"/>
+			<circle class="step-ring" cx="636" cy="231" r="9"/>
+			<text class="step-num" x="636" y="235" text-anchor="middle">2</text>
+			<rect class="card" x="656" y="212" width="128" height="72" rx="8"/>
+			<g transform="translate(670 223)">
+				<rect class="ico" x="1" y="2" width="14" height="13" rx="2.5"/>
+				<path class="ico" d="M4.5 6.5L7 9L4.5 11.5M8.8 11.5H11.5"/>
+			</g>
+			<text class="t-s t-b" x="694" y="236">环境执行</text>
+			<text class="t-xs t-m" x="714" y="264" text-anchor="middle">产生新观测</text>
+			<text class="t-xs t-math t-b t-br" x="756" y="264">oₜ</text>
+			<path class="ln-br" d="M720 284L720 308Q720 318 710 318L96 318Q86 318 86 308L86 144" marker-end="url(#pd-ah-l-br)"/>
+			<rect class="lbl-chip" x="206" y="305" width="408" height="26" rx="6"/>
+			<circle class="step-ring-br" cx="222" cy="318" r="8.5"/>
+			<text class="step-num-on" x="222" y="322" text-anchor="middle">3</text>
+			<text class="t-xs t-sb t-br" x="422" y="322" text-anchor="middle">观测反馈回路 · 返回值、报错或拒绝原因写回状态驱动下一轮</text>
 		</svg>
 	</div>
-	<figcaption>示意：自主 Agent 的核心闭环。模型决定下一步提议，程序负责校验授权、执行环境动作、计入预算并在交付前验收。</figcaption>
+	<figcaption>示意：自主 Agent 闭环。外层运行时（Harness）把控预算、授权与外部验收，动作产生的新观测沿主闭环持续写回上下文并驱动下一步决策。</figcaption>
 </figure>
 
-最小控制循环可用如下伪代码表达：
+将控制权交予模型的同时，外层运行时需配套四项约束机制，使循环能够安全收敛：
 
-```python
-def run_agent(goal, tools, budget):
-    state = init_state(goal, budget)
+- **预算与显式终止**：为最大步数、token 用量、总耗时与费用设置硬上限，触顶或收到取消信号时显式返回未完成状态，防止在错误路径上持续重试。
+- **权限与副作用分级**：区分只读查询与不可逆写操作；删除数据、对外发送或资金变动在校验与授权阶段经由确定性策略或人工确认放行，拒绝原因写回观测供模型改选方案。
+- **基于外部状态的验收**：模型停止发起工具调用仅代表当次生成结束；交付前应尽量对照测试结果、交易回执或文件状态核验任务是否真正完成。
+- **可审计轨迹**：记录每轮决策、动作参数、环境观测与状态变更，为故障回溯与离线评估提供依据。
 
-    while not state.is_terminal():
-        context = build_context(state, tools)
-        decision = model_generate(context)
-        state.record_usage(decision.usage)
+### 闭环内部的推进策略
 
-        if state.budget_exceeded() or state.cancelled:
-            return explicit_failure(state, reason="budget_or_cancelled")
+围绕这一基本闭环，学术界与工程界演化出若干典型的推进策略：
 
-        if not decision.tool_calls:
-            verdict = verify_completion(decision.output, state)
-            if verdict.passed:
-                return success(decision.output, evidence=verdict.evidence)
-            state.append_feedback(verdict.reason)
-            continue
+| 推进策略 | 核心机理 | 特点与局限 |
+| --- | --- | --- |
+| ReAct（Reasoning + Acting）[4] | 纯思维链推理在多跳事实任务中易受参数幻觉与错误传播影响；Yao 等人将推理轨迹与外部动作交错，用实时观测锚定并修正后续推理 | 对未知环境适应性强，遇错可即时纠偏；步数增多后上下文持续拉长，易陷入局部重复 |
+| Plan-and-Execute [5] | 先由规划阶段显式分解子目标与步骤依赖，再由执行器逐项落实并在阶段节点按需重规划（如 ReWOO 将规划与外部观测解耦以降低重复推理开销） | 宏观方向更稳定，适合长程多阶段任务；前期信息不足时初始计划易失效 |
+| Reflexion 与独立审核 [6] | Shinn 等人提出不更新参数，将执行报错或评估信号转写为自然语言反思存入上下文记忆以指导下一轮尝试；工程中亦常引入独立上下文的审核者交叉核验 | 可显著提升复杂任务的通过率；增加调用轮次与费用，且模型自审容易沿用既有错误假设 |
 
-        for call in decision.tool_calls:
-            auth = validate_and_authorize(call, state)
-            observation = execute_tool(call) if auth.allowed else auth.rejection
-            state.append_observation(call, observation)
-
-    return explicit_failure(state, reason="max_steps_reached")
-```
-
-这条闭环能够稳定收敛，依赖三项不可省略的程序边界：
-
-- **预算与显式终止**：步骤数、token 消耗、耗时或费用必须设有硬上限；触发上限时返回可解释的未完成状态，避免模型在错误路径上无限循环。
-- **动作校验与权限拦截**：敏感或不可逆动作（如删除数据、对外发送消息、资金操作）必须在 `validate_and_authorize` 阶段经由程序规则或人工确认放行，拒绝信息本身作为观察回填给模型，供其改选替代方案。
-- **基于外部状态的验收**：模型停止调用工具只代表“模型认为可以作答”，真正完成与否应尽量对照环境状态确认（如测试套件通过、接口返回成功回执、目标文件落盘）。
-
-在相同的闭环底座之上，Agent 的内部**决策策略**仍有分化，核心区别在于“推理、规划与纠错”如何排布：
-
-<div class="cs-table-wrap" tabindex="0">
-	<table class="cs-line-table cs-cols-3">
-		<colgroup><col><col><col></colgroup>
-		<thead><tr><th scope="col">闭环策略</th><th scope="col">运行机制</th><th scope="col">优势与代价</th></tr></thead>
-		<tbody>
-			<tr><th scope="row">ReAct（边查边改）[2]</th><td>推理与行动交替进行，每一步依据刚返回的真实观察决定下一步动作</td><td>适应性强，遇错可立刻纠偏；步骤多时上下文持续拉长，易局部打转</td></tr>
-			<tr><th scope="row">Plan-and-Execute（先规划后执行）[3]</th><td>先由模型生成多步计划，再逐项执行并在阶段节点按需重规划</td><td>全局目标更稳，适合长程多阶段任务；前期信息不足时初始计划易失效</td></tr>
-			<tr><th scope="row">反思与独立审核（Reflexion / Evaluator）[4]</th><td>结合执行报错或独立上下文审核者的反馈，总结错误原因并发起新一轮尝试</td><td>可显著提高复杂任务的首次通过率；增加额外调用轮次，且自审易陷入自我肯定</td></tr>
-		</tbody>
-	</table>
-</div>
-
-三者并非互斥：工程实现中常见做法是用 Plan-and-Execute 维持宏观进度，在单个子步骤内按 ReAct 探索细节，在关键交付节点接入确定性测试或独立审核者把关。
+生产实现中常将三者互补组合：外层维护显式计划把控阶段进度，单个子步骤内按 ReAct 动态探索，交付前接入确定性测试或独立审核者核验。
 
 ---
 
-### 多 Agent 协作
+## 多 Agent 协作
 
-当单个 Agent 的循环遇到**上下文容量膨胀、子任务权限相互冲突、或需要从多个独立信息源并行探索**等瓶颈时，系统进一步演进为多 Agent 协作：由协调者将任务拆分给多个拥有**独立上下文与局部循环**的执行者，各自完成后回传结果并合并验证。[5]
+超长任务、多领域并行调研与严格权限分域有一个共同瓶颈：单一上下文窗口很快会被大量检索原文、日志与试错记录填满，也难以对不同子环节施加差异化的权限隔离。
 
-多 Agent 与“单轮并行调用多个工具”在表面上都是并发执行，但在上下文边界上有本质区别：
+多 Agent 协作通过拆分执行边界解开这一局限：**协调者将任务派发给多个拥有独立上下文窗口与局部循环的子 Agent，各自在局部窗口内消化冗长的探索过程，只把精炼结论与关键证据回传汇总。**[7]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 760 278" role="img" aria-labelledby="pd-t-ma pd-d-ma">
-			<title id="pd-t-ma">单 Agent 并行工具调用与多 Agent 上下文隔离对比</title>
-			<desc id="pd-d-ma">左侧展示单个 Agent 在同一上下文窗口内并行调用两个工具，所有原始结果均进入主上下文；右侧展示协调者将子任务分派给两个隔离上下文的子 Agent，各自完成多步探索后仅返回精炼结论。</desc>
-			<defs><marker id="pd-ah-ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
-			<!-- Left: Single Agent Parallel Tools -->
-			<rect class="bx dash" x="14" y="14" width="340" height="250" rx="8"/>
-			<text class="t-b" x="30" y="40">单 Agent 并行调工具</text>
-			<text class="t-s t-m" x="338" y="40" text-anchor="end">共享单一上下文</text>
-			<rect class="bx-br" x="64" y="58" width="240" height="52" rx="6"/>
-			<text class="t-b" x="184" y="81" text-anchor="middle">单一主上下文（唯一循环）</text>
-			<text class="t-s t-m" x="184" y="99" text-anchor="middle">全部工具返回均写入此窗口</text>
-			<path class="ln" d="M134 110L106 160" marker-end="url(#pd-ah-ma)"/>
-			<path class="ln" d="M234 110L262 160" marker-end="url(#pd-ah-ma)"/>
-			<path class="ln dash" d="M122 162L150 112" marker-end="url(#pd-ah-ma)"/>
-			<path class="ln dash" d="M246 162L218 112" marker-end="url(#pd-ah-ma)"/>
-			<rect class="bx-ok" x="48" y="164" width="116" height="44" rx="6"/>
-			<text class="t-s t-b" x="106" y="191" text-anchor="middle">工具 A（原始返回）</text>
-			<rect class="bx-ok" x="204" y="164" width="116" height="44" rx="6"/>
-			<text class="t-s t-b" x="262" y="191" text-anchor="middle">工具 B（原始返回）</text>
-			<text class="t-s t-m" x="30" y="236">适合：独立只读查询、返回体较小、无需各自</text>
-			<text class="t-s t-m" x="30" y="253">多步探索的场景；无额外交接与同步开销。</text>
-			<!-- Right: Multi-Agent Isolation -->
-			<rect class="bx dash" x="374" y="14" width="372" height="250" rx="8"/>
-			<text class="t-b" x="390" y="40">多 Agent 协作</text>
-			<text class="t-s t-m" x="730" y="40" text-anchor="end">上下文与循环隔离</text>
-			<rect class="bx-in" x="454" y="58" width="212" height="46" rx="6"/>
-			<text class="t-b" x="560" y="80" text-anchor="middle">协调者（程序或主 Agent）</text>
-			<text class="t-s t-m" x="560" y="96" text-anchor="middle">分派任务 · 汇总与验收</text>
-			<path class="ln" d="M510 104L470 144" marker-end="url(#pd-ah-ma)"/>
-			<path class="ln" d="M610 104L650 144" marker-end="url(#pd-ah-ma)"/>
-			<path class="ln dash" d="M486 146L526 106" marker-end="url(#pd-ah-ma)"/>
-			<path class="ln dash" d="M634 146L594 106" marker-end="url(#pd-ah-ma)"/>
-			<rect class="bx-br" x="392" y="148" width="154" height="62" rx="6"/>
-			<text class="t-s t-b" x="469" y="170" text-anchor="middle">子 Agent 1（独立窗口）</text>
-			<text class="t-s t-m" x="469" y="188" text-anchor="middle">局部循环 + 专属工具</text>
-			<text class="t-s t-m" x="469" y="203" text-anchor="middle">仅回传结论与证据</text>
-			<rect class="bx-br" x="574" y="148" width="154" height="62" rx="6"/>
-			<text class="t-s t-b" x="651" y="170" text-anchor="middle">子 Agent 2（独立窗口）</text>
-			<text class="t-s t-m" x="651" y="188" text-anchor="middle">局部循环 + 专属工具</text>
-			<text class="t-s t-m" x="651" y="203" text-anchor="middle">仅回传结论与证据</text>
-			<text class="t-s t-m" x="390" y="236">适合：海量中间噪声需隔离消化、权限分域或</text>
-			<text class="t-s t-m" x="390" y="253">独立并行调研；代价是 token 倍增与交接失真。</text>
+		<svg viewBox="0 0 820 338" role="img" aria-labelledby="pd-t-ma pd-d-ma">
+			<title id="pd-t-ma">单 Agent 并行调工具与多 Agent 独立上下文对比</title>
+			<desc id="pd-d-ma">左侧展示单个 Agent 在同一主上下文内并行调用两个工具，大量原始文档与日志全部挤占主窗口；右侧展示协调者保持精炼的主上下文，将子任务分发给两个独立沙箱的子 Agent，各自在局部循环内消化探索过程并仅回传结论与证据。</desc>
+			<defs>
+				<marker id="pd-ah-ma-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pd-ah-ma-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="370" height="306" rx="10"/>
+			<text class="t-b" x="34" y="42">单 Agent 并行调工具</text>
+			<text class="t-xs t-m" x="368" y="41" text-anchor="end">共享单一窗口</text>
+			<rect class="card-soft" x="34" y="60" width="334" height="84" rx="8"/>
+			<text class="t-xs t-sb t-m" x="48" y="80">单一主上下文（原始返回全部挤入）</text>
+			<rect class="tok" x="48" y="92" width="44" height="26" rx="4"/>
+			<text class="t-xs t-m" x="70" y="109" text-anchor="middle">目标</text>
+			<rect class="tok-muted" x="96" y="92" width="96" height="26" rx="4"/>
+			<text class="t-xs" x="144" y="109" text-anchor="middle">原始文档全文 A</text>
+			<rect class="tok-muted" x="196" y="92" width="92" height="26" rx="4"/>
+			<text class="t-xs" x="242" y="109" text-anchor="middle">原始日志 B</text>
+			<rect class="tok-muted" x="292" y="92" width="64" height="26" rx="4"/>
+			<text class="t-xs t-m" x="324" y="109" text-anchor="middle">试错…</text>
+			<text class="t-xs t-m" x="201" y="135" text-anchor="middle">窗口迅速被中间过程细节填满</text>
+			<path class="ln" d="M136 144C136 174 114 176 114 202" marker-end="url(#pd-ah-ma-m)"/>
+			<path class="ln dash" d="M132 204C132 178 154 176 154 148" marker-end="url(#pd-ah-ma-m)"/>
+			<path class="ln" d="M266 144C266 174 288 176 288 202" marker-end="url(#pd-ah-ma-m)"/>
+			<path class="ln dash" d="M270 204C270 178 248 176 248 148" marker-end="url(#pd-ah-ma-m)"/>
+			<rect class="card" x="48" y="206" width="128" height="46" rx="8"/>
+			<text class="t-s t-b" x="112" y="227" text-anchor="middle">工具 A</text>
+			<text class="t-xs t-m" x="112" y="244" text-anchor="middle">原文直写主窗</text>
+			<rect class="card" x="226" y="206" width="128" height="46" rx="8"/>
+			<text class="t-s t-b" x="290" y="227" text-anchor="middle">工具 B</text>
+			<text class="t-xs t-m" x="290" y="244" text-anchor="middle">原文直写主窗</text>
+			<text class="t-xs t-m" x="34" y="284">适合返回体较小、无须独立多步探索的并行只读查询；</text>
+			<text class="t-xs t-m" x="34" y="302">无额外交接与状态同步开销。</text>
+			<rect class="zone" x="404" y="16" width="400" height="306" rx="10"/>
+			<text class="t-b" x="422" y="42">多 Agent 协作</text>
+			<text class="t-xs t-br t-sb" x="786" y="41" text-anchor="end">上下文与循环隔离</text>
+			<rect class="card-accent" x="438" y="60" width="332" height="72" rx="8"/>
+			<text class="t-xs t-sb t-br" x="454" y="80">协调者主上下文（保持清爽精炼）</text>
+			<rect class="tok" x="454" y="92" width="54" height="26" rx="4"/>
+			<text class="t-xs t-m" x="481" y="109" text-anchor="middle">总目标</text>
+			<rect class="tok-hi" x="514" y="92" width="66" height="26" rx="4"/>
+			<text class="t-xs t-br" x="547" y="109" text-anchor="middle">结论 1</text>
+			<rect class="tok-hi" x="586" y="92" width="66" height="26" rx="4"/>
+			<text class="t-xs t-br" x="619" y="109" text-anchor="middle">结论 2</text>
+			<rect class="tok dash" x="658" y="92" width="96" height="26" rx="4"/>
+			<text class="t-xs t-m" x="706" y="109" text-anchor="middle">充足窗口余量</text>
+			<path class="ln" d="M510 132C498 152 486 158 482 178" marker-end="url(#pd-ah-ma-m)"/>
+			<path class="ln-br" d="M506 180C510 160 522 154 534 136" marker-end="url(#pd-ah-ma-br)"/>
+			<path class="ln" d="M698 132C710 152 722 158 726 178" marker-end="url(#pd-ah-ma-m)"/>
+			<path class="ln-br" d="M702 180C698 160 686 154 674 136" marker-end="url(#pd-ah-ma-br)"/>
+			<text class="t-xs t-br t-sb" x="604" y="156" text-anchor="middle">仅回传结论与证据</text>
+			<rect class="card" x="420" y="184" width="174" height="78" rx="8"/>
+			<text class="t-s t-b" x="434" y="205">子 Agent 1</text>
+			<text class="t-xs t-m" x="580" y="204" text-anchor="end">独立窗口</text>
+			<rect class="tok-muted" x="434" y="216" width="146" height="22" rx="4"/>
+			<text class="t-xs t-m" x="507" y="231" text-anchor="middle">局部循环 · 消化检索与试错</text>
+			<text class="t-xs t-m" x="507" y="253" text-anchor="middle">专属只读 / 分域工具权限</text>
+			<rect class="card" x="614" y="184" width="174" height="78" rx="8"/>
+			<text class="t-s t-b" x="628" y="205">子 Agent 2</text>
+			<text class="t-xs t-m" x="774" y="204" text-anchor="end">独立窗口</text>
+			<rect class="tok-muted" x="628" y="216" width="146" height="22" rx="4"/>
+			<text class="t-xs t-m" x="701" y="231" text-anchor="middle">局部循环 · 消化检索与试错</text>
+			<text class="t-xs t-m" x="701" y="253" text-anchor="middle">专属只读 / 分域工具权限</text>
+			<text class="t-xs t-m" x="422" y="284">适合中间探索冗长需隔离处理、权限分域或并行调研；</text>
+			<text class="t-xs t-m" x="422" y="302">代价是总 token 消耗倍增与交接信息损耗。</text>
 		</svg>
 	</div>
-	<figcaption>示意：多 Agent 的结构收益来自上下文、局部循环与权限边界的隔离，而非“多起几个模型实例”。</figcaption>
+	<figcaption>示意：单 Agent 并行调工具与多 Agent 协作在上下文边界上的差异。多 Agent 借助独立窗口消化冗长探索过程并隔离工具权限。</figcaption>
 </figure>
 
-按协调方式，多 Agent 大体分为两类：
+按协调方式，多 Agent 协作主要分为两类：
 
-- **确定性编排协调**：任务拆分、并行调度与结果合并规则写在代码里，每个节点内部运行一个局部 Agent 循环。可控性强，适合分工固定的多阶段流水线。
-- **主 Agent 动态分派**：由主 Agent 根据当前进展动态决定派生哪些子 Agent、分配什么子目标，再收集子任务结论继续推进。灵活度最高，但对交接信息完整性、冲突消解与总体成本控制要求也最高。
+- **确定性编排协调**：任务拆分、并行调度与汇总规则由代码固定，各执行节点内部运行独立的局部 Agent 循环，适用于职责稳定的多阶段流水线。
+- **主 Agent 动态分派**：由主 Agent 依据当前进展动态决定派生子 Agent 的数量与目标，再综合验证各路返回结果。
 
-如果多个子 Agent 面对相同材料、缺乏清晰分工边界，或者子任务之间强依赖彼此的细粒度中间过程，拆分不仅无法提质，反而会因上下文割裂与重复消费 token 导致结果退化。[5]
-
----
-
-### 混合编排
-
-生产系统中，预定义工作流与自主 Agent 很少以纯形态单独存在，更常见的是**按确定性边界相互嵌套**：
-
-- **Workflow 嵌套 Agent 节点**：整体主链路（鉴权、数据落库、审批流转、通知发布）由确定性工作流锁死，只在路径开放的局部环节（如故障根因排查、长文档跨源核证）调用一个受预算约束的自主 Agent 节点。
-- **Agent 调用 Workflow 工具**：顶层由自主 Agent 面向开放需求做动态规划，但将高频、严苛且步骤稳定的子流程（如标准化发布流水线、带幂等与对账逻辑的退款流程）封装为单个确定性工具供 Agent 调用，避免模型每轮重复拼装易错步骤。
-
-这一组合把“需要灵活判断的部分”与“必须严守规则的部分”拆开，兼顾适应性与可靠性。[1][6]
+多 Agent 带来的能力提升伴随着显著的计算成本。Anthropic 在研究型多 Agent 系统的工程报告中指出，协调者—工作者架构能够通过并行探索与独立上下文显著提高复杂检索任务的完成质量，但总 token 消耗也随之成倍增长；若子任务之间强耦合或交接契约含糊，上下文割裂反而会造成信息损耗与结论冲突。[7]
 
 ---
 
-## 范式对照与判定边界
+## 组合使用与全景回顾
 
-### 全景对照
+上述六种范式在真实系统中很少孤立存在，更常见的是按不同环节对确定性与灵活度的要求加以组合：[1][2]
 
-<div class="cs-table-wrap" tabindex="0">
-	<table class="cs-line-table cs-table--wide">
-		<colgroup><col style="width: 14%"><col style="width: 18%"><col style="width: 18%"><col style="width: 24%"><col style="width: 26%"></colgroup>
-		<thead><tr><th scope="col">范式</th><th scope="col">下一步由谁决定</th><th scope="col">观察反馈回路</th><th scope="col">典型结束依据</th><th scope="col">主要工程风险</th></tr></thead>
-		<tbody>
-			<tr><th scope="row">单次生成</th><td>程序</td><td>无</td><td>单次响应解析完毕</td><td>缺少外部事实依据，易幻觉或遗漏约束</td></tr>
-			<tr><th scope="row">多轮对话</th><td>用户</td><td>无自动闭环</td><td>当轮回复完成</td><td>长对话历史累积导致注意力稀释与偏题</td></tr>
-			<tr><th scope="row">单步工具调用</th><td>模型提议，程序执行</td><td>无回填</td><td>单次动作结果交付</td><td>工具契约模糊导致误选或参数错误</td></tr>
-			<tr><th scope="row">预定义工作流</th><td>代码 / 有向图</td><td>按预定义边流转</td><td>到达图的终止节点</td><td>例外路径增多时分支维护成本陡增</td></tr>
-			<tr><th scope="row">自主 Agent</th><td>模型（受程序围栏约束）</td><td>动态闭环回填</td><td>通过结果验收或触发预算上限</td><td>成本与耗时不可预测、错误级联、副作用失控</td></tr>
-			<tr><th scope="row">多 Agent 协作</th><td>协调者 + 各局部循环</td><td>各子上下文内回填</td><td>子结果合并并通过总验收</td><td>token 消耗倍增、上下文割裂、结果冲突</td></tr>
-		</tbody>
-	</table>
-</div>
+- **多轮对话按需触发工具与闭环**：顶层以多轮对话维系交互；常规问答直接单次生成，实时查数触发单步工具调用，复杂排错或代码修改则在当轮内部启动自主 Agent 循环，结束后将结论交回对话流。
+- **工作流嵌套 Agent 节点**：鉴权、落库、审批与通知由确定性工作流固定执行，仅在路径开放的局部环节（如异常根因调查、跨文档核证）接入受预算约束的自主 Agent 节点。
+- **Agent 调用工作流工具**：顶层由自主 Agent 面向开放目标规划步骤，同时将高频、严苛且步骤稳定的子流程（如标准化发布流水线、带幂等与对账逻辑的退款流程）封装为单个确定性工具供其调用。
+- **单 Agent 局部派生子 Agent**：常态下维持单一上下文循环以控制开销，仅当某一调研分支会产生大量中间材料时，临时派生隔离上下文的子 Agent 归整证据并回传结论。
 
-### 常见概念边界
+下表汇总了六种执行范式的核心机制、适用场景与主要代价：
 
-判断一个系统属于哪类范式，依据是**程序实际暴露并管理的控制结构**，而非 HTTP 请求次数、框架名称或提示词措辞。以下五组边界最容易在架构评审中混淆：
+| 执行范式 | 核心机制 | 适用场景 | 主要工程代价 |
+| --- | --- | --- | --- |
+| 单次生成 | 单次条件映射与响应校验 | 资料齐备的分类、摘要、翻译、抽取与改写 | 延迟与费用基准，行为最为稳定 |
+| 多轮对话 | 应用侧轨迹持久化与跨轮上下文拼接 | 连续追问、逐步澄清与多轮协商交互 | 需维护会话状态与长历史裁剪策略 |
+| 工具调用 | 工具契约声明、结构化提议与宿主校验执行 | 读取外部实时数据或触发确定性外部动作 | 引入参数校验、权限控制与外部接口容错 |
+| 预定义工作流 | 代码级有向图编排（串联、路由、并行、修订） | 步骤与分支可枚举的多阶段流程与强合规链路 | 节点编排维护成本与多步延迟累加 |
+| 自主 Agent | 观测—动作动态闭环与运行时围栏（预算、授权、验收） | 路径开放、依赖执行反馈动态纠偏的任务 | 步数与费用波动、错误传播、需完备验收与风控 |
+| 多 Agent 协作 | 独立上下文窗口、局部循环与协调汇总 | 冗长探索过程隔离、权限分域或并行独立调研 | token 消耗成倍增长、上下文割裂与交接归并复杂 |
 
-<div class="cs-facts">
-	<div>
-		<strong>调用多次模型 ≠ Agent</strong>
-		<p>一段包含分类、改写、并行评审与固定次数重试的流水线，即使单次请求调用了十余次模型，只要跳转逻辑由代码规定，本质上仍是预定义工作流。</p>
-	</div>
-	<div>
-		<strong>挂载了工具 ≠ Agent</strong>
-		<p>模型能够输出函数调用参数，仅代表具备结构化动作接口；只有当工具执行的外部观察回填给模型、并由模型据此动态决定后续动作时，才构成自主闭环。</p>
-	</div>
-	<div>
-		<strong>提示词里的 SOP ≠ Workflow</strong>
-		<p>把操作步骤写成文本规则放入提示词，执行依赖模型逐 token 的概率遵循，跳步或违背时没有硬阻断；工作流则是代码层面的确定性控制流，约束由程序强制执行。</p>
-	</div>
-	<div>
-		<strong>单 Agent 并行调工具 ≠ 多 Agent</strong>
-		<p>同一轮中并行发起多个工具调用，所有输入与原始返回值仍共享同一个上下文窗口和主循环；多 Agent 的判据是存在多个隔离上下文与独立局部循环。</p>
-	</div>
-	<div>
-		<strong>模型停止调用 ≠ 任务完成</strong>
-		<p>响应中不再包含工具调用只代表一次生成结束，不代表外部目标已经达成。可靠闭环必须用可核查的外部状态或明确验收规则判定完成，否则模型可能口头宣称成功而动作并未落地。</p>
-	</div>
-</div>
-
----
-
-## 工程选型与反模式
-
-### 按复杂度递增的升级顺序
-
-架构设计应遵循**最小必要复杂度**原则：从确定性最高、代价最低的范式起步，只有当评估中出现明确瓶颈时，才向下一级升级。[1][6] 每向右跨出一格，都以确定性、可测性与成本可预测性换取更强的路径适应能力。
-
-<div class="cs-table-wrap" tabindex="0">
-	<table class="cs-line-table cs-cols-3">
-		<colgroup><col><col><col></colgroup>
-		<thead><tr><th scope="col">任务特征</th><th scope="col">优先范式</th><th scope="col">升级带来的新增代价</th></tr></thead>
-		<tbody>
-			<tr><th scope="row">输入材料齐备，单步映射即可产出</th><td>单次生成</td><td>基准（延迟、费用与行为最稳定）</td></tr>
-			<tr><th scope="row">需读取单一实时状态或执行明确单步操作</th><td>单步工具调用</td><td>引入参数校验、权限控制与外部接口容错</td></tr>
-			<tr><th scope="row">步骤固定、分支可枚举，但需多阶段语义处理</th><td>预定义工作流</td><td>节点编排、中间状态校验与延迟累加</td></tr>
-			<tr><th scope="row">主干规则严格，仅局部环节需要动态探索</th><td>混合编排（Workflow 嵌 Agent / Agent 调 Workflow）</td><td>需在确定性节点与自主节点之间定义清晰契约</td></tr>
-			<tr><th scope="row">路径开放、强依赖中间观察纠偏与试错</th><td>自主 Agent</td><td>步数与费用波动、长上下文退化、需完备运行时围栏与验收</td></tr>
-			<tr><th scope="row">单窗口噪声过载、需并行独立探索或分域权限隔离</th><td>多 Agent 协作</td><td>token 消耗成倍增长、任务交接失真、协调与冲突归并成本</td></tr>
-		</tbody>
-	</table>
-</div>
-
-### 典型误用与修正
-
-<div class="cs-pair">
-	<div class="is-bad">
-		<span class="cs-pair__tag">选型过重</span>
-		<p>将固定审批或标准数据抽取流程全部交给自主 Agent，在提示词里写满“先查 A，再核对 B，金额超过阈值必须拒绝”。</p>
-		<p class="cs-pair__why">步骤本可枚举却交出控制权，既放大了延迟与费用，又把本应由代码强保证的合规边界降级为概率遵循。</p>
-	</div>
-	<div class="is-good">
-		<span class="cs-pair__tag">修正做法</span>
-		<p>改用预定义工作流：鉴权、阈值拦截与状态流转由代码执行，模型只负责非结构化材料抽取与摘要等语义节点。</p>
-		<p class="cs-pair__why">确定性规则零漂移，模型只需专注其擅长的语义理解，回归测试与排障成本大幅下降。</p>
-	</div>
-</div>
-
-<div class="cs-pair">
-	<div class="is-bad">
-		<span class="cs-pair__tag">选型过轻</span>
-		<p>用硬编码工作流处理开放式代码排错或跨系统异常调查，每遇到一种新报错就追加一条 <code>if/else</code> 分支。</p>
-		<p class="cs-pair__why">例外组合呈指数增长，工作流很快退化为脆弱的规则补丁堆，面对未见过的现象直接卡死。</p>
-	</div>
-	<div class="is-good">
-		<span class="cs-pair__tag">修正做法</span>
-		<p>将该调查环节升级为受预算与只读权限约束的自主 Agent 循环，让模型依据检索与运行反馈动态选择下一步排查动作。</p>
-		<p class="cs-pair__why">用受控的动态闭环替代穷举分支，同时把修改、发布等高风险动作留在外层审批或确定性流程中。</p>
-	</div>
-</div>
-
-<div class="cs-pair">
-	<div class="is-bad">
-		<span class="cs-pair__tag">伪多 Agent</span>
-		<p>为一个单上下文即可容纳的任务硬拆出“需求分析 Agent、编写 Agent、审核 Agent”，各角色共享相同输入却串联多轮对话。</p>
-		<p class="cs-pair__why">缺少真正的信息隔离或权限分域收益，反复复述相同上下文只造成延迟翻倍与交接信息损耗。</p>
-	</div>
-	<div class="is-good">
-		<span class="cs-pair__tag">修正做法</span>
-		<p>先收敛为单 Agent 或评估-优化工作流；仅当子任务产生大量必须隔离的中间噪声、或需要独立并行调研与独立审校视角时再拆分上下文。</p>
-		<p class="cs-pair__why">每一次拆分都对应可验证的隔离收益，避免为架构形态本身支付额外复杂度。</p>
-	</div>
-</div>
+在设计具体系统时，通常从满足需求的最小形态起步：将鉴权、阈值与状态流转等硬约束保留在确定性代码中，把语义理解与开放探索交由模型处理，并在真实评估暴露出瓶颈时按环节引入更高阶的结构。[1][2]
 
 ---
 
 ## 参考文献
 
-- [1] [Anthropic：Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)：工作流与自主 Agent 的核心划分、五种基础编排模式与“从简单方案起步”的工程原则。
-- [2] [Yao 等：ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)：将推理轨迹与外部动作、观察交错结合的闭环范式。
-- [3] [Wang 等：Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models](https://arxiv.org/abs/2305.04091)：先显式规划子步骤再顺序执行的任务分解思路。
-- [4] [Shinn 等：Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366)：基于外部执行反馈生成语言反思并驱动跨轮纠偏的机制。
-- [5] [Anthropic：How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)：协调者—工作者多 Agent 架构的上下文隔离收益、并行探索边界与 token 成本代价。
-- [6] [Bojie Li：《深入理解 AI Agent：设计原理与工程实践》第 1 章](https://bojieli.github.io/ai-agent-book/astro/book/chapter1/)：工作流与自主编排的混合取舍及“复杂度由业务约束与实际失败驱动”的工程演进原则。
+- [1] [Anthropic：Building effective agents](https://www.anthropic.com/research/building-effective-agents)：工作流四种基础拓扑、Workflow 与自主 Agent 的边界、工具接口（ACI）清晰度与从简单形态起步的原则。
+- [2] [OpenAI：A practical guide to building agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)：单 Agent 闭环、工具副作用分级与护栏（guardrails）、人工确认及单/多 Agent 演进时机。
+- [3] [Anthropic：Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)：外层运行时（Harness）的边界管理与基于外部测试及状态的完成验收。
+- [4] [Yao 等：ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)：将推理轨迹与外部动作、环境观测交错结合以缓解闭卷推理幻觉的闭环范式（ICLR 2023）。
+- [5] [Xu 等：ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models](https://arxiv.org/abs/2305.18323)：将规划阶段与工具观测执行解耦的代表架构（2023）。
+- [6] [Shinn 等：Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366)：不更新模型权重、利用自然语言反思与上下文记忆驱动跨轮纠偏的机制（NeurIPS 2023）。
+- [7] [Anthropic：How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)：协调者—工作者多 Agent 架构的并行探索收益、上下文隔离与 token 成本分析。
