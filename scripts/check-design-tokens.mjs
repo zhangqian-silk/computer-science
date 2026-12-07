@@ -315,5 +315,5 @@ for (const [file, items] of grouped) {
 	console.error('')
 }
 
-console.error('修复指引见 docs/design-system.md。')
+console.error('修复指引见 AGENTS.md。')
 process.exit(1)
