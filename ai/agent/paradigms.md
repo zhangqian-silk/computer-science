@@ -185,25 +185,25 @@ pageClass: cs-article
 
 模型参数在训练截止后即告固定，仅凭参数记忆与对话文本既无法获取数据库状态、最新文档、业务接口返回值等实时信息，也无法在外部系统中执行确定性操作。
 
-工具调用在输出空间引入结构化的动作协议，将语言模型接入外部世界：**模型只负责依据工具契约产出结构化的调用提议，参数校验、权限检查与真实执行全部留在宿主程序一侧。**
+工具调用在输出空间引入结构化的动作协议，将语言模型接入外部世界：**模型只负责依据工具定义发出结构化的调用请求，参数校验、权限检查与真实执行全部留在宿主程序一侧。**
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
 		<svg viewBox="0 0 820 292" role="img" aria-labelledby="pd-t-tool pd-d-tool">
 			<title id="pd-t-tool">工具调用的协议与宿主安全边界</title>
-			<desc id="pd-d-tool">左侧模型推理域读取用户消息与工具契约后，只产出结构化的调用提议；跨过安全边界后，由右侧宿主程序完成参数校验、权限检查并分派外部工具执行，结果可直接交付或回填模型整理答复。</desc>
+			<desc id="pd-d-tool">左侧模型推理域读取用户消息与工具定义后，只发出结构化的调用请求；跨过安全边界后，由右侧宿主程序完成参数校验、权限检查并分派外部工具执行，结果可直接返回或回填模型整理答复。</desc>
 			<defs>
 				<marker id="pd-ah-t-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="pd-ah-t-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="16" width="320" height="236" rx="10"/>
-			<text class="t-kicker" x="32" y="38">MODEL DOMAIN · 仅产出意图提议</text>
+			<text class="t-kicker" x="32" y="38">MODEL DOMAIN · 仅发出调用请求</text>
 			<rect class="card" x="30" y="56" width="122" height="72" rx="8"/>
 			<text class="t-s t-b" x="91" y="78" text-anchor="middle">请求输入</text>
 			<rect class="tok" x="40" y="90" width="46" height="24" rx="4"/>
 			<text class="t-xs t-m" x="63" y="106" text-anchor="middle">消息</text>
 			<rect class="tok" x="92" y="90" width="50" height="24" rx="4"/>
-			<text class="t-xs t-m" x="117" y="106" text-anchor="middle">契约</text>
+			<text class="t-xs t-m" x="117" y="106" text-anchor="middle">工具</text>
 			<path class="ln" d="M152 92L192 92" marker-end="url(#pd-ah-t-m)"/>
 			<circle class="step-ring" cx="172" cy="76" r="9"/>
 			<text class="step-num" x="172" y="80" text-anchor="middle">1</text>
@@ -212,9 +212,9 @@ pageClass: cs-article
 			<text class="t-xs t-m" x="259" y="106" text-anchor="middle">选定工具与填参</text>
 			<path class="ln-br" d="M259 128L259 158" marker-end="url(#pd-ah-t-br)"/>
 			<rect class="card-accent" x="30" y="162" width="292" height="74" rx="8"/>
-			<text class="t-kicker t-br" x="44" y="182">TOOL CALL PROPOSAL</text>
+			<text class="t-kicker t-br" x="44" y="182">TOOL CALL REQUEST</text>
 			<text class="t-xs t-mono" x="44" y="202">tool: query_order   args: { id: "ORD-804" }</text>
-			<text class="t-xs t-m" x="44" y="222">结构化调用提议 · 本身不触发任何外部副作用</text>
+			<text class="t-xs t-m" x="44" y="222">结构化调用请求 · 本身不触发任何外部副作用</text>
 			<path class="ln-br" d="M322 198C354 198 348 112 386 112" marker-end="url(#pd-ah-t-br)"/>
 			<circle class="step-ring-br" cx="352" cy="154" r="9.5"/>
 			<text class="step-num-on" x="352" y="158" text-anchor="middle">2</text>
@@ -257,13 +257,13 @@ pageClass: cs-article
 			<text class="t-xs t-m" x="410" y="276" text-anchor="middle">语言理解与填参由模型完成 · 外部读取与副作用执行由宿主程序把控</text>
 		</svg>
 	</div>
-	<figcaption>示意：工具调用。模型只产出包含工具名与参数的调用提议，校验、授权与真实执行均发生在宿主程序边界内。</figcaption>
+	<figcaption>示意：工具调用。模型只发出包含工具名与参数的调用请求，校验、授权与真实执行均发生在宿主程序边界内。</figcaption>
 </figure>
 
-一次完整的工具调用通常经过四个环节：
+按一次调用的时间顺序，完整的工具调用依次经过四个环节：
 
-1. **声明工具契约**：宿主程序在请求中附带各工具的名称、语义描述与参数模式。
-2. **生成调用提议**：模型结合当前任务选定目标工具，按参数模式填充结构化参数。
+1. **声明工具定义**：宿主程序在请求中附带各工具的名称、语义描述与参数模式。
+2. **生成调用请求**：模型结合当前任务选定目标工具，按参数模式填充结构化参数。
 3. **校验与授权**：宿主程序验证参数合法性、调用者权限与副作用等级，决定放行或拒绝。
 4. **执行与结果处理**：程序调用外部接口或本地函数；拿到返回值后可直接交付，或将其送回模型整理为自然语言答复。
 
@@ -280,7 +280,7 @@ pageClass: cs-article
 - **代码负责编排与约束**：显式规定步骤顺序、条件分支、并行汇聚与校验门禁。
 - **模型负责局部语义**：只在图中的特定节点承担语言理解、分类或生成。
 
-工程实践中常见的工作流可归纳为四种基础拓扑：
+按有向图的基本控制结构（串行、分支、并行与有界反馈），工程实践中常见的工作流可归纳为四种基础拓扑：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -384,7 +384,7 @@ pageClass: cs-article
 	<div class="cs-fig__scroll" tabindex="0">
 		<svg viewBox="0 0 820 356" role="img" aria-labelledby="pd-t-loop pd-d-loop">
 			<title id="pd-t-loop">自主 Agent 的观测—动作闭环与运行时围栏</title>
-			<desc id="pd-d-loop">外层虚线围栏为程序运行时（Harness），施加预算上限、权限分级与外部验收。每轮由程序组装目标与历史观测送入模型决策核心；若输出动作提议，则经校验授权后在环境中执行，新观测沿主闭环写回状态驱动下一轮；若输出答复提议，则经外部状态验收通过后交付，未通过则回填失败依据继续循环。</desc>
+			<desc id="pd-d-loop">外层虚线围栏为程序运行时（Harness），施加预算上限、权限分级与外部验收。每轮由程序组装目标与历史观测送入模型决策核心；若输出动作请求，则经校验授权后在环境中执行，新观测沿主闭环写回状态驱动下一轮；若输出最终答复，则经外部状态验收通过后返回，未通过则回填失败依据继续循环。</desc>
 			<defs>
 				<marker id="pd-ah-l-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="pd-ah-l-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
@@ -429,7 +429,7 @@ pageClass: cs-article
 			<text class="t-xs t-m" x="312" y="184" text-anchor="middle">验收未通过：失败依据写回状态</text>
 			<path class="ln-br" d="M454 140L454 238Q454 248 464 248L492 248" marker-end="url(#pd-ah-l-br)"/>
 			<rect class="lbl-chip" x="414" y="196" width="80" height="22" rx="6"/>
-			<text class="t-xs t-sb t-br" x="454" y="211" text-anchor="middle">动作提议</text>
+			<text class="t-xs t-sb t-br" x="454" y="211" text-anchor="middle">动作请求</text>
 			<rect class="card" x="496" y="212" width="124" height="72" rx="8"/>
 			<g transform="translate(510 223)">
 				<path class="ico" d="M8 2L14 4.8V9.2C14 13 11.4 15.6 8 16.6C4.6 15.6 2 13 2 9.2V4.8L8 2Z"/>
@@ -457,7 +457,7 @@ pageClass: cs-article
 	<figcaption>示意：自主 Agent 闭环。外层运行时（Harness）把控预算、授权与外部验收，动作产生的新观测沿主闭环持续写回上下文并驱动下一步决策。</figcaption>
 </figure>
 
-将控制权交予模型的同时，外层运行时需配套四项约束机制，使循环能够安全收敛：
+把步骤选择权交给模型后，外层运行时必须围绕闭环可控性同时回答四个正交问题——何时停机止损、哪些动作可放行、如何判定完成、出事如何回溯：
 
 - **预算与显式终止**：为最大步数、token 用量、总耗时与费用设置硬上限，触顶或收到取消信号时显式返回未完成状态，防止在错误路径上持续重试。
 - **权限与副作用分级**：区分只读查询与不可逆写操作；删除数据、对外发送或资金变动在校验与授权阶段经由确定性策略或人工确认放行，拒绝原因写回观测供模型改选方案。
@@ -561,13 +561,13 @@ pageClass: cs-article
 - **确定性编排协调**：任务拆分、并行调度与汇总规则由代码固定，各执行节点内部运行独立的局部 Agent 循环，适用于职责稳定的多阶段流水线。
 - **主 Agent 动态分派**：由主 Agent 依据当前进展动态决定派生子 Agent 的数量与目标，再综合验证各路返回结果。
 
-多 Agent 带来的能力提升伴随着显著的计算成本。Anthropic 在研究型多 Agent 系统的工程报告中指出，协调者—工作者架构能够通过并行探索与独立上下文显著提高复杂检索任务的完成质量，但总 token 消耗也随之成倍增长；若子任务之间强耦合或交接契约含糊，上下文割裂反而会造成信息损耗与结论冲突。[7]
+多 Agent 带来的能力提升伴随着显著的计算成本。Anthropic 在研究型多 Agent 系统的工程报告中指出，协调者—工作者架构能够通过并行探索与独立上下文显著提高复杂检索任务的完成质量，但总 token 消耗也随之成倍增长；若子任务之间强耦合或交接约定含糊，上下文割裂反而会造成信息损耗与结论冲突。[7]
 
 ---
 
-## 组合使用与全景回顾
+## 混合组合与选型对照
 
-上述六种范式在真实系统中很少孤立存在，更常见的是按不同环节对确定性与灵活度的要求加以组合：[1][2]
+上述六种范式在真实系统中很少孤立存在；按外层由谁掌控主控制流，常见的混合组合包括：[1][2]
 
 - **多轮对话按需触发工具与闭环**：顶层以多轮对话维系交互；常规问答直接单次生成，实时查数触发单步工具调用，复杂排错或代码修改则在当轮内部启动自主 Agent 循环，结束后将结论交回对话流。
 - **工作流嵌套 Agent 节点**：鉴权、落库、审批与通知由确定性工作流固定执行，仅在路径开放的局部环节（如异常根因调查、跨文档核证）接入受预算约束的自主 Agent 节点。
@@ -580,7 +580,7 @@ pageClass: cs-article
 | --- | --- | --- | --- |
 | 单次生成 | 单次条件映射与响应校验 | 资料齐备的分类、摘要、翻译、抽取与改写 | 延迟与费用基准，行为最为稳定 |
 | 多轮对话 | 应用侧轨迹持久化与跨轮上下文拼接 | 连续追问、逐步澄清与多轮协商交互 | 需维护会话状态与长历史裁剪策略 |
-| 工具调用 | 工具契约声明、结构化提议与宿主校验执行 | 读取外部实时数据或触发确定性外部动作 | 引入参数校验、权限控制与外部接口容错 |
+| 工具调用 | 工具定义声明、结构化调用请求与宿主校验执行 | 读取外部实时数据或触发确定性外部动作 | 引入参数校验、权限控制与外部接口容错 |
 | 预定义工作流 | 代码级有向图编排（串联、路由、并行、修订） | 步骤与分支可枚举的多阶段流程与强合规链路 | 节点编排维护成本与多步延迟累加 |
 | 自主 Agent | 观测—动作动态闭环与运行时围栏（预算、授权、验收） | 路径开放、依赖执行反馈动态纠偏的任务 | 步数与费用波动、错误传播、需完备验收与风控 |
 | 多 Agent 协作 | 独立上下文窗口、局部循环与协调汇总 | 冗长探索过程隔离、权限分域或并行独立调研 | token 消耗成倍增长、上下文割裂与交接归并复杂 |
