@@ -4,6 +4,7 @@ import { defineConfig, type DefaultTheme } from 'vitepress'
 import texmath from 'markdown-it-texmath'
 import katex from 'katex'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+import { installCodexMarkdown } from './markdown/codex-markdown'
 import { csThemeInlineScript } from './theme/theme-registry'
 
 const repoName = 'computer-science'
@@ -408,6 +409,7 @@ export default withMermaid(
 			lineNumbers: true,
 			config(md) {
 				installBracketMathBlock(md)
+				installCodexMarkdown(md)
 
 				md.use(texmath, {
 					engine: katex,
