@@ -91,7 +91,7 @@ CPU 可以验证 Tensor 语义、布局、allocator、量化格式和分布式�
 
 ## 读者检查
 
-给定一个 Tensor，应能回答：它的逻辑维度分别代表什么、是否连续、一次算子会读写多少字节、是否产生新存储、在哪个设备上，以及它的生命周期何时结束。后续的[性能模型](../infra/accelerator/performance-model.md)会把这些字节数与 FLOPs 放在同一张图中分析。
+给定一个 Tensor，应能回答：它的逻辑维度分别代表什么、是否连续、一次算子会读写多少字节、是否产生新存储、在哪个设备上，以及它的生命周期何时结束。后续的[单卡训练显存与 Roofline](../infra/training-memory-and-roofline.md)会把这些字节数与 FLOPs 放在同一张图中分析。
 
 ---
 

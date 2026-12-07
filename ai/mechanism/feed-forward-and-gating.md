@@ -110,7 +110,7 @@ Shazeer 的 2020 年论文在近似匹配参数和计算预算的 T5 类实验�
 
 第一层投影可以按输出通道切分，每个 rank 得到部分中间维；第二层按输入通道读取局部结果，随后用 AllReduce 或 ReduceScatter 合并输出。这样中间大激活不必完整复制到每个设备。
 
-门控 FFN 要让 gate 与 up 投影采用一致切分，否则逐元素乘无法在本地完成。MoE 还会按 token 路由到专家，详见 [MoE](./moe.md) 与[训练并行策略](../infra/training/parallelism.md)。
+门控 FFN 要让 gate 与 up 投影采用一致切分，否则逐元素乘无法在本地完成。MoE 还会按 token 路由到专家，详见 [MoE](./moe.md) 与[分布式训练与 5D 并行](../infra/distributed-training-parallelism.md)。
 
 ---
 

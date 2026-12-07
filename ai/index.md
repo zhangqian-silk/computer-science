@@ -16,7 +16,7 @@
 | [表示](./representation/index.md) | 离散对象如何进入连续空间并形成可比较的几何结构 | [Embedding](./representation/embedding.md) |
 | [机制](./mechanism/index.md) | Attention、位置、稀疏路由和低秩适配如何计算 | [Attention](./mechanism/attention.md) |
 | [模型](./model/index.md) | 从 N-gram 到 Transformer 与状态空间模型，完整建模对象如何变化 | [模型地图](./model/index.md) |
-| [AI Infra](./infra/index.md) | GPU、通信、训练和推理 Runtime 如何把模型变成可运行系统 | [AI Infra 总览](./infra/index.md) |
+| [AI Infra](./infra/mini-transformer-and-kv-cache.md) | GPU、通信、训练和推理 Runtime 如何把模型变成可运行系统 | [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) |
 | [评估](./evaluation/index.md) | 概率、检索、生成和长上下文能力如何被可靠测量 | [评估设计](./evaluation/index.md) |
 | [Agent](./agent/paradigms.md) | 如何把模型、工具、状态和控制流组成可执行系统 | [Agent 系统](./agent/paradigms.md) |
 
@@ -46,13 +46,13 @@
 
 ### 推理框架岗位主线
 
-[Tokenization](./representation/tokenization.md) → [Transformer](./model/transformer.md) → [Tensor 与内存](./foundations/tensor-and-memory.md) → [GPU 执行](./infra/accelerator/gpu-architecture.md) → [性能模型](./infra/accelerator/performance-model.md) → [Prefill 与 Decode](./infra/inference/prefill-decode.md) → [KV Cache](./infra/inference/kv-cache-management.md) → [Batch 调度](./infra/inference/batching-scheduling.md) → [推理框架](./infra/inference/frameworks.md) → [实验与项目](./infra/labs/index.md)
+[Tokenization](./representation/tokenization.md) → [Transformer](./model/transformer.md) → [Tensor 与内存](./foundations/tensor-and-memory.md) → [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) → [推理带宽、量化与分页 KV](./infra/inference-bandwidth-and-kv-paging.md) → [在线推理调度与引擎架构](./infra/serving-scheduling-and-engines.md) → [GPU 执行模型与 Triton 算子](./infra/gpu-and-triton-kernels.md)
 
 这条路线优先覆盖推理引擎岗位的完整数据面。读者应同步完成 CPU 模拟实验；具备 GPU 后再补 CUDA/Triton、NCCL 和目标框架性能证据。
 
 ### 训练框架主线
 
-[神经网络训练基础](./foundations/neural-network-basics.md) → [数值计算](./foundations/numerical-computing.md) → [Collective](./infra/distributed/collectives.md) → [训练循环与内存](./infra/training/memory-and-loop.md) → [混合精度](./infra/training/mixed-precision.md) → [训练并行](./infra/training/parallelism.md) → [Checkpoint](./infra/training/checkpoint-and-recovery.md) → [训练框架](./infra/training/frameworks.md) → [训练性能](./infra/training/performance.md)
+[神经网络训练基础](./foundations/neural-network-basics.md) → [数值计算](./foundations/numerical-computing.md) → [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) → [单卡训练显存与 Roofline](./infra/training-memory-and-roofline.md) → [分布式训练与 5D 并行](./infra/distributed-training-parallelism.md) → [GPU 执行模型与 Triton 算子](./infra/gpu-and-triton-kernels.md)
 
 这条路线用状态归属与通信解释 DDP、FSDP、ZeRO、TP、PP、CP 和 EP，避免只记配置项。
 

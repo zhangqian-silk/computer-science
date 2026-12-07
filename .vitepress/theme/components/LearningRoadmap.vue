@@ -33,13 +33,14 @@ const chapters = [
 		["Transformer 家族", "/ai/model/transformer", "BERT/GPT 的可见性、目标与接口"],
 		["状态空间", "/ai/model/state-space-model", "递推、卷积和选择性 scan"]
 	], check: "能从训练样本走到推理结果，区分论文原版与后来改造。" },
-	{ name: "Infra", label: "从公式到运行系统", question: "数据放在哪里，谁来计算，什么时候释放？", index: "/ai/infra/", paths: [
-		["加速器与性能", "/ai/infra/accelerator/", "形状、字节、上界与 kernel"],
-		["通信与训练", "/ai/infra/training/", "状态所有权、精度、并行和快照"],
-		["推理运行时", "/ai/infra/inference/", "Prefill、KV、调度与解码"],
-		["服务平台", "/ai/infra/platform/", "版本、资源、路由与安全边界"],
-		["实验与项目", "/ai/infra/labs/", "先验证语义，再补目标硬件证据"]
-	], check: "能画出状态生命周期，并用同一 workload 对比质量、延迟、吞吐和失败。" },
+	{ name: "Infra", label: "从公式到运行系统", question: "算力、显存带宽与通信三笔账怎么算清？", index: "/ai/infra/mini-transformer-and-kv-cache", paths: [
+		["最小 Decoder 与 KV Cache", "/ai/infra/mini-transformer-and-kv-cache", "张量流转、因果不变性与增量缓存"],
+		["单卡训练显存与 Roofline", "/ai/infra/training-memory-and-roofline", "显存四块账、混合精度、重算与 FlashAttention"],
+		["推理带宽、量化与分页 KV", "/ai/infra/inference-bandwidth-and-kv-paging", "Prefill/Decode 分裂、低比特量化与 PagedAttention"],
+		["在线推理调度与引擎架构", "/ai/infra/serving-scheduling-and-engines", "连续批处理、Chunked Prefill、PD 分离与投机采样"],
+		["分布式训练与 5D 并行", "/ai/infra/distributed-training-parallelism", "Collective、ZeRO/FSDP、TP/PP/CP/EP 与 RL 协同"],
+		["GPU 执行模型与 Triton 算子", "/ai/infra/gpu-and-triton-kernels", "存储层级、算子融合与块级编程"]
+	], check: "能手算显存与带宽账，并用真实实验与 Profiler 证据验证优化收益。" },
 	{ name: "评估", label: "把理解变成证据", question: "这个分数究竟支持哪一个能力主张？", index: "/ai/evaluation/", paths: [
 		["语言概率", "/ai/evaluation/language-model-evaluation", "NLL、PPL、计分单位与污染"],
 		["表示几何", "/ai/evaluation/embedding-geometry", "近邻与探针不是因果证明"],
@@ -51,7 +52,7 @@ const chapters = [
 		["系统闭环", "/ai/agent/paradigms", "决策、校验、执行、观察与终止"],
 		["检索证据", "/ai/representation/vector-retrieval", "外部知识不是参数记忆"],
 		["生成验收", "/ai/evaluation/generation-evaluation", "回答正确不等于工具成功"],
-		["安全边界", "/ai/infra/platform/security-and-multitenancy", "输入、缓存与执行权限分层"]
+		["系统集成与权限边界", "/ai/agent/integration", "输入、工具审批与执行权限分层"]
 	], check: "能用环境状态验证完成，并在失败或无权限时明确停止。" }
 ] as const
 const current = computed(() => chapters[selected.value])
