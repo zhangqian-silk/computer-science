@@ -1,0 +1,354 @@
+/* 组件：统一 Markdown 语义渲染层（.cs-md-*）
+ *
+ * 替代 VitePress 默认的原生斑马纹网格式表格、粗黑列表点与生硬引用条，
+ * 统一采用极简印刷排版风格（无外框、无色块堆叠、以横线/字重/留白建立层级），
+ * 全部消费第 2 层语义 token，自动适配全部主题与浅深色。
+ *
+ * 对应 markdown-it 增强插件：.vitepress/markdown/codex-markdown.ts
+ */
+
+/* ---------- 引导段与列表衔接 ---------- */
+.VPDoc .vp-doc p:has(+ .cs-md-ul),
+.VPDoc .vp-doc p:has(+ .cs-md-ol) {
+	margin-bottom: var(--cs-space-4);
+}
+
+/* ---------- 有序列表：极简印刷序号（与首行汉字严格居中对齐） ---------- */
+.VPDoc .vp-doc ol.cs-md-ol {
+	margin: var(--cs-space-4) 0 var(--cs-space-8);
+	padding-left: 0;
+	list-style: none;
+	counter-reset: cs-ol var(--cs-ol-start, 0);
+}
+
+.VPDoc .vp-doc ol.cs-md-ol > li {
+	position: relative;
+	padding-left: 1.8rem;
+	color: var(--cs-color-text);
+	line-height: var(--cs-leading-relaxed);
+	counter-increment: cs-ol;
+}
+
+.VPDoc .vp-doc ol.cs-md-ol > li + li {
+	margin-top: var(--cs-space-4);
+}
+
+.VPDoc .vp-doc ol.cs-md-ol > li::before {
+	content: counter(cs-ol) ".";
+	position: absolute;
+	left: 0;
+	top: 1px;
+	color: var(--cs-color-text-subtle);
+	font-family: inherit;
+	font-size: 0.94em;
+	font-weight: var(--cs-font-weight-medium);
+	font-variant-numeric: tabular-nums;
+	line-height: calc(1em * var(--cs-leading-relaxed) / 0.94);
+}
+
+.VPDoc .vp-doc ol.cs-md-ol > li strong {
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-bold);
+}
+
+.VPDoc .vp-doc ol.cs-md-ol > li > p:first-child {
+	margin-top: 0;
+}
+
+.VPDoc .vp-doc ol.cs-md-ol > li > p:last-child {
+	margin-bottom: 0;
+}
+
+.VPDoc .vp-doc ol.cs-md-ol--nested {
+	margin: var(--cs-space-3) 0 var(--cs-space-2);
+}
+
+.VPDoc .vp-doc ol.cs-md-ol--nested > li {
+	padding-left: 1.65rem;
+}
+
+.VPDoc .vp-doc ol.cs-md-ol--nested > li + li {
+	margin-top: var(--cs-space-2);
+}
+
+/* ---------- 无序列表：极简 5px 居中圆点 ---------- */
+.VPDoc .vp-doc ul.cs-md-ul {
+	margin: var(--cs-space-4) 0 var(--cs-space-8);
+	padding-left: 0;
+	list-style: none;
+}
+
+.VPDoc .vp-doc ul.cs-md-ul > li {
+	position: relative;
+	padding-left: 1.35rem;
+	color: var(--cs-color-text);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul > li + li {
+	margin-top: var(--cs-space-4);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul > li::before {
+	content: "";
+	position: absolute;
+	left: 0.3rem;
+	top: calc(0.5em * var(--cs-leading-relaxed) + 0.5px);
+	transform: translateY(-50%);
+	width: 5px;
+	height: 5px;
+	border-radius: var(--cs-radius-circle);
+	background: var(--cs-color-text-subtle);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul > li strong {
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-bold);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul > li > p:first-child {
+	margin-top: 0;
+}
+
+.VPDoc .vp-doc ul.cs-md-ul > li > p:last-child {
+	margin-bottom: 0;
+}
+
+.VPDoc .vp-doc ul.cs-md-ul--nested {
+	margin: var(--cs-space-3) 0 var(--cs-space-2);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul--nested > li {
+	padding-left: 1.25rem;
+}
+
+.VPDoc .vp-doc ul.cs-md-ul--nested > li + li {
+	margin-top: var(--cs-space-2);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul--nested > li::before {
+	left: 0.25rem;
+	top: calc(0.5em * var(--cs-leading-relaxed) + 0.5px);
+	transform: translateY(-50%);
+	width: 5px;
+	height: 5px;
+	border: 1.5px solid var(--cs-color-text-subtle);
+	border-radius: var(--cs-radius-circle);
+	background: transparent;
+}
+
+/* ---------- 表格：极简通栏三线表（无外框、无底色、无竖线、无斑马纹） ---------- */
+.VPDoc .vp-doc .cs-md-table {
+	margin: var(--cs-space-7) 0;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+.VPDoc .vp-doc .cs-md-table:focus-visible {
+	outline: var(--cs-focus-ring-width) solid var(--cs-color-brand);
+	outline-offset: var(--cs-focus-ring-offset);
+	border-radius: var(--cs-radius-xs);
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el {
+	display: table;
+	width: 100%;
+	min-width: 36rem;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	background: transparent;
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tr,
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tr:nth-child(2n) {
+	border: 0;
+	background: transparent;
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el th,
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el td {
+	border: 0;
+	border-bottom: var(--cs-border);
+	background: transparent;
+	text-align: left;
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el thead th {
+	padding: var(--cs-space-3) var(--cs-space-6) var(--cs-space-4) 0;
+	border-bottom: var(--cs-border-strong);
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-xs);
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: 0.03em;
+	line-height: var(--cs-leading-normal);
+	white-space: nowrap;
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody td {
+	padding: var(--cs-space-5) var(--cs-space-6) var(--cs-space-5) 0;
+	color: var(--cs-color-text);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody td:first-child {
+	width: 22%;
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-bold);
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody td strong {
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-bold);
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el th:last-child,
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el td:last-child {
+	padding-right: 0;
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody tr {
+	transition: var(--cs-transition-colors);
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody tr:hover td {
+	background: var(--cs-color-bg-soft);
+}
+
+.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+/* ---------- 引用块：极简左引线 + 淡背景 ---------- */
+.VPDoc .vp-doc blockquote.cs-md-quote {
+	margin: var(--cs-space-7) 0;
+	padding: var(--cs-space-4) var(--cs-space-6);
+	border: 0;
+	border-left: var(--cs-border-width-emphasis) solid var(--cs-color-border-strong);
+	border-radius: 0 var(--cs-radius-xs) var(--cs-radius-xs) 0;
+	background: var(--cs-color-bg-soft);
+	color: var(--cs-color-text-muted);
+}
+
+.VPDoc .vp-doc blockquote.cs-md-quote > p {
+	margin: 0;
+	color: inherit;
+	font-size: var(--cs-text-md);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.VPDoc .vp-doc blockquote.cs-md-quote > p + p {
+	margin-top: var(--cs-space-4);
+}
+
+/* ---------- 分隔线 ---------- */
+.VPDoc .vp-doc hr.cs-md-hr {
+	margin: var(--cs-space-10) 0;
+	border: 0;
+	border-top: var(--cs-border);
+}
+
+/* ---------- 行内代码：微描边精炼胶囊感 ---------- */
+.VPDoc .vp-doc :not(pre) > code {
+	padding: 0.14em 0.42em;
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-xs);
+	background: var(--cs-color-bg-soft);
+	color: var(--cs-color-text);
+	font-size: 0.86em;
+}
+
+/* ---------- 参考文献角标与回跳锚点 ---------- */
+.VPDoc .vp-doc sup.cs-cite {
+	margin-left: 0.12em;
+	font-size: 0.72em;
+	line-height: 0;
+	vertical-align: super;
+	scroll-margin-top: 6rem;
+}
+
+.VPDoc .vp-doc sup.cs-cite + sup.cs-cite {
+	margin-left: 0.08em;
+}
+
+.VPDoc .vp-doc a.cs-cite__link {
+	padding: 0 0.12em;
+	border-radius: var(--cs-radius-xs);
+	color: var(--cs-color-brand);
+	font-weight: var(--cs-font-weight-medium);
+	font-variant-numeric: tabular-nums;
+	text-decoration: none;
+	transition: var(--cs-transition-colors);
+}
+
+.VPDoc .vp-doc a.cs-cite__link:hover,
+.VPDoc .vp-doc a.cs-cite__link:focus-visible,
+.VPDoc .vp-doc sup.cs-cite:target a.cs-cite__link,
+.VPDoc .vp-doc sup.cs-cite.is-cite-target a.cs-cite__link {
+	background: var(--cs-color-brand-soft);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.VPDoc .vp-doc ul.cs-md-ul.cs-ref-list > li.cs-ref-item {
+	margin-left: calc(-1 * var(--cs-space-2));
+	padding: var(--cs-space-1) var(--cs-space-3) var(--cs-space-1) 2.75rem;
+	border-radius: var(--cs-radius-sm);
+	scroll-margin-top: 6rem;
+	transition: var(--cs-transition-colors);
+}
+
+.VPDoc .vp-doc ul.cs-md-ul.cs-ref-list > li.cs-ref-item::before {
+	display: none;
+}
+
+.VPDoc .vp-doc ul.cs-md-ul.cs-ref-list > li.cs-ref-item:target,
+.VPDoc .vp-doc ul.cs-md-ul.cs-ref-list > li.cs-ref-item.is-cite-target {
+	background: var(--cs-color-brand-soft);
+}
+
+.VPDoc .vp-doc .cs-ref-num {
+	position: absolute;
+	left: var(--cs-space-2);
+	top: calc(var(--cs-space-1) + 1px);
+	color: var(--cs-color-text-subtle);
+	font-size: 0.9em;
+	font-weight: var(--cs-font-weight-medium);
+	font-variant-numeric: tabular-nums;
+	line-height: calc(1em * var(--cs-leading-relaxed) / 0.9);
+}
+
+.VPDoc .vp-doc li.cs-ref-item:target .cs-ref-num,
+.VPDoc .vp-doc li.cs-ref-item.is-cite-target .cs-ref-num {
+	color: var(--cs-color-brand);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.VPDoc .vp-doc a.cs-ref-back {
+	margin-left: var(--cs-space-2);
+	padding: 0 var(--cs-space-1);
+	border-radius: var(--cs-radius-xs);
+	color: var(--cs-color-text-subtle);
+	font-size: var(--cs-text-xs);
+	text-decoration: none;
+	transition: var(--cs-transition-colors);
+}
+
+.VPDoc .vp-doc a.cs-ref-back:hover,
+.VPDoc .vp-doc a.cs-ref-back:focus-visible {
+	background: var(--cs-color-brand-soft);
+	color: var(--cs-color-brand);
+}
+
+/* ---------- 移动端适配 ---------- */
+@media (max-width: 640px) {
+	.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el thead th {
+		padding: var(--cs-space-3) var(--cs-space-4) var(--cs-space-3) 0;
+	}
+
+	.VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody td {
+		padding: var(--cs-space-4) var(--cs-space-4) var(--cs-space-4) 0;
+	}
+}

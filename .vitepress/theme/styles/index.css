@@ -10,7 +10,7 @@
  *   6. components 组件样式   —— 按关注点拆分
  *
  * 新增组件样式文件时在本文件末尾追加 import，并在
- * docs/design-system.md 记录其职责。
+ * AGENTS.md 记录其职责。
  */
 
 @import './palette.css';
@@ -21,6 +21,7 @@
 @import './components/lab.css';
 @import './components/controls.css';
 @import './components/data-display.css';
+@import './components/markdown.css';
 @import './components/article.css';
 @import './components/prompt-context.css';
 @import './components/memory.css';
