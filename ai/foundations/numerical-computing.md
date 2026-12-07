@@ -101,7 +101,7 @@ $$
 
 CPU 足以验证 dtype 转换、Softmax 稳定性、量化误差、归约顺序和容差测试。可使用 NumPy、PyTorch CPU 或支持 BF16/INT8 的 CPU 后端。CPU 结果不能证明 Tensor Core 或特定 GPU kernel 的吞吐，但很适合作为高精度参考实现。
 
-后续阅读：[精度与 Tensor Core](../infra/accelerator/precision-and-tensor-cores.md)、[混合精度训练](../infra/training/mixed-precision.md)和[推理量化](../infra/inference/quantization.md)。
+后续阅读：[单卡训练显存与 Roofline](../infra/training-memory-and-roofline.md)和[推理带宽、量化与分页 KV](../infra/inference-bandwidth-and-kv-paging.md)。
 
 ---
 

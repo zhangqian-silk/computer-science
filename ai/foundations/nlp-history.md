@@ -127,7 +127,7 @@ Transformer 随后分化出三种常见结构接口：
 - 深度怎样保持可训练：[残差与归一化](../mechanism/normalization-and-residual.md) → [前馈与门控](../mechanism/feed-forward-and-gating.md)；
 - 容量怎样分配：[FFN](../mechanism/feed-forward-and-gating.md) → [MoE](../mechanism/moe.md)，适配参数则看 [LoRA](../mechanism/lora.md)；
 - 状态怎样降低解码成本：[头共享](../mechanism/attention-head-sharing.md)与[状态空间模型](../model/state-space-model.md)是不同结构方向；后者并非 KV 压缩；
-- 计算怎样落到硬件：[AI Infra](../infra/index.md)研究执行与资源约束，优化实现不能自动推出建模质量提高。
+- 计算怎样落到硬件：[AI Infra](../infra/mini-transformer-and-kv-cache.md)研究执行与资源约束，优化实现不能自动推出建模质量提高。
 
 ---
 
