@@ -264,7 +264,6 @@ const aiSidebar: DefaultTheme.SidebarItem[] = [
 				items: [
 					{ text: '执行范式', link: '/ai/agent/paradigms' },
 					{ text: '模型调用接口', link: '/ai/agent/model' },
-					{ text: '模型生成原理', link: '/ai/agent/model-internals' },
 					{ text: 'Prompt 工程', link: '/ai/agent/prompt-engineering' }
 				]
 			},
@@ -352,10 +351,33 @@ export default withMermaid(
 			}
 		},
 		themeConfig: {
-			nav: sectionMeta.map(({ text, link }) => ({ text, link })),
+			nav: sectionMeta.map(({ key, text, link }) => ({
+				text,
+				link,
+				activeMatch: `^/${key}/`
+			})),
 			sidebar,
 			search: {
-				provider: 'local'
+				provider: 'local',
+				options: {
+					translations: {
+						button: {
+							buttonText: '搜索',
+							buttonAriaLabel: '搜索文档'
+						},
+						modal: {
+							displayDetails: '显示详情',
+							resetButtonTitle: '清除搜索条件',
+							backButtonTitle: '返回',
+							noResultsText: '没有找到相关结果',
+							footer: {
+								selectText: '选择',
+								navigateText: '切换',
+								closeText: '关闭'
+							}
+						}
+					}
+				}
 			},
 			outline: {
 				level: [2, 3],

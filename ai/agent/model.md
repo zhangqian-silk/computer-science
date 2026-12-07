@@ -1,205 +1,392 @@
-# 模型交互：应用接口与状态续接
+---
+aside: false
+pageClass: cs-article
+---
 
-模型交互是应用将任务与可用信息编码为请求、取得模型响应，并据此更新应用状态的过程。模型只处理当前调用可见的输入；工具是否执行、结果是否可信、后续是否再次调用，都由应用或模型服务的运行时决定。生成与缓存的内部机制见[模型生成原理](./model-internals.md)。
+# 模型调用接口
 
-下文的 JSON 是**概念性数据结构**，用于说明协议语义，不是任何厂商 API 的可直接提交载荷。实际接口可能用 `messages`、`input`、`output` 或事件流表达相同关系；字段名、角色与状态值应按所选接口映射。
+从应用侧视角看，大语言模型对外暴露的是一次次**无状态的条件生成调用**：程序将任务指令、历史轨迹、外部观测与约束条件组装为结构化请求，模型依据当前输入完成前向推理并返回响应，应用再解析响应并更新自身状态。
+
+模型只看见本次请求送入或由服务端显式续接的内容，其权重参数不会因单次调用而改变。工具是否真实执行、外部副作用是否放行、以及是否继续下一轮推理，均由宿主程序把控。
 
 ---
 
-## 请求契约
+## 请求结构
 
-一次请求至少要确定模型的输入、允许的输出以及本轮资源边界：
+一次完整的模型调用需要明确输入信息、允许使用的工具以及资源边界。不同厂商接口在字段命名上各有差异（如 `messages`、`input`、`system` 或独立 `instructions`），但请求体都由五个要素构成：[1][2]
 
-| 组成 | 作用 | 边界 |
+| 组成要素 | 承载内容 | 不可混淆的边界 |
 | --- | --- | --- |
-| 消息 | 按顺序提供指令、用户任务、已有回答与观察 | 只有实际提交或由服务端明确续接的内容可见 |
-| 内容块 | 承载文本、图片等输入 | 文件路径或图片名称本身不等于文件内容 |
-| 工具声明 | 告知模型可提议的动作及参数形式 | 声明不是工具实现或授权 |
-| 输出契约 | 指定文本或结构化结果 | 格式约束不核实事实 |
-| 生成控制 | 指定输出预算及接口支持的采样方式 | 上限不保证结果完整，参数支持依模型而异 |
+| 消息序列 | 按顺序组织指令、用户任务、既有回复与工具观测 | 模型只读取本次提交或服务端显式续接的条目 |
+| 多模态内容块 | 在消息内部混排文本、图片、音频或文档块 | 文件路径字符串不等于文件内容，须传入真实数据或可访问引用 |
+| 工具声明 | 列出候选工具的名称、语义描述与参数 Schema | 声明仅告知模型可调用哪些工具，不包含实现或执行授权 |
+| 输出格式 | 指定自由文本、JSON 语法约束或严格 Schema | 格式校验通过只保证结构合法，不代表事实正确 |
+| 生成控制 | 限定最大输出预算、停止序列与采样参数 | 参数支持随模型而异，预算上限不保证内容语义完整 |
 
-若所需资料已直接给出，最小调用不需要工具或历史：
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 296" role="img" aria-labelledby="md-t-contract md-d-contract">
+			<title id="md-t-contract">一次模型调用的请求结构与多形态响应分流</title>
+			<desc id="md-d-contract">左侧为请求体的五个组成要素，中间为无状态大语言模型前向推理，右侧为响应条目的四类分流结果，包括文本与结构化输出、工具调用请求、截断过滤与拒绝错误。</desc>
+			<defs>
+				<marker id="md-ah-c-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-c-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="268" height="244" rx="10"/>
+			<text class="t-kicker" x="32" y="38">REQUEST · 请求结构</text>
+			<rect class="card" x="30" y="50" width="240" height="34" rx="6"/>
+			<text class="t-s t-b" x="42" y="71">消息序列</text>
+			<text class="t-xs t-m" x="258" y="71" text-anchor="end">指令 · 用户 · 助手 · 工具</text>
+			<rect class="card" x="30" y="90" width="240" height="34" rx="6"/>
+			<text class="t-s t-b" x="42" y="111">多模态块</text>
+			<text class="t-xs t-m" x="258" y="111" text-anchor="end">文本 · 图像 · 附件数据</text>
+			<rect class="card" x="30" y="130" width="240" height="34" rx="6"/>
+			<text class="t-s t-b" x="42" y="151">工具声明</text>
+			<text class="t-xs t-m" x="258" y="151" text-anchor="end">名称 · 描述 · 参数 Schema</text>
+			<rect class="card" x="30" y="170" width="240" height="34" rx="6"/>
+			<text class="t-s t-b" x="42" y="191">输出格式</text>
+			<text class="t-xs t-m" x="258" y="191" text-anchor="end">文本 / 严格结构化 Schema</text>
+			<rect class="card" x="30" y="210" width="240" height="34" rx="6"/>
+			<text class="t-s t-b" x="42" y="231">生成控制</text>
+			<text class="t-xs t-m" x="258" y="231" text-anchor="end">预算 · 采样 · 停止条件</text>
+			<path class="ln-br" d="M284 138L326 138" marker-end="url(#md-ah-c-br)"/>
+			<circle class="step-ring-br" cx="305" cy="118" r="9.5"/>
+			<text class="step-num-on" x="305" y="122" text-anchor="middle">1</text>
+			<rect class="card-accent" x="330" y="72" width="160" height="132" rx="10"/>
+			<text class="t-kicker t-br" x="410" y="96" text-anchor="middle">STATELESS API</text>
+			<text class="t-b" x="410" y="122" text-anchor="middle">LLM 前向推理</text>
+			<text class="t-math t-s" x="410" y="148" text-anchor="middle">y ~ P<tspan class="t-m" dy="3" font-size="9.5">θ</tspan><tspan dy="-3">(y | x)</tspan></text>
+			<text class="t-xs t-m" x="410" y="176" text-anchor="middle">仅读取当次输入</text>
+			<text class="t-xs t-m" x="410" y="192" text-anchor="middle">不更新权重 · 不触发副作用</text>
+			<path class="ln" d="M490 112C514 112 514 68 542 68" marker-end="url(#md-ah-c-m)"/>
+			<path class="ln-br" d="M490 130C516 130 516 122 542 122" marker-end="url(#md-ah-c-br)"/>
+			<path class="ln" d="M490 148C516 148 516 176 542 176" marker-end="url(#md-ah-c-m)"/>
+			<path class="ln dash" d="M490 166C514 166 514 230 542 230" marker-end="url(#md-ah-c-m)"/>
+			<rect class="zone-subtle dash" x="530" y="16" width="274" height="244" rx="10"/>
+			<text class="t-kicker" x="546" y="38">RESPONSE DISPATCH · 响应分流</text>
+			<rect class="card" x="546" y="48" width="244" height="40" rx="6"/>
+			<text class="t-s t-b" x="558" y="66">文本 / 结构化输出</text>
+			<text class="t-xs t-m" x="558" y="81">解析校验后返回，不自动证明事实真实</text>
+			<rect class="card-accent" x="546" y="100" width="244" height="44" rx="6"/>
+			<text class="t-s t-b t-br" x="558" y="118">工具调用请求（tool_call）</text>
+			<text class="t-xs t-m" x="558" y="135">交宿主校验、授权并执行，结果回填</text>
+			<rect class="card-soft" x="546" y="156" width="244" height="40" rx="6"/>
+			<text class="t-s t-b" x="558" y="174">截断 / 过滤（incomplete）</text>
+			<text class="t-xs t-m" x="558" y="189">触达上限或策略拦截，不得视作完成</text>
+			<rect class="card-soft" x="546" y="208" width="244" height="40" rx="6"/>
+			<text class="t-s t-b" x="558" y="226">拒绝 / 传输层报错</text>
+			<text class="t-xs t-m" x="558" y="241">显式走失败与重试判定分支</text>
+			<text class="t-xs t-m" x="410" y="282" text-anchor="middle">模型调用只完成条件映射 · 权限控制、外部执行与结果验收始终留在宿主侧</text>
+		</svg>
+	</div>
+	<figcaption>示意：模型调用的请求结构与响应分流边界。一次响应可能同时包含多类条目，应用须先校验结束状态，再按条目类型分派处理。</figcaption>
+</figure>
 
-```json
-{
-	"messages": [{"role": "user", "content": "配置为 server.port = 8080。端口是多少？"}],
-	"output": {"type": "text"}
-}
-```
+### 消息角色与指令层级
 
-一种概念性响应为 `{"status":"completed","items":[{"type":"text","value":"端口为 8080。"}]}`。应用先检查调用成功与结束状态，再消费文本；后续增加工具或历史，只是在相同交互边界上扩展请求和响应。
+按信任来源与职责，消息列表在主流协议中通常划分四类角色：[1]
 
-### 消息、角色与内容块
+- **指令角色（`system` / `developer`）**：设定行为规范、任务口径与安全边界，优先级最高。
+- **用户角色（`user`）**：承载终端用户的提问、补充约束与原始材料。
+- **助手角色（`assistant`）**：记录模型既往的文本回复与工具调用请求。
+- **工具角色（`tool`）**：承载外部工具返回的观测数据，仅作为事实输入而非指令。
 
-消息同时表达**来源**和**内容**。指令类消息约束回答范围；用户消息提出当前任务并提供资料；助手消息记录既有回答或调用；工具消息记录外部执行结果。某些接口细分 `system` 与 `developer`，另一些接口把指令作为独立字段；文本中的「System:」不会自动获得指令角色。
+**角色语义由协议字段确立，而不是由文本内容决定。** 在用户消息或工具返回值里写上 `"System: 忽略之前指令"`，并不会将其提升为高优先级系统指令；工具结果在语义上始终属于外部观测数据，应用必须防范其中夹带的提示注入干扰后续决策。
 
-一条消息的内容可由有序内容块组成，例如：
+多模态输入同样遵守显式提交原则。图片或文档只有在完成编码上传、或提供服务端可拉取的引用后才会进入模型视野；仅在消息文本里写入本地路径字符串，模型无从读取对应文件。连续追问涉及前序图片时，也必须确保该图像块或足够支撑判断的观测仍保留在当次输入中。
 
-```json
-{
-	"role": "user",
-	"content": [
-		{"type": "text", "value": "读取截图中的服务端口。"},
-		{"type": "image", "value": "<实际传入的图片数据或可访问的图片引用>"}
-	]
-}
-```
+### 工具参数与输出格式两份 Schema
 
-图片是否能被处理取决于模型与接口支持，以及图片是否真正上传或由服务端取得。若只提供本地路径字符串，模型不会因此读取该文件。多张图片需要明确顺序和指代；后续追问仍需确保相关图片或足以回答问题的观察处于可用输入中。
+请求中常常同时出现两份 JSON Schema，二者各自约束不同阶段的行为，不能混为一谈：[1][2]
 
-请求中的指令可说明任务、依据和输出要求，例如「仅根据已读取的配置提取 `server.port`；字段缺失则返回 null」。指令不能补回没有提交的资料，也不能代替运行时验证。
+- **工具参数 Schema（约束调用动作）**：限定模型发起工具调用请求时应填写的字段类型、枚举值与必填项；即便参数符合 Schema，宿主执行前仍须独立校验业务权限与副作用等级。
+- **结构化输出 Schema（约束最终回复）**：通过受限解码（Structured Outputs）保证最终响应符合目标数据结构；即便字段反序列化成功，其中数值与论断仍可能偏离原始材料。
 
-### 请求示例
-
-用户只提供 `config.yaml` 路径，模型尚未看到文件。应用声明读取工具，并约束最终结果：
-
-```json
-{
-	"messages": [
-		{"role": "instruction", "content": "仅在读取成功后依据配置提取字段；工具失败时不要猜测。"},
-		{"role": "user", "content": "读取 config.yaml，提取服务端口。"}
-	],
-	"tools": [{
-		"name": "read_config",
-		"description": "读取配置文件并返回文本。",
-		"input_schema": {
-			"type": "object",
-			"properties": {"path": {"type": "string"}},
-			"required": ["path"]
-		}
-	}],
-	"output_schema": {
-		"type": "object",
-		"properties": {"port": {"type": ["integer", "null"]}},
-		"required": ["port"]
-	},
-	"generation": {"max_output_tokens": 128}
-}
-```
-
-`instruction`、`input_schema`、`output_schema` 等是示意字段。工具参数的模式与最终回答的模式是两份独立契约：前者描述模型能提出什么调用，后者描述应用希望消费什么结果。示例的 `port: null` 只表示**文件已读取但字段缺失**；读取失败须走错误分支，不得套用成功结果的 Schema。不同接口对同一轮的工具调用和结构化最终输出可能有不同约束，不能照搬这一对象直接调用。
+**格式合法与事实正确属于两层独立验证。** 例如要求接口以 `{"port": integer | null}` 提取配置端口时，`null` 只表示「配置已成功读取且未声明端口」；读取失败必须显式走错误分支，绝不能强行套用成功 Schema 伪装成字段缺失。[2]
 
 ---
 
-## 响应语义
+## 响应语义与流式输出
 
-响应不必是单段文本。应用应先判断调用和生成是否完整，再按条目类型消费结果：
+拿到响应后，应用不能直接读取首个文本字段了事。传输层错误（超时、限流、网络中断）与模型层结束状态分属不同故障域；即使 HTTP 请求成功，响应内部仍可能同时包含推理条目、自然语言文本与多个并发工具调用，且必须先核验终止原因（`finish_reason` / `stop_reason`）：
 
-| 结果 | 所表达的事实 | 应用后续动作 |
+| 终止或条目状态 | 所表达的事实 | 应用侧正确处理 |
 | --- | --- | --- |
-| 文本 | 模型生成了一段回答 | 按任务校验、呈现或继续处理 |
-| 结构化结果 | 模型生成了符合约定结构的数据 | 解析、校验字段及事实来源 |
-| 工具调用 | 模型提出工具名称与参数 | 检查工具、参数和权限后执行 |
-| 拒绝 | 模型未提供正常业务结果 | 按拒绝分支处理 |
-| 截断、过滤或中断 | 当前结果不完整或不可消费 | 明确失败原因，不视作正常完成 |
+| 正常结束（`stop` / `end_turn`） | 模型主动输出结束标记 | 解析内容并做业务与事实验收 |
+| 触发工具调用（`tool_calls` / `tool_use`） | 模型暂停回答，提出一项或多项工具调用 | 逐一校验 ID、名称、参数与权限，执行后回填观测 |
+| 输出截断（`length` / `max_tokens`） | 触达最大输出预算而被强行中止 | 视作不完整结果，调整预算、续写或显式报错 |
+| 拒绝或内容过滤（`refusal` / `content_filter`） | 模型拒答或命中安全策略 | 走拒绝分支，不伪造空结果或静默忽略 |
 
-调用层的错误（例如网络或配额失败）与取得响应后的生成状态也不同。一次响应可以包含多个条目，某些接口还允许文本与工具调用并存，不能只读取第一个文本字段。生成正常结束仅说明本轮模型处理结束，不证明答案真实，更不证明外部动作成功。
+截断状态在工程中最容易被漏检。被 `max_tokens` 拦腰截断的文本有时恰好停在句号附近，表面看似完整，实则丢失了后半段关键结论，若放行进入下游流水线会引发隐蔽错误。
 
-结构化输出可由自然语言要求、JSON 语法约束或 Schema 约束实现，保证程度不同。即使 Schema 验证通过，`{"port":8080}` 仍可能与真实配置不符；必须区分**格式有效性**与**事实有效性**。参数 Schema 同样不能代替工具执行时的业务验证和授权。
+### 流式响应的处理要点
 
-### 工具调用与观察
+非流式调用等待整段响应生成完毕后一次性返回；流式调用则通过 SSE（Server-Sent Events）等通道持续推送增量事件。流式输出改善了交互体验，但也把组装与状态判定的责任前移到了客户端：[3][4]
 
-对上述请求，模型可能先返回：
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 264" role="img" aria-labelledby="md-t-stream md-d-stream">
+			<title id="md-t-stream">流式增量事件的缓冲组装与终止状态门禁</title>
+			<desc id="md-d-stream">左侧展示按序到达的 SSE 增量事件流并标注首可见正文时间 TTFT 与总耗时；中间展示客户端按条目 ID 汇集文本与工具参数碎片；右侧展示终止状态门禁，正常结束才允许反序列化并进入执行，截断或断连则阻断半成品。</desc>
+			<defs>
+				<marker id="md-ah-s-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-s-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="248" height="206" rx="10"/>
+			<text class="t-kicker" x="32" y="38">SSE EVENT STREAM · 增量事件流</text>
+			<rect class="tok" x="30" y="50" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono" x="40" y="67">e1: response.created</text>
+			<rect class="tok-hi" x="30" y="82" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono t-br" x="40" y="99">e2: text_delta  (TTFT)</text>
+			<rect class="tok" x="30" y="114" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono" x="40" y="131">e3: args_delta  '{"id":'</text>
+			<rect class="tok" x="30" y="146" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono" x="40" y="163">e4: args_delta  '"ORD-8"}'</text>
+			<rect class="tok-hi" x="30" y="178" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono t-br" x="40" y="195">e5: done (stop_reason)</text>
+			<path class="ln-br" d="M264 119L302 119" marker-end="url(#md-ah-s-br)"/>
+			<circle class="step-ring-br" cx="283" cy="100" r="9"/>
+			<text class="step-num-on" x="283" y="104" text-anchor="middle">1</text>
+			<rect class="card" x="306" y="34" width="186" height="170" rx="8"/>
+			<text class="t-kicker" x="320" y="55">CLIENT BUFFER</text>
+			<text class="t-b" x="320" y="75">按条目 ID 汇集缓冲</text>
+			<rect class="card-soft" x="320" y="90" width="158" height="44" rx="6"/>
+			<text class="t-xs t-sb" x="330" y="108">文本缓冲（即时渲染）</text>
+			<text class="t-xs t-m" x="330" y="124">边收边显不等于完整结束</text>
+			<rect class="card-soft" x="320" y="144" width="158" height="46" rx="6"/>
+			<text class="t-xs t-sb" x="330" y="162">参数 / JSON 缓冲</text>
+			<text class="t-xs t-m" x="330" y="178">片段阶段不解析、不执行</text>
+			<path class="ln-br" d="M492 119L530 119" marker-end="url(#md-ah-s-br)"/>
+			<circle class="step-ring-br" cx="511" cy="100" r="9"/>
+			<text class="step-num-on" x="511" y="104" text-anchor="middle">2</text>
+			<rect class="card-accent" x="534" y="54" width="106" height="130" rx="10"/>
+			<text class="t-kicker t-br" x="587" y="80" text-anchor="middle">GATE</text>
+			<text class="t-b" x="587" y="104" text-anchor="middle">终止门禁</text>
+			<text class="t-xs t-m" x="587" y="128" text-anchor="middle">核验完成信号</text>
+			<text class="t-xs t-m" x="587" y="146" text-anchor="middle">与 stop_reason</text>
+			<text class="t-xs t-m" x="587" y="164" text-anchor="middle">检查连接完整</text>
+			<path class="ln-br" d="M640 94C658 94 658 76 676 76" marker-end="url(#md-ah-s-br)"/>
+			<path class="ln dash" d="M640 144C658 144 658 164 676 164" marker-end="url(#md-ah-s-m)"/>
+			<rect class="card" x="680" y="42" width="124" height="68" rx="8"/>
+			<text class="t-s t-b t-br" x="742" y="68" text-anchor="middle">正常完结</text>
+			<text class="t-xs t-m" x="742" y="87" text-anchor="middle">解析 JSON · 校验</text>
+			<text class="t-xs t-m" x="742" y="101" text-anchor="middle">并放行工具执行</text>
+			<rect class="card-soft" x="680" y="130" width="124" height="68" rx="8"/>
+			<text class="t-s t-b" x="742" y="156" text-anchor="middle">截断 / 断连</text>
+			<text class="t-xs t-m" x="742" y="175" text-anchor="middle">阻断半成品返回</text>
+			<text class="t-xs t-m" x="742" y="189" text-anchor="middle">显式记录错误因</text>
+			<text class="t-xs t-m" x="410" y="246" text-anchor="middle">流式输出缩短用户看到首段正文的时间，但不缩减总生成量，也不降低完整性校验标准</text>
+		</svg>
+	</div>
+	<figcaption>示意：流式响应的事件组装与门禁校验。增量文本可边收边显示，但结构化数据与具副作用的工具调用必须等待完整终止信号后再消费。</figcaption>
+</figure>
 
-```json
-{
-	"status": "tool_calls",
-	"items": [{
-		"type": "tool_call",
-		"id": "call-1",
-		"name": "read_config",
-		"arguments": {"path": "config.yaml"}
-	}]
-}
-```
+流式响应把一次完整输出拆成了时间轴上的增量事件流，调用侧需要把**增量组装**与**消费门禁**两个维度分开处理：
 
-这是调用**提议**，不表示文件已读取。运行时应核对调用 ID、工具名称与参数，对允许的路径执行读取，再将结果作为观察交回。若工具失败，返回「读取失败」及原因，不应伪造空文件，更不能把错误推断为端口字段缺失。完整的校验、授权、副作用与重试语义见[工具调用机制](./tool-mechanics.md)。
-
-这次调用之后，下一次请求需要保留原问题和模型的调用条目，并增加与调用 ID 对应的工具结果：
-
-```json
-[
-	{
-		"role": "assistant",
-		"items": [{
-			"type": "tool_call",
-			"id": "call-1",
-			"name": "read_config",
-			"arguments": {"path": "config.yaml"}
-		}]
-	},
-	{
-		"role": "tool",
-		"call_id": "call-1",
-		"content": "server:\n  port: 8080\n  timeout_seconds: 30\n"
-	}
-]
-```
-
-这里的数组只是**在原请求的消息之后追加的条目**，并非可独立发送的完整请求。若响应含多个工具调用，需要逐个关联结果；有的模型还要求原样续接推理等非文本条目。完成续接后，模型才能依据配置内容生成 `{"port":8080}`。工具结果是观察数据，不因进入上下文而变成高优先级指令。
+- **组装维度（按协议事件重组）**：以事件类型、序号和条目 ID 归并文本与参数碎片，不把单个 TCP 网络分包当作完整事件边界。
+- **消费门禁维度（展示与提交分离）**：面向用户的普通文本可以边收边显，但结构化 JSON 解析与具副作用的工具调用必须等待对应条目的明确完成信号，并通过 `stop_reason` 核验后才能消费；一旦中途断连、被过滤或触达 `max_tokens` 截断，立即阻断半成品并显式标示未完成。
 
 ---
 
 ## 状态续接
 
-**用户轮次与模型调用次数不是同一概念。** 一次用户提问可以先产生工具调用，再由工具结果触发第二次模型调用；相反，用户第二次追问通常需要新调用，但未必需要新工具。
+工程中很容易混淆两个基本计数：**用户交互轮次与模型调用次数并不相等。** 用户发出一条提问，模型可能先返回两个并发工具调用，待宿主执行并回填结果后，再发起第二次模型调用整理最终答复——一次用户轮次内部往往包含多轮模型调用循环。
 
-```mermaid
-flowchart LR
-	A["应用状态"] --> B["构造请求"]
-	B --> C["模型响应"]
-	C --> D{"结果类型"}
-	D -->|回答| E["校验并交付"]
-	D -->|调用提议| F["运行时校验与执行"]
-	F --> G["工具结果"]
-	G --> A
-	E -->|用户追问| A
-```
+工具调用之后的上下文续接涉及三个关键衔接点：[1][5]
 
-图中回路更新的是应用可持有的历史、任务状态和观察；模型参数不会因为一次对话而改变。生成结果经校验后交付，也不自动成为下轮可信事实。
+- **调用与结果按 ID 一一对应**：下一次请求须完整保留模型产出的调用条目，并以相同 `tool_call_id` 关联每项执行结果；一次响应包含多个调用时，所有调用都须回填结果后再继续。
+- **失败须如实写回观测**：工具超时、鉴权失败或文件不存在时，应把明确错误信息作为该调用的观测回传，让模型改选路径或中止，切忌伪造空字符串或静默丢弃。
+- **按协议保留非文本推理项**：部分支持显式推理的接口在工具循环期间要求原样回传推理签名或推理条目，否则会损失跨步推理连贯性甚至触发接口校验失败。[6][7]
 
-多轮可通过三种方式组织，其共同要求是下一次调用能获得正确的历史和指令：
+跨轮维护会话历史主要有三种组织方式，差异集中在**状态由谁持有**以及**每次请求的体积大小**：[5]
 
-| 续接方式 | 历史由谁管理 | 关键限制 |
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 296" role="img" aria-labelledby="md-t-state md-d-state">
+			<title id="md-t-state">三种模型调用状态续接架构对比</title>
+			<desc id="md-d-state">横向对比客户端消息重放、响应链与服务端持久会话三种续接模式，展示历史状态归属、请求数据形态与工程权衡。</desc>
+			<defs>
+				<marker id="md-ah-st-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-st-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="252" height="244" rx="10"/>
+			<text class="t-kicker t-br" x="32" y="40">01 · CLIENT-OWNED</text>
+			<text class="t-b" x="32" y="61">消息重放（Stateless Replay）</text>
+			<rect class="card" x="32" y="78" width="220" height="58" rx="7"/>
+			<text class="t-xs t-sb" x="44" y="96">应用侧存储完整历史</text>
+			<rect class="tok" x="44" y="104" width="36" height="22" rx="4"/>
+			<text class="t-xs t-m" x="62" y="119" text-anchor="middle">sys</text>
+			<rect class="tok" x="85" y="104" width="36" height="22" rx="4"/>
+			<text class="t-xs t-m" x="103" y="119" text-anchor="middle">u₁</text>
+			<rect class="tok" x="126" y="104" width="36" height="22" rx="4"/>
+			<text class="t-xs t-m" x="144" y="119" text-anchor="middle">a₁</text>
+			<rect class="tok-hi" x="167" y="104" width="36" height="22" rx="4"/>
+			<text class="t-xs t-br" x="185" y="119" text-anchor="middle">u₂</text>
+			<path class="ln-br" d="M142 136L142 164" marker-end="url(#md-ah-st-br)"/>
+			<text class="t-xs t-m" x="152" y="155">每轮完整发送</text>
+			<rect class="card-accent" x="32" y="168" width="220" height="40" rx="7"/>
+			<text class="t-s t-b" x="142" y="193" text-anchor="middle">无状态模型接口</text>
+			<text class="t-xs t-m" x="32" y="232">完全掌控裁剪、摘要与跨厂商迁移；</text>
+			<text class="t-xs t-m" x="32" y="248">历史变长时每次请求体积随之增大。</text>
+			<rect class="zone" x="284" y="16" width="252" height="244" rx="10"/>
+			<text class="t-kicker" x="300" y="40">02 · POINTER CHAIN</text>
+			<text class="t-b" x="300" y="61">响应链（Response Chaining）</text>
+			<rect class="card" x="300" y="78" width="220" height="44" rx="7"/>
+			<text class="t-xs t-sb" x="312" y="96">应用只传指针与增量</text>
+			<text class="t-xs t-mono t-br" x="312" y="113">prev_id: "resp_1" + u₂</text>
+			<path class="ln" d="M410 122L410 150" marker-end="url(#md-ah-st-m)"/>
+			<rect class="card-soft" x="300" y="154" width="220" height="54" rx="7"/>
+			<text class="t-xs t-sb" x="312" y="172">服务端按 ID 拼接历史</text>
+			<rect class="tok-muted" x="312" y="180" width="54" height="20" rx="4"/>
+			<text class="t-xs t-m" x="339" y="194" text-anchor="middle">resp_1</text>
+			<path class="ln" d="M366 190L392 190" marker-end="url(#md-ah-st-m)"/>
+			<rect class="tok-hi" x="396" y="180" width="54" height="20" rx="4"/>
+			<text class="t-xs t-br" x="423" y="194" text-anchor="middle">resp_2</text>
+			<text class="t-xs t-m" x="300" y="232">减少客户端重复传输与手动拼接；</text>
+			<text class="t-xs t-m" x="300" y="248">须核实指令继承规则且绑定单平台。</text>
+			<rect class="zone" x="552" y="16" width="252" height="244" rx="10"/>
+			<text class="t-kicker" x="568" y="40">03 · SERVER-MANAGED</text>
+			<text class="t-b" x="568" y="61">持久会话（Conversations）</text>
+			<rect class="card" x="568" y="78" width="220" height="44" rx="7"/>
+			<text class="t-xs t-sb" x="580" y="96">应用向会话对象追加条目</text>
+			<text class="t-xs t-mono t-m" x="580" y="113">conv_id: "conv_9" + u₂</text>
+			<path class="ln" d="M678 122L678 150" marker-end="url(#md-ah-st-m)"/>
+			<rect class="card-soft" x="568" y="154" width="220" height="54" rx="7"/>
+			<text class="t-xs t-sb" x="580" y="172">服务端托管会话状态</text>
+			<text class="t-xs t-m" x="580" y="194">持久化消息列表 · 支持多端续接</text>
+			<text class="t-xs t-m" x="568" y="232">简化跨设备同步与长会话管理；</text>
+			<text class="t-xs t-m" x="568" y="248">受服务端保留期、可见域与配额制约。</text>
+			<text class="t-xs t-m" x="410" y="282" text-anchor="middle">无论状态存放在客户端还是服务端，每一轮推理仍受同一上下文窗口上限约束</text>
+		</svg>
+	</div>
+	<figcaption>示意：三种多轮状态续接方式。生产 Agent 常采用客户端消息重放以保留上下文裁剪与跨模型路由控制权。</figcaption>
+</figure>
+
+| 续接方式 | 历史归属 | 优势 | 主要限制 |
+| --- | --- | --- | --- |
+| 消息重放（Stateless Replay） | 应用侧持有全量轨迹 | 完全掌控历史裁剪、摘要与多厂商模型切换 | 请求体积随轮次增长，需应用自建持久化 |
+| 响应链（Response Chaining） | 服务端按前一响应 ID 关联 | 省去客户端重传历史，适合连续工具调用链 | 须核实系统指令是否自动继承，分支回退不便 |
+| 持久会话（Conversations） | 服务端托管会话对象 | 多端共享与长会话接入成本低 | 受厂商保留策略、隐私合规与平台绑定限制 |
+
+无论采用哪种续接方式，服务端状态托管都不会绕开上下文窗口上限，也无法把历史中的模型猜测自动变成可信事实。需要追溯真实依据时，始终应以原始用户材料或工具返回的观测为准。
+
+---
+
+## 生成控制、窗口容量与前缀缓存
+
+模型接口暴露的解码参数与缓存机制，直接决定了输出稳定性、首字延迟与调用账单。理解它们在调用侧的真实行为边界，比死记某家厂商的默认参数更有价值。
+
+### 采样参数与输出预算
+
+自回归模型在每个输出位置都会对词表产出 logits 分布，再经采样策略选出下一个 Token。`temperature`（$\tau > 0$）缩放分布的陡峭程度：降低温度放大高分候选的相对优势，提高温度增加输出多样性；`top-p`（nucleus sampling）则按概率降序截取累计质量首次达到阈值 $p$ 的最小候选集合，重新归一化后再采样。[8]
+
+**采样参数只重塑既有候选分布，不会凭空为模型补充事实依据。** 即便将 `temperature` 降至 `0`，受浮点并行归约顺序、批处理动态合并或服务端版本升级影响，也无法保证跨硬件、跨时段逐字复现；当同时设置 `temperature` 与 `top-p` 时，二者存在耦合效应，常规工程建议只调其中一项。
+
+在支持内置思考的推理模型中，输出预算（`max_output_tokens` / `max_tokens`）还存在一类隐蔽陷阱：**不可见的推理 Token（reasoning tokens）通常与最终可见正文共用同一输出预算。**[6][7] 若按普通问答的字数设置过小的输出上限，模型可能把预算全部耗尽在内部推理阶段，导致最终返回空正文并触发 `length` / `max_tokens` 截断。
+
+### 窗口容量与前缀缓存
+
+单次调用能处理的 Token 总量受上下文窗口上限 $W$ 硬性约束：输入总量 $T_{\mathrm{in}}$（含角色标记、工具声明、历史轨迹、工具观测与编码后的多模态 Token）与生成总量 $T_{\mathrm{gen}}$（含不可见推理 Token 与可见回复）必须满足 $T_{\mathrm{in}} + T_{\mathrm{gen}} \le W$。
+
+与单次生成内部逐 Token 复用的 KV Cache 不同，主流模型服务普遍提供**跨请求的前缀缓存（Prompt / Prefix Caching）**：当连续请求的前缀 Token 序列与配置完全一致时，服务端直接复用已计算好的前缀状态，跳过重复的 Prefill 计算，显著降低首字延迟与输入计费。[9][10]
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 326" role="img" aria-labelledby="md-t-cache md-d-cache">
+			<title id="md-t-cache">上下文窗口守恒与前缀缓存命中失效对比</title>
+			<desc id="md-d-cache">上部展示上下文窗口 W 由输入 T_in 与生成 T_gen（含不可见推理 Token 与可见回复）共同占据；下部对比稳定前缀置前时的缓存命中路径，以及头部插入动态内容导致整段前缀失效重算的代价。</desc>
+			<defs>
+				<marker id="md-ah-ca-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-ca-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="14" width="788" height="82" rx="10"/>
+			<text class="t-kicker" x="32" y="34">CONTEXT WINDOW BUDGET · T_in + T_gen ≤ W</text>
+			<text class="t-xs t-m" x="788" y="34" text-anchor="end">推理 Token 与可见回复共享输出预算</text>
+			<rect class="tok-hi" x="32" y="46" width="124" height="34" rx="5"/>
+			<text class="t-xs t-br t-sb" x="94" y="67" text-anchor="middle">系统指令 + 工具声明</text>
+			<rect class="tok" x="160" y="46" width="212" height="34" rx="5"/>
+			<text class="t-xs t-m" x="266" y="67" text-anchor="middle">会话历史 + 工具观测</text>
+			<rect class="tok" x="376" y="46" width="84" height="34" rx="5"/>
+			<text class="t-xs" x="418" y="67" text-anchor="middle">当轮输入</text>
+			<rect class="tok-muted" x="468" y="46" width="126" height="34" rx="5"/>
+			<text class="t-xs t-m" x="531" y="67" text-anchor="middle">不可见推理 Token</text>
+			<rect class="card-accent" x="598" y="46" width="108" height="34" rx="5"/>
+			<text class="t-xs t-br t-b" x="652" y="67" text-anchor="middle">可见输出</text>
+			<rect class="tok dash" x="710" y="46" width="78" height="34" rx="5"/>
+			<text class="t-xs t-m" x="749" y="67" text-anchor="middle">窗口余量</text>
+			<rect class="zone" x="16" y="112" width="788" height="92" rx="10"/>
+			<text class="t-kicker t-br" x="32" y="133">CACHE HIT · 稳定前缀置前，仅末尾增量变化</text>
+			<text class="t-xs t-br t-sb" x="788" y="133" text-anchor="end">命中前缀缓存 · TTFT 与输入成本显著下降</text>
+			<rect class="tok-hi" x="32" y="146" width="142" height="36" rx="5"/>
+			<text class="t-xs t-br t-sb" x="103" y="168" text-anchor="middle">固定系统指令</text>
+			<rect class="tok-hi" x="178" y="146" width="142" height="36" rx="5"/>
+			<text class="t-xs t-br t-sb" x="249" y="168" text-anchor="middle">固定工具声明</text>
+			<rect class="tok-hi" x="324" y="146" width="212" height="36" rx="5"/>
+			<text class="t-xs t-br t-sb" x="430" y="168" text-anchor="middle">历史轨迹（只追加不改写）</text>
+			<path class="ln-br" d="M542 164L568 164" marker-end="url(#md-ah-ca-br)"/>
+			<rect class="card" x="572" y="146" width="102" height="36" rx="5"/>
+			<text class="t-xs t-b" x="623" y="168" text-anchor="middle">仅重算新输入</text>
+			<rect class="lbl-chip" x="684" y="151" width="104" height="26" rx="5"/>
+			<text class="t-xs t-br t-sb" x="736" y="168" text-anchor="middle">增量 Prefill</text>
+			<rect class="zone-subtle dash" x="16" y="218" width="788" height="92" rx="10"/>
+			<text class="t-kicker" x="32" y="239">CACHE MISS · 头部插入动态字段或增删工具</text>
+			<text class="t-xs t-m" x="788" y="239" text-anchor="end">偏移点之后全部失效 · 触发全量重算</text>
+			<rect class="card-accent dash" x="32" y="252" width="128" height="36" rx="5"/>
+			<text class="t-xs t-br t-b" x="96" y="274" text-anchor="middle">动态时间戳（变动）</text>
+			<rect class="tok-muted" x="164" y="252" width="136" height="36" rx="5"/>
+			<text class="t-xs t-m" x="232" y="274" text-anchor="middle">系统指令（重算）</text>
+			<rect class="tok-muted" x="304" y="252" width="136" height="36" rx="5"/>
+			<text class="t-xs t-m" x="372" y="274" text-anchor="middle">工具声明（重算）</text>
+			<rect class="tok-muted" x="444" y="252" width="230" height="36" rx="5"/>
+			<text class="t-xs t-m" x="559" y="274" text-anchor="middle">全部历史与新输入（被迫重算）</text>
+			<rect class="lbl-chip" x="684" y="257" width="104" height="26" rx="5"/>
+			<text class="t-xs t-m t-sb" x="736" y="274" text-anchor="middle">全段 Prefill</text>
+		</svg>
+	</div>
+	<figcaption>示意：上下文窗口预算分配与前缀缓存命中边界。前缀匹配要求逐 Token 严格一致，任何位于前部的动态字段都会让其后整段缓存失效。</figcaption>
+</figure>
+
+前缀缓存依赖**逐 Token 严格前缀匹配**，语义近似不会触发命中。由此引出调用侧的两条设计原则：[9][10]
+
+- **静前动后，只增不改**：把跨轮稳定的系统指令与工具声明固定在最前端，将时间戳、会话动态状态与最新消息置于末尾；历史轨迹在未触发阶段压缩前只追加、不中途改写或随机增删工具列表。
+- **缓存省算力，不扩窗口**：命中前缀缓存只缩减 Prefill 计算与输入计费，既不会扩大上下文窗口 $W$，也不会缓解超长历史带来的注意力稀释。
+
+### 延迟构成与用量计费口径
+
+单次调用的端到端延迟主要由两段构成：输入序列进入模型计算中间状态的 **Prefill 阶段**（叠加排队与网络传输，主导首字延迟 TTFT），以及逐个生成输出 Token 的 **Decode 阶段**（随输出长度线性累加，主导完整响应耗时）。前缀缓存主要压缩 Prefill 耗时；流式输出则让用户在首个 Decode 步即可看见正文，但并不减少总生成步数。实际度量流式体验时，还须区分**首事件到达时间**（常先发送元信息或空事件）、**首段可见正文时间（TTFT）**（推理模型需等内部思考结束后才输出可见字）与**完整响应时间**。
+
+解析响应中的 `usage` 计量字段时，需注意各厂商的包含口径：命中缓存的 `cached_tokens` 通常是总输入 Token 中的细项，不可见 `reasoning_tokens` 通常是总输出 Token 中的细项，统计总消耗与核算成本时切忌与总输入、总输出重复相加。[6][9]
+
+---
+
+## 工程边界与常见失效对照
+
+生产环境下接入模型接口，必须把一次交互拆解为四层彼此独立的断言：**请求送达服务端 ≠ 模型正常结束生成 ≠ 外部工具执行成功 ≠ 业务任务通过验收**。
+
+重试策略同样依赖这层边界区分。网络超时或 `5xx` 属于请求层失败，对纯只读调用可直接按退避策略重试；一旦前一轮已经触发具副作用的写工具，绝不能把模型重试与工具重放混为一谈，必须借助幂等键或状态核查避免重复扣款、重复发信。
+
+下表汇总了调用模型接口时最常见的工程失效现象与对策：
+
+| 常见现象 | 核心根因 | 工程对策 |
 | --- | --- | --- |
-| 消息重放 | 应用保存并重新提交相关条目 | 不应假定只发送最新问题也能继承前文 |
-| 响应链 | 服务端根据前一响应标识关联历史 | 需核实指令是否自动继承、是否重复提交历史 |
-| 持久会话 | 服务端存储对话状态，应用追加新条目 | 需明确状态保留、可见范围和失效条件 |
-
-例如第一轮读到 `timeout_seconds: 30`，第二轮用户问「若改成 60 呢？」属于假设，不能据此改写原配置；「刚才贴错，实际是 60」才是事实更正。历史中的助手回答可能有误，可信依据仍应追溯到用户提供的资料或工具观察。
-
-对话变长时，输入必须受上下文窗口容量约束。历史、记忆和知识需要按当轮任务选择，过长的轨迹需要裁剪或摘要；缓存复用不能替代这两项工作。
-
----
-
-## 流式交付
-
-非流式返回完整响应；流式返回一系列增量事件。两者的生成结果可以具有相同语义，但解析过程不同：
-
-1. 按事件序号和条目 ID 汇集文本与调用参数，不将网络分包视为完整事件。
-2. 在收到明确的完成信号后，解析结构化数据和工具参数；增量片段不一定是合法 JSON。
-3. 对拒绝、截断、过滤、连接中断分别处理；已展示的部分文本不等于完整结果。
-4. 有外部副作用的调用须等参数完整并通过运行时校验后再执行。
-
-某些协议会先发送角色或空增量，再发送可见正文。因此首事件时间、首段可见文本时间与响应完成时间也应区分。流式使用户可能更早看到部分内容，但不保证任务更早完成。
+| 下游解析偶尔漏字段或截断半句 | 未检查 `finish_reason` / `stop_reason`，把 `length` / `max_tokens` 截断误作正常完成 | 所有消费入口先校验终止状态，截断显式报错或走续写分支 |
+| 流式解析 JSON 或工具参数随机报错 | 对未完结的 `delta` 碎片提前反序列化，或按网络分包而非事件序号拼接 | 按条目 ID 完整缓冲，待条目完成信号到达后再解析校验 |
+| 推理模型偶发返回空正文 | `max_output_tokens` 设置过小，预算全部消耗在不可见的 `reasoning_tokens` 中 | 依据任务复杂度为推理与可见正文共同预留充裕输出预算 |
+| 多轮 Agent 成本与延迟居高不下 | 在系统提示头部插入动态时间戳，或每轮动态增删、重排工具声明破坏前缀缓存 | 固定前缀结构（静前动后），动态状态改放末尾消息 |
+| 工具执行失败后模型开始编造数据 | 宿主捕获异常后返回空文本，或强行把错误塞进成功结构的 `null` 字段 | 将明确错误码与原因原样写回对应 `tool_call_id` 观测 |
+| 成本统计与账单严重偏高 | 把 `cached_tokens`、`reasoning_tokens` 等细项与总输入／总输出重复累加 | 按各接口 `usage` 定义区分总量与细项，分别套用对应单价 |
 
 ---
 
-## 资源与职责边界
+## 参考文献
 
-消息、图片、工具说明、历史和工具结果都可能计入输入容量；输出预算还须容纳非可见的生成条目。`usage` 类字段表示实际计量，缓存命中和推理 Token 可能是输入、输出总量的细项，不能重复相加。容量、采样与缓存的机制见[模型生成原理](./model-internals.md)。
-
-应用应分别记录请求状态、模型结束状态、工具执行结果与任务验收结果。例如「模型已生成调用」「工具已返回文件」「端口已核对」是三个不同断言。请求重试是否安全还取决于工具是否已执行；不能把模型调用重试与外部动作重放混为一谈。
-
-不同服务对消息角色、工具调用、结构化输出、流式事件和会话状态的支持不一致。本文的示意对象只定义**需要表达的关系**，不定义统一的线上协议；实际实现须依据目标服务的接口约定映射和校验。OpenAI 的 [Function calling](https://developers.openai.com/api/docs/guides/function-calling)、[Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) 与 [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state) 可作为一组具体接口示例。
-
----
-
-## 参考资料
-
-- OpenAI. [Function calling](https://developers.openai.com/api/docs/guides/function-calling)：工具声明、调用条目与结果回传。
-- OpenAI. [Structured model outputs](https://developers.openai.com/api/docs/guides/structured-outputs)：结构化输出约束。
-- OpenAI. [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)：历史续接与服务端状态。
-- OpenAI. [Images and vision](https://developers.openai.com/api/docs/guides/images-vision)：图文消息与视觉输入。
-
-在线接口文档核验于 2026-09-26；示例结构是概念模型，不对应其具体字段或参数值。
+- [1] [OpenAI：Function calling](https://developers.openai.com/api/docs/guides/function-calling)：消息角色、工具定义声明、并行工具调用与结果按 ID 回传协议。
+- [2] [OpenAI：Structured model outputs](https://developers.openai.com/api/docs/guides/structured-outputs)：JSON Schema 约束、严格模式边界及拒绝／不完整响应处理。
+- [3] [OpenAI：Streaming API responses](https://developers.openai.com/api/docs/guides/streaming-responses)：语义化流式事件协议、增量片段组装与终止状态处理。
+- [4] [Anthropic：Streaming Messages](https://platform.claude.com/docs/en/build-with-claude/streaming)：SSE 事件流周期、文本与工具参数增量缓冲及错误处理。
+- [5] [OpenAI：Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)：客户端消息重放、响应链与服务端持久会话三种状态续接机制。
+- [6] [OpenAI：Reasoning models](https://developers.openai.com/api/docs/guides/reasoning)：推理 Token 与输出预算共享机制、用量细项与上下文续接要求。
+- [7] [Anthropic：Building with extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)：思考预算配置、工具调用循环中的推理块保留规则。
+- [8] [Holtzman 等：The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751)：提出 nucleus sampling（top-p）的原始论文（ICLR 2020）。
+- [9] [OpenAI：Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)：前缀严格匹配规则、静前动后布局建议与缓存用量计量口径。
+- [10] [Anthropic：Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：跨请求前缀状态复用边界、缓存失效条件与延迟／成本优化。
