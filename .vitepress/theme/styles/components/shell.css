@@ -1,0 +1,443 @@
+/* 组件：站点外壳与编辑型阅读界面（Header / Sidebar / Outline / Doc Shell / Home）
+ *
+ * 统一打磨 VitePress 默认外壳，使其与站内极简印刷风排版、三线表及单强调色图示
+ * 保持一致的克制、清晰与层次感；全部消费第 2 层语义 token，自动适配 4 套主题 × 浅深色。
+ */
+
+/* ---------- 1. 顶部导航栏：统一高度、通透层次与紧凑控件节奏 ---------- */
+
+/* 原生明暗滑块与中屏多余的「...」折叠按钮由 ThemeSwitch 统一接管 */
+.VPNavBar .appearance,
+.VPNavBar .extra {
+	display: none !important;
+}
+
+.cs-theme-switch__sun {
+	opacity: 1;
+}
+
+.cs-theme-switch__moon {
+	opacity: 0;
+}
+
+html.dark .cs-theme-switch__sun {
+	opacity: 0;
+}
+
+html.dark .cs-theme-switch__moon {
+	opacity: 1;
+}
+
+.VPNavBar .wrapper {
+	transition: background-color var(--cs-duration-base) var(--cs-ease-standard);
+}
+
+@media (min-width: 960px) {
+	.VPNavBar.has-sidebar .content-body,
+	.VPNavBar:not(.has-sidebar):not(.home.top) {
+		background-color: color-mix(in srgb, var(--cs-color-bg) 88%, transparent);
+		backdrop-filter: blur(10px);
+		-webkit-backdrop-filter: blur(10px);
+	}
+}
+
+.VPNavBarTitle .title {
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: -0.02em;
+	color: var(--cs-color-text);
+}
+
+/* 一级导航项：舒展而不拥挤，激活态配克制底线 */
+.VPNavBarMenu .VPNavBarMenuLink {
+	position: relative;
+	padding: 0 var(--cs-space-4);
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-base);
+	font-weight: var(--cs-font-weight-medium);
+	transition: var(--cs-transition-colors);
+}
+
+.VPNavBarMenu .VPNavBarMenuLink:hover {
+	color: var(--cs-color-text);
+}
+
+.VPNavBarMenu .VPNavBarMenuLink.active {
+	color: var(--cs-color-brand);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.VPNavBarMenu .VPNavBarMenuLink.active::after {
+	content: "";
+	position: absolute;
+	left: var(--cs-space-4);
+	right: var(--cs-space-4);
+	bottom: 0;
+	height: 2px;
+	border-radius: var(--cs-radius-pill);
+	background: var(--cs-color-brand);
+}
+
+@media (max-width: 1180px) {
+	.VPNavBarMenu .VPNavBarMenuLink {
+		padding: 0 var(--cs-space-3);
+	}
+
+	.VPNavBarMenu .VPNavBarMenuLink.active::after {
+		left: var(--cs-space-3);
+		right: var(--cs-space-3);
+	}
+}
+
+/* 搜索按钮：与右侧图标保持同一轻量级视觉权重 */
+@media (min-width: 768px) {
+	.VPNavBarSearch .DocSearch-Button {
+		height: 34px;
+		padding: 0 var(--cs-space-3) 0 var(--cs-space-4);
+		border: var(--cs-border);
+		border-radius: var(--cs-radius-md);
+		background: var(--cs-color-bg-soft);
+		color: var(--cs-color-text-muted);
+		transition: var(--cs-transition-colors);
+	}
+
+	.VPNavBarSearch .DocSearch-Button:hover {
+		border-color: var(--cs-color-border-strong);
+		background: var(--cs-color-bg);
+		color: var(--cs-color-text);
+	}
+
+	.VPNavBarSearch .DocSearch-Button-Placeholder {
+		font-size: var(--cs-text-xs);
+		color: var(--cs-color-text-muted);
+	}
+
+	.VPNavBarSearch .DocSearch-Button-Keys {
+		border-color: var(--cs-color-border);
+		background: var(--cs-color-bg-elevated);
+		border-radius: var(--cs-radius-xs);
+	}
+}
+
+/* ---------- 2. 左侧侧边栏：清晰分组与醒目而不喧闹的当前项定位 ---------- */
+.VPSidebar {
+	scrollbar-width: thin;
+	scrollbar-color: var(--cs-color-border-strong) transparent;
+}
+
+.VPSidebar .group + .group {
+	border-top-color: var(--cs-color-border);
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+	color: var(--cs-color-text);
+	font-size: var(--cs-text-xs);
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: 0.02em;
+}
+
+.VPSidebarItem.is-link > .item {
+	position: relative;
+	border-radius: var(--cs-radius-sm);
+	transition: var(--cs-transition-colors);
+}
+
+.VPSidebarItem.is-link > .item:hover {
+	background: color-mix(in srgb, var(--cs-color-neutral-soft) 55%, transparent);
+}
+
+.VPSidebarItem.is-link > .item > .link {
+	padding: var(--cs-space-1) var(--cs-space-3);
+	border-radius: var(--cs-radius-sm);
+}
+
+.VPSidebarItem.is-link.is-active > .item {
+	background: var(--cs-color-brand-soft);
+}
+
+/* 统一由圆角高亮底承载激活定位，隐藏原生嵌套竖线避免多层缩进时叠出双线 */
+.VPSidebarItem.is-link > .item > .indicator {
+	display: none;
+}
+
+.VPSidebarItem.is-link.is-active > .item > .link > .text {
+	color: var(--cs-color-brand);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+/* ---------- 3. 右侧页面目录 ---------- */
+.VPDocAsideOutline .content {
+	border-left-color: var(--cs-color-border);
+}
+
+.VPDocAsideOutline .outline-title {
+	color: var(--cs-color-text-subtle);
+	font-size: var(--cs-text-2xs);
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: 0.06em;
+}
+
+.VPDocAsideOutline .outline-link {
+	font-size: var(--cs-text-xs);
+	transition: var(--cs-transition-colors);
+}
+
+/* ---------- 4. 全站文档排版细节：消灭双横线、代码块与页脚卡片精修 ---------- */
+
+/* 全局修复：分隔线紧跟 H2 时不再叠出第二条横线 */
+.VPDoc .vp-doc hr + h2 {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.VPDoc .vp-doc h1 {
+	letter-spacing: -0.015em;
+}
+
+.VPDoc .vp-doc h2 {
+	border-top-color: var(--cs-color-border);
+	letter-spacing: -0.01em;
+}
+
+/* 代码块：补齐细边框与统一圆角，深浅色均有清晰边界 */
+.VPDoc .vp-doc div[class*='language-'] {
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-md);
+}
+
+.VPDoc .vp-doc div[class*='language-'].line-numbers-mode .line-numbers-wrapper {
+	border-right-color: var(--cs-color-border);
+}
+
+/* 文末上下页导航卡片 */
+.VPDocFooter .pager-link {
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-md);
+	background: var(--cs-color-bg);
+	transition: var(--cs-transition-colors);
+}
+
+.VPDocFooter .pager-link:hover {
+	border-color: var(--cs-color-brand);
+	background: var(--cs-color-bg-soft);
+}
+
+.VPDocFooter .pager-link .desc {
+	color: var(--cs-color-text-subtle);
+	font-size: var(--cs-text-2xs);
+}
+
+.VPDocFooter .pager-link .title {
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.VPDocFooter .pager-link:hover .title {
+	color: var(--cs-color-brand);
+}
+
+/* ---------- 5. 编辑型知识库首页（index.md） ---------- */
+.cs-home {
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: clamp(2.5rem, 6vw, 4.5rem) var(--cs-space-7) var(--cs-space-10);
+}
+
+.cs-home__hero {
+	padding-bottom: var(--cs-space-9);
+	border-bottom: var(--cs-border);
+}
+
+.cs-home__eyebrow {
+	margin: 0 0 var(--cs-space-4);
+	color: var(--cs-color-brand);
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-2xs);
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.cs-home__title {
+	margin: 0;
+	color: var(--cs-color-text);
+	font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+	font-size: clamp(2.2rem, 4.5vw, 3.25rem);
+	font-weight: var(--cs-font-weight-bold);
+	line-height: 1.18;
+	letter-spacing: -0.025em;
+}
+
+.cs-home__lead {
+	max-width: 44rem;
+	margin: var(--cs-space-6) 0 0;
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-lg);
+	line-height: var(--cs-leading-relaxed);
+}
+
+.cs-home__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--cs-space-3);
+	margin-top: var(--cs-space-7);
+}
+
+.cs-home__cta {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--cs-space-2);
+	padding: var(--cs-space-3) var(--cs-space-6);
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-md);
+	background: var(--cs-color-bg);
+	color: var(--cs-color-text);
+	font-size: var(--cs-text-sm);
+	font-weight: var(--cs-font-weight-semibold);
+	text-decoration: none;
+	transition: var(--cs-transition-colors);
+}
+
+.cs-home__cta:hover {
+	border-color: var(--cs-color-border-strong);
+	background: var(--cs-color-bg-soft);
+}
+
+.cs-home__cta--primary {
+	border-color: var(--cs-color-brand);
+	background: var(--cs-color-brand);
+	color: var(--cs-color-on-brand);
+}
+
+.cs-home__cta--primary:hover {
+	border-color: var(--cs-color-brand-hover);
+	background: var(--cs-color-brand-hover);
+	color: var(--cs-color-on-brand);
+}
+
+.cs-home__cta:focus-visible,
+.cs-home__card:focus-visible {
+	outline: var(--cs-focus-ring-width) solid color-mix(in srgb, var(--cs-color-brand) 36%, transparent);
+	outline-offset: var(--cs-focus-ring-offset);
+}
+
+.cs-home__section-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--cs-space-4);
+	margin: var(--cs-space-9) 0 var(--cs-space-6);
+}
+
+.cs-home__section-title {
+	margin: 0;
+	color: var(--cs-color-text);
+	font-size: var(--cs-text-md);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.cs-home__section-note {
+	margin: 0;
+	color: var(--cs-color-text-subtle);
+	font-size: var(--cs-text-xs);
+}
+
+.cs-home__grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--cs-space-5);
+}
+
+.cs-home__card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--cs-space-3);
+	padding: var(--cs-space-6);
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-md);
+	background: var(--cs-color-bg);
+	color: inherit;
+	text-decoration: none;
+	transition: var(--cs-transition-colors), box-shadow var(--cs-duration-fast) var(--cs-ease-standard);
+}
+
+.cs-home__card:hover {
+	border-color: var(--cs-color-brand);
+	background: var(--cs-color-bg-soft);
+	box-shadow: var(--cs-shadow-sm);
+}
+
+.cs-home__card-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--cs-space-3);
+}
+
+.cs-home__card-num {
+	color: var(--cs-color-text-subtle);
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-2xs);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.cs-home__card-arrow {
+	color: var(--cs-color-text-subtle);
+	font-size: var(--cs-text-sm);
+	transition: var(--cs-transition-colors);
+}
+
+.cs-home__card:hover .cs-home__card-arrow {
+	color: var(--cs-color-brand);
+}
+
+.cs-home__card-title {
+	margin: 0;
+	color: var(--cs-color-text);
+	font-size: var(--cs-text-lg);
+	font-weight: var(--cs-font-weight-semibold);
+	line-height: var(--cs-leading-tight);
+}
+
+.cs-home__card-desc {
+	margin: 0;
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-sm);
+	line-height: var(--cs-leading-normal);
+}
+
+.cs-home__card-tags {
+	margin-top: auto;
+	padding-top: var(--cs-space-3);
+	border-top: var(--cs-border);
+	color: var(--cs-color-text-subtle);
+	font-family: var(--cs-font-mono);
+	font-size: var(--cs-text-3xs);
+	line-height: var(--cs-leading-normal);
+}
+
+@media (max-width: 960px) {
+	.cs-home__grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.cs-home {
+		padding: var(--cs-space-8) var(--cs-space-6) var(--cs-space-9);
+	}
+
+	.cs-home__section-head {
+		flex-direction: column;
+		gap: var(--cs-space-1);
+	}
+
+	.cs-home__grid {
+		grid-template-columns: 1fr;
+		gap: var(--cs-space-4);
+	}
+
+	.cs-home__card {
+		padding: var(--cs-space-5);
+	}
+}

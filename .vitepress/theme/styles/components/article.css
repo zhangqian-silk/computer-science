@@ -4,11 +4,11 @@
  * 均挂在 `.VPDoc .vp-doc` 全局作用域下，全站任意文档无需额外配置即可直接复用；
  * 所有颜色、字号、间距与圆角均消费第 2 层语义 token，自动适配全部主题与浅深色。
  *
- * 长文版头（衬线大标题 `h1`、`h1 + p` 导语与 `hr + h2` 间距）按需在 frontmatter
+ * 长文版头（衬线大标题 `h1` 与 `hr + h2` 间距）按需在 frontmatter
  * 中声明 `pageClass: cs-article` 启用。
  *
  * 包含的静态块：
- *   - 标题与导语节奏（按需）  .cs-article .vp-doc h1 / h1 + p / hr + h2
+ *   - 标题与分隔（按需）      .cs-article .vp-doc h1 / hr + h2
  *   - 静态语义 SVG 图示      figure.cs-fig / .cs-fig__scroll / .cs-fig--sm
  *   - 正反 / 多态对照块      .cs-pair（.is-bad / .is-good / .is-warn / .is-brand）
  *   - 结构化规格清单块       .cs-spec（.cs-spec__row / __tag / __body / __pre）
@@ -16,26 +16,13 @@
  *   - 历史兼容类             .cs-table-wrap / .cs-line-table、ol.cs-steps、.cs-facts
  */
 
-/* ---------- 标题与导语 ---------- */
+/* ---------- 标题与分隔 ---------- */
 .cs-article .vp-doc h1 {
 	margin-bottom: var(--cs-space-7);
 	font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
 	font-size: clamp(2.1rem, 3.8vw, 3rem);
 	line-height: var(--cs-leading-tight);
 	letter-spacing: -0.015em;
-}
-
-.cs-article .vp-doc h1 + p {
-	max-width: 72ch;
-	color: var(--cs-color-text);
-	font-size: var(--cs-text-lg);
-	line-height: var(--cs-leading-relaxed);
-}
-
-.cs-article .vp-doc hr + h2 {
-	margin-top: 0;
-	padding-top: 0;
-	border-top: 0;
 }
 
 /* ---------- 横线表格容器与层级 ---------- */

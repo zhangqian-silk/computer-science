@@ -23,6 +23,7 @@
 @import './components/data-display.css';
 @import './components/markdown.css';
 @import './components/article.css';
+@import './components/shell.css';
 @import './components/prompt-context.css';
 @import './components/memory.css';
 @import './components/knowledge-rag.css';
