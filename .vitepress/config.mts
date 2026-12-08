@@ -166,148 +166,133 @@ function installBracketMathBlock(md: {
 	})
 }
 
-const aiSidebar: DefaultTheme.SidebarItem[] = [
-	{
-		text: 'Model',
-		link: '/ai/model/',
-		collapsed: false,
-		items: [
-			{
-				text: '基础',
-				link: '/ai/model/foundations/',
-				collapsed: true,
-				items: [
-					{ text: '数学与符号约定', link: '/ai/model/foundations/math-notation' },
-					{ text: '学习问题与分类', link: '/ai/model/foundations/learning-problem-map' },
-					{ text: '神经网络训练基础', link: '/ai/model/foundations/neural-network-basics' },
-					{ text: 'Tensor、形状与内存', link: '/ai/model/foundations/tensor-and-memory' },
-					{ text: '数值计算', link: '/ai/model/foundations/numerical-computing' },
-					{ text: 'NLP 方法演化', link: '/ai/model/foundations/nlp-history' }
-				]
-			},
-			{
-				text: '表示',
-				link: '/ai/model/representation/',
-				collapsed: true,
-				items: [
-					{ text: 'Tokenization', link: '/ai/model/representation/tokenization' },
-					{ text: 'Embedding', link: '/ai/model/representation/embedding' },
-					{ text: 'word2vec', link: '/ai/model/representation/word2vec' },
-					{ text: '矩阵分解视角', link: '/ai/model/representation/embedding-matrix-factorization' },
-					{ text: '文本嵌入', link: '/ai/model/representation/text-embedding' },
-					{ text: '多模态对齐', link: '/ai/model/representation/multimodal-alignment' },
-					{ text: '向量检索', link: '/ai/model/representation/vector-retrieval' }
-				]
-			},
-			{
-				text: '机制',
-				link: '/ai/model/mechanism/',
-				collapsed: true,
-				items: [
-					{ text: 'Attention', link: '/ai/model/mechanism/attention' },
-					{ text: 'Self-Attention', link: '/ai/model/mechanism/self-attention' },
-					{ text: 'MHA、MQA、GQA 与 MLA', link: '/ai/model/mechanism/attention-head-sharing' },
-					{ text: '位置表示', link: '/ai/model/mechanism/positional-encoding' },
-					{ text: 'RoPE', link: '/ai/model/mechanism/rope' },
-					{ text: '长上下文位置扩展', link: '/ai/model/mechanism/long-context' },
-					{ text: '稀疏注意力', link: '/ai/model/mechanism/sparse-attention' },
-					{ text: '归一化、残差与 Dropout', link: '/ai/model/mechanism/normalization-and-residual' },
-					{ text: '前馈网络与门控激活', link: '/ai/model/mechanism/feed-forward-and-gating' },
-					{ text: 'MoE', link: '/ai/model/mechanism/moe' },
-					{ text: 'LoRA', link: '/ai/model/mechanism/lora' }
-				]
-			},
-			{
-				text: '架构',
-				link: '/ai/model/architecture/',
-				collapsed: true,
-				items: [
-					{ text: 'N-gram', link: '/ai/model/architecture/n-gram' },
-					{ text: 'NPLM', link: '/ai/model/architecture/nplm' },
-					{ text: 'RNN', link: '/ai/model/architecture/rnn' },
-					{ text: 'LSTM', link: '/ai/model/architecture/lstm' },
-					{ text: 'Seq2Seq', link: '/ai/model/architecture/seq2seq' },
-					{ text: 'Transformer', link: '/ai/model/architecture/transformer' },
-					{ text: 'BERT', link: '/ai/model/architecture/bert' },
-					{ text: 'GPT', link: '/ai/model/architecture/gpt' },
-					{ text: '状态空间模型', link: '/ai/model/architecture/state-space-model' }
-				]
-			},
-			{
-				text: '评估',
-				link: '/ai/model/evaluation/',
-				collapsed: true,
-				items: [
-					{ text: '语言模型评估', link: '/ai/model/evaluation/language-model-evaluation' },
-					{ text: '向量表示分析', link: '/ai/model/evaluation/embedding-geometry' },
-					{ text: '检索评估', link: '/ai/model/evaluation/retrieval-evaluation' },
-					{ text: '生成评估', link: '/ai/model/evaluation/generation-evaluation' },
-					{ text: '长上下文评估', link: '/ai/model/evaluation/long-context-evaluation' }
-				]
-			}
-		]
-	},
-	{
-		text: 'Infra',
-		collapsed: false,
-		items: [
-			{ text: '最小 Decoder 与 KV Cache', link: '/ai/infra/mini-transformer-and-kv-cache' },
-			{ text: '单卡训练显存与 Roofline', link: '/ai/infra/training-memory-and-roofline' },
-			{ text: '推理带宽、量化与分页 KV', link: '/ai/infra/inference-bandwidth-and-kv-paging' },
-			{ text: '在线推理调度与引擎架构', link: '/ai/infra/serving-scheduling-and-engines' },
-			{ text: '分布式训练与 5D 并行', link: '/ai/infra/distributed-training-parallelism' },
-			{ text: 'GPU 执行模型与 Triton 算子', link: '/ai/infra/gpu-and-triton-kernels' }
-		]
-	},
-	{
-		text: 'Agent',
-		collapsed: false,
-		items: [
-			{
-				text: '范式与调用底座',
-				collapsed: true,
-				items: [
-					{ text: '执行范式', link: '/ai/agent/paradigms' },
-					{ text: '模型调用接口', link: '/ai/agent/model' },
-					{ text: 'Prompt 工程', link: '/ai/agent/prompt-engineering' }
-				]
-			},
-			{
-				text: '上下文与信息供给',
-				collapsed: true,
-				items: [
-					{ text: '上下文工程', link: '/ai/agent/context-engineering' },
-					{ text: '上下文压缩', link: '/ai/agent/compression' },
-					{ text: '记忆系统', link: '/ai/agent/memory' },
-					{ text: '领域知识库', link: '/ai/agent/knowledge' }
-				]
-			},
-			{
-				text: '能力、工具与管控',
-				collapsed: true,
-				items: [
-					{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
-					{ text: 'Skills', link: '/ai/agent/skills' },
-					{ text: '扩展机制', link: '/ai/agent/extensions' }
-				]
-			},
-			{
-				text: '运行时与工程接入',
-				collapsed: true,
-				items: [
-					{ text: '工程接入', link: '/ai/agent/integration' }
-				]
-			}
-		]
-	}
-]
+type AiLayer = 'model' | 'infra' | 'agent'
 
-const sidebar = Object.fromEntries(
-	sectionMeta.map(({ key }) => [
-		`/${key}/`,
-		key === 'ai' ? aiSidebar : buildItems(key)
-	])
-)
+function buildAiSidebar(activeLayer: AiLayer | null): DefaultTheme.SidebarItem[] {
+	return [
+		{
+			text: 'Model',
+			link: '/ai/model/',
+			collapsed: activeLayer !== 'model',
+			items: [
+				{
+					text: '基础',
+					link: '/ai/model/foundations/',
+					collapsed: true,
+					items: [
+						{ text: '数学与符号约定', link: '/ai/model/foundations/math-notation' },
+						{ text: '学习问题与分类', link: '/ai/model/foundations/learning-problem-map' },
+						{ text: '神经网络训练基础', link: '/ai/model/foundations/neural-network-basics' },
+						{ text: 'Tensor、形状与内存', link: '/ai/model/foundations/tensor-and-memory' },
+						{ text: '数值计算', link: '/ai/model/foundations/numerical-computing' },
+						{ text: 'NLP 方法演化', link: '/ai/model/foundations/nlp-history' }
+					]
+				},
+				{
+					text: '表示',
+					link: '/ai/model/representation/',
+					collapsed: true,
+					items: [
+						{ text: 'Tokenization', link: '/ai/model/representation/tokenization' },
+						{ text: 'Embedding', link: '/ai/model/representation/embedding' },
+						{ text: 'word2vec', link: '/ai/model/representation/word2vec' },
+						{ text: '矩阵分解视角', link: '/ai/model/representation/embedding-matrix-factorization' },
+						{ text: '文本嵌入', link: '/ai/model/representation/text-embedding' },
+						{ text: '多模态对齐', link: '/ai/model/representation/multimodal-alignment' },
+						{ text: '向量检索', link: '/ai/model/representation/vector-retrieval' }
+					]
+				},
+				{
+					text: '机制',
+					link: '/ai/model/mechanism/',
+					collapsed: true,
+					items: [
+						{ text: 'Attention', link: '/ai/model/mechanism/attention' },
+						{ text: 'Self-Attention', link: '/ai/model/mechanism/self-attention' },
+						{ text: 'MHA、MQA、GQA 与 MLA', link: '/ai/model/mechanism/attention-head-sharing' },
+						{ text: '位置表示', link: '/ai/model/mechanism/positional-encoding' },
+						{ text: 'RoPE', link: '/ai/model/mechanism/rope' },
+						{ text: '长上下文位置扩展', link: '/ai/model/mechanism/long-context' },
+						{ text: '稀疏注意力', link: '/ai/model/mechanism/sparse-attention' },
+						{ text: '归一化、残差与 Dropout', link: '/ai/model/mechanism/normalization-and-residual' },
+						{ text: '前馈网络与门控激活', link: '/ai/model/mechanism/feed-forward-and-gating' },
+						{ text: 'MoE', link: '/ai/model/mechanism/moe' },
+						{ text: 'LoRA', link: '/ai/model/mechanism/lora' }
+					]
+				},
+				{
+					text: '架构',
+					link: '/ai/model/architecture/',
+					collapsed: true,
+					items: [
+						{ text: 'N-gram', link: '/ai/model/architecture/n-gram' },
+						{ text: 'NPLM', link: '/ai/model/architecture/nplm' },
+						{ text: 'RNN', link: '/ai/model/architecture/rnn' },
+						{ text: 'LSTM', link: '/ai/model/architecture/lstm' },
+						{ text: 'Seq2Seq', link: '/ai/model/architecture/seq2seq' },
+						{ text: 'Transformer', link: '/ai/model/architecture/transformer' },
+						{ text: 'BERT', link: '/ai/model/architecture/bert' },
+						{ text: 'GPT', link: '/ai/model/architecture/gpt' },
+						{ text: '状态空间模型', link: '/ai/model/architecture/state-space-model' }
+					]
+				},
+				{
+					text: '评估',
+					link: '/ai/model/evaluation/',
+					collapsed: true,
+					items: [
+						{ text: '语言模型评估', link: '/ai/model/evaluation/language-model-evaluation' },
+						{ text: '向量表示分析', link: '/ai/model/evaluation/embedding-geometry' },
+						{ text: '检索评估', link: '/ai/model/evaluation/retrieval-evaluation' },
+						{ text: '生成评估', link: '/ai/model/evaluation/generation-evaluation' },
+						{ text: '长上下文评估', link: '/ai/model/evaluation/long-context-evaluation' }
+					]
+				}
+			]
+		},
+		{
+			text: 'Infra',
+			collapsed: activeLayer !== 'infra',
+			items: [
+				{ text: '最小 Decoder 与 KV Cache', link: '/ai/infra/mini-transformer-and-kv-cache' },
+				{ text: '单卡训练显存与 Roofline', link: '/ai/infra/training-memory-and-roofline' },
+				{ text: '推理带宽、量化与分页 KV', link: '/ai/infra/inference-bandwidth-and-kv-paging' },
+				{ text: '在线推理调度与引擎架构', link: '/ai/infra/serving-scheduling-and-engines' },
+				{ text: '分布式训练与 5D 并行', link: '/ai/infra/distributed-training-parallelism' },
+				{ text: 'GPU 执行模型与 Triton 算子', link: '/ai/infra/gpu-and-triton-kernels' }
+			]
+		},
+		{
+			text: 'Agent',
+			collapsed: activeLayer !== 'agent',
+			items: [
+				{ text: '执行范式', link: '/ai/agent/paradigms' },
+				{ text: '模型调用接口', link: '/ai/agent/model' },
+				{ text: 'Prompt 工程', link: '/ai/agent/prompt-engineering' },
+				{ text: '上下文工程', link: '/ai/agent/context-engineering' },
+				{ text: '上下文压缩', link: '/ai/agent/compression' },
+				{ text: '记忆系统', link: '/ai/agent/memory' },
+				{ text: '领域知识库', link: '/ai/agent/knowledge' },
+				{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
+				{ text: 'Skills', link: '/ai/agent/skills' },
+				{ text: '扩展机制', link: '/ai/agent/extensions' },
+				{ text: '工程接入', link: '/ai/agent/integration' }
+			]
+		}
+	]
+}
+
+const sidebar: DefaultTheme.SidebarMulti = {
+	'/ai/model/': buildAiSidebar('model'),
+	'/ai/infra/': buildAiSidebar('infra'),
+	'/ai/agent/': buildAiSidebar('agent'),
+	'/ai/': buildAiSidebar(null),
+	...Object.fromEntries(
+		sectionMeta
+			.filter(({ key }) => key !== 'ai')
+			.map(({ key }) => [`/${key}/`, buildItems(key)])
+	)
+}
 
 const navItems: DefaultTheme.NavItem[] = [
 	{
@@ -454,7 +439,7 @@ export default withMermaid(
 			},
 			outline: {
 				level: [2, 3],
-				label: '目录'
+				label: '本页目录'
 			},
 			docFooter: {
 				prev: '上一页',
