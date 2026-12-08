@@ -35,4 +35,4 @@
 
 - 理解静态表示：Embedding → word2vec → 矩阵分解视角 → 向量表示分析；
 - 构建语义检索：Embedding → 文本嵌入 → 向量检索 → 检索评估；
-- 理解多模态模型：Embedding → 多模态对齐 → [Transformer](../model/transformer.md)。
+- 理解多模态模型：Embedding → 多模态对齐 → [Transformer](../architecture/transformer.md)。

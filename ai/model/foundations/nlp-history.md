@@ -40,13 +40,13 @@ P(w_1,\ldots,w_T)
 \prod_{t=1}^{T}P(w_t\mid w_{t-n+1:t-1})
 $$
 
-[N-gram](../model/n-gram.md) 的价值在于建模对象明确、估计与误差可解释；它的根本限制也来自同一假设。窗口扩大时组合数量急剧增长，未见事件需要平滑与回退，语义相近的词仍被视为毫无关系的符号。
+[N-gram](../architecture/n-gram.md) 的价值在于建模对象明确、估计与误差可解释；它的根本限制也来自同一假设。窗口扩大时组合数量急剧增长，未见事件需要平滑与回退，语义相近的词仍被视为毫无关系的符号。
 
 ---
 
 ## 连续表示让统计能够共享
 
-[NPLM](../model/nplm.md) 把上下文词映射成稠密向量，再用神经网络预测下一词。相似词的参数和隐藏特征可以共享，从而缓解离散计数的稀疏性。
+[NPLM](../architecture/nplm.md) 把上下文词映射成稠密向量，再用神经网络预测下一词。相似词的参数和隐藏特征可以共享，从而缓解离散计数的稀疏性。
 
 [word2vec](../representation/word2vec.md) 进一步把重点从完整句子概率转向高效学习词表示。CBOW、Skip-gram 与负采样证明了局部共现可以塑造有用的向量几何，但每个词仍只有一个静态向量。英文「bank」在金融与河岸语境中的表示不会自动改变。
 
@@ -56,7 +56,7 @@ $$
 
 ## 递归状态取代固定窗口
 
-[RNN](../model/rnn.md) 用状态递推把可变长度历史压缩到 $h_t$：
+[RNN](../architecture/rnn.md) 用状态递推把可变长度历史压缩到 $h_t$：
 
 $$
 h_t=f(x_t,h_{t-1})
@@ -64,13 +64,13 @@ $$
 
 它不再显式限制最近几个 token，但早期信息必须经过连续的状态变换才能影响远处输出。长链条上的梯度消失或爆炸，使理论上的无限历史很难转化为稳定的长期记忆。
 
-[LSTM](../model/lstm.md) 增加可加性细胞状态和门控，允许模型学习保留、写入与遗忘。它显著改善了长依赖训练，但时间步之间仍存在串行依赖。
+[LSTM](../architecture/lstm.md) 增加可加性细胞状态和门控，允许模型学习保留、写入与遗忘。它显著改善了长依赖训练，但时间步之间仍存在串行依赖。
 
 ---
 
 ## 条件生成与动态读取
 
-[Seq2Seq](../model/seq2seq.md) 将「读输入」与「生成输出」拆成 Encoder 和 Decoder，使翻译、摘要等任务可以统一写为条件概率：
+[Seq2Seq](../architecture/seq2seq.md) 将「读输入」与「生成输出」拆成 Encoder 和 Decoder，使翻译、摘要等任务可以统一写为条件概率：
 
 $$
 P(Y\mid X)=\prod_{t=1}^{m}P(y_t\mid y_{<t},X)
@@ -82,14 +82,14 @@ $$
 
 ## Self-Attention 重写序列主干
 
-[Self-Attention](../mechanism/self-attention.md) 让同一序列中的每个位置直接读取其他位置。[Transformer](../model/transformer.md) 再把这种交互与位置表示、残差连接、归一化和前馈网络组合成可堆叠 block。
+[Self-Attention](../mechanism/self-attention.md) 让同一序列中的每个位置直接读取其他位置。[Transformer](../architecture/transformer.md) 再把这种交互与位置表示、残差连接、归一化和前馈网络组合成可堆叠 block。
 
 这次变化缩短了允许交互的位置之间的信息路径，并允许训练时并行计算整段序列。标准注意力的连接数随长度近似二次增长；显式[位置表示](../mechanism/positional-encoding.md)提供坐标与距离，因果 mask 也带有顺序约束，不能说它是唯一顺序来源。
 
 Transformer 随后分化出三种常见结构接口：
 
-- Encoder-only 读取双向上下文，适合表示与判别任务，[BERT](../model/bert.md)是代表；
-- Decoder-only 在因果掩码下预测下一 token，[GPT](../model/gpt.md)沿这条路线扩展生成能力；
+- Encoder-only 读取双向上下文，适合表示与判别任务，[BERT](../architecture/bert.md)是代表；
+- Decoder-only 在因果掩码下预测下一 token，[GPT](../architecture/gpt.md)沿这条路线扩展生成能力；
 - Encoder-decoder 保留条件生成接口，继续服务翻译、摘要和转换任务。
 
 ---
@@ -98,7 +98,7 @@ Transformer 随后分化出三种常见结构接口：
 
 统计模型与早期神经模型常围绕单一任务训练。预训练范式先在大规模语料上学习通用参数，再通过微调、提示或参数高效适配转向具体任务。[LoRA](../mechanism/lora.md)等方法改变的是适配成本，而不是基座模型的基本预测接口。
 
-当模型进入检索、工具调用和长任务执行，研究对象又从单个网络扩展为系统：[文本嵌入](../representation/text-embedding.md)与检索提供外部证据，[评估层](../evaluation/index.md)验证能力主张，[Agent 系统](../agent/paradigms.md)管理动作、状态与权限。
+当模型进入检索、工具调用和长任务执行，研究对象又从单个网络扩展为系统：[文本嵌入](../representation/text-embedding.md)与检索提供外部证据，[评估层](../evaluation/index.md)验证能力主张，[Agent 系统](../../agent/paradigms.md)管理动作、状态与权限。
 
 这并不意味着旧方法全部失效。N-gram 仍可作为可解释基线，RNN 适合某些流式与资源受限任务，word2vec 仍是轻量离散对象表示。历史演化改变的是默认折中，而不是给所有场景规定唯一答案。
 
@@ -126,8 +126,8 @@ Transformer 随后分化出三种常见结构接口：
 - 位置怎样进入相似度：[位置表示](../mechanism/positional-encoding.md) → [RoPE](../mechanism/rope.md) → [长上下文](../mechanism/long-context.md)；
 - 深度怎样保持可训练：[残差与归一化](../mechanism/normalization-and-residual.md) → [前馈与门控](../mechanism/feed-forward-and-gating.md)；
 - 容量怎样分配：[FFN](../mechanism/feed-forward-and-gating.md) → [MoE](../mechanism/moe.md)，适配参数则看 [LoRA](../mechanism/lora.md)；
-- 状态怎样降低解码成本：[头共享](../mechanism/attention-head-sharing.md)与[状态空间模型](../model/state-space-model.md)是不同结构方向；后者并非 KV 压缩；
-- 计算怎样落到硬件：[AI Infra](../infra/mini-transformer-and-kv-cache.md)研究执行与资源约束，优化实现不能自动推出建模质量提高。
+- 状态怎样降低解码成本：[头共享](../mechanism/attention-head-sharing.md)与[状态空间模型](../architecture/state-space-model.md)是不同结构方向；后者并非 KV 压缩；
+- 计算怎样落到硬件：[AI Infra](../../infra/mini-transformer-and-kv-cache.md)研究执行与资源约束，优化实现不能自动推出建模质量提高。
 
 ---
 

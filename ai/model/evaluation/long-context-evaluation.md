@@ -114,7 +114,7 @@ $$
 - 原训练长度内性能，检查扩长是否伤害短任务；
 - 不同位置机制或主干在相近资源预算下的结果。
 
-位置插值与 ALiBi 见[长上下文位置扩展](../mechanism/long-context.md)，稀疏连接见[稀疏注意力](../mechanism/sparse-attention.md)，状态压缩主干见[状态空间模型](../model/state-space-model.md)。
+位置插值与 ALiBi 见[长上下文位置扩展](../mechanism/long-context.md)，稀疏连接见[稀疏注意力](../mechanism/sparse-attention.md)，状态压缩主干见[状态空间模型](../architecture/state-space-model.md)。
 
 比较配置时保持提示、任务内容和输出预算一致。上下文变长后若同时允许更长答案、改变 batch 或更换 kernel，延迟差异就包含多项变化。结果应按长度画曲线并给出样本级区间，不用单个最大长度数字概括全部行为。
 
