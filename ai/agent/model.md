@@ -100,7 +100,7 @@ pageClass: cs-article
 请求中常常同时出现两份 JSON Schema，二者各自约束不同阶段的行为，不能混为一谈：[1][2]
 
 - **工具参数 Schema（约束调用动作）**：限定模型发起工具调用请求时应填写的字段类型、枚举值与必填项；即便参数符合 Schema，宿主执行前仍须独立校验业务权限与副作用等级。
-- **结构化输出 Schema（约束最终回复）**：通过受限解码（Structured Outputs）保证最终响应符合目标数据结构；即便字段反序列化成功，其中数值与论断仍可能偏离原始材料。
+- **结构化输出 Schema（约束最终回复）**：通过受限解码（Structured Outputs）保证最终响应符合目标数据结构。推理时解码器先将 JSON Schema 编译为有限状态机或上下文无关文法（CFG，Context-Free Grammar），在每个生成步根据已输出前缀确定语法合法的候选子集 $\mathcal{V}_{\text{valid}}^{(t)}$，对其余非法 Token 的 logit 施加 $-\infty$ 掩码后再执行 softmax 采样——正因掩码只过滤结构语法，合法位置上的具体数值与论断仍完全由模型语义分布决定，字段反序列化成功不代表内容偏离原始材料的问题已被消除。
 
 **格式合法与事实正确属于两层独立验证。** 例如要求接口以 `{"port": integer | null}` 提取配置端口时，`null` 只表示「配置已成功读取且未声明端口」；读取失败必须显式走错误分支，绝不能强行套用成功 Schema 伪装成字段缺失。[2]
 
@@ -121,7 +121,7 @@ pageClass: cs-article
 
 ### 流式响应的处理要点
 
-非流式调用等待整段响应生成完毕后一次性返回；流式调用则通过 SSE（Server-Sent Events）等通道持续推送增量事件。流式输出改善了交互体验，但也把组装与状态判定的责任前移到了客户端：[3][4]
+非流式调用等待整段响应生成完毕后一次性返回；流式调用则通过 SSE（Server-Sent Events，服务端推送事件）等通道持续推送增量事件。流式输出改善了交互体验，但也把组装与状态判定的责任前移到了客户端：[3][4]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -278,17 +278,56 @@ pageClass: cs-article
 
 ### 采样参数与输出预算
 
-自回归模型在每个输出位置都会对词表产出 logits 分布，再经采样策略选出下一个 Token。`temperature`（$\tau > 0$）缩放分布的陡峭程度：降低温度放大高分候选的相对优势，提高温度增加输出多样性；`top-p`（nucleus sampling）则按概率降序截取累计质量首次达到阈值 $p$ 的最小候选集合，重新归一化后再采样。[8]
+自回归模型在每个生成步 $t$ 对整个词表 $\mathcal{V}$ 输出未归一化的实数分数向量 $z \in \mathbb{R}^{\lvert\mathcal{V}\rvert}$（logits）。调用侧暴露的采样参数按一条固定流水线作用于这一步：**先用 `temperature` 缩放 logits 得到候选概率分布，再用 `top-k` 或 `top-p` 截断尾部低概率词并重新归一化，最后按截断后的分布抽样选出下一个 Token**；生成循环持续到命中 `<EOS>`（End of Sequence，序列结束标记）、匹配自定义 `stop` 停止序列或耗尽输出预算为止。
 
-**采样参数只重塑既有候选分布，不会凭空为模型补充事实依据。** 即便将 `temperature` 降至 `0`，受浮点并行归约顺序、批处理动态合并或服务端版本升级影响，也无法保证跨硬件、跨时段逐字复现；当同时设置 `temperature` 与 `top-p` 时，二者存在耦合效应，常规工程建议只调其中一项。
+**`temperature` 温度缩放**（$\tau > 0$）：在 softmax 前将每个候选的 logit 除以 $\tau$，控制整个概率分布的陡峭程度：
 
-在支持内置思考的推理模型中，输出预算（`max_output_tokens` / `max_tokens`）还存在一类隐蔽陷阱：**不可见的推理 Token（reasoning tokens）通常与最终可见正文共用同一输出预算。**[6][7] 若按普通问答的字数设置过小的输出上限，模型可能把预算全部耗尽在内部推理阶段，导致最终返回空正文并触发 `length` / `max_tokens` 截断。
+$$
+P_\tau(i) = \frac{\exp(z_i / \tau)}{\sum_{j \in \mathcal{V}} \exp(z_j / \tau)}
+$$
+
+其中 $z_i$ 是词表中第 $i$ 个 Token 的 logit，$P_\tau(i)$ 是温度缩放后的采样概率。当 $\tau = 1$ 时保持模型原生分布；$\tau < 1$ 会放大高分与低分候选之间的指数差距，使概率向头部集中，$\tau \to 0^+$ 时退化为贪心解码（始终取 $\arg\max_i z_i$）；$\tau > 1$ 则压平分数差异，提高尾部候选被抽中的机会。
+
+**`top-k` 截断**（固定候选数量 $k$）：按 $P_\tau(i)$ 从高到低只保留前 $k$ 个 Token 构成子集 $\mathcal{V}_k \subseteq \mathcal{V}$（$\lvert\mathcal{V}_k\rvert = k$），将其余词的概率置零并在 $\mathcal{V}_k$ 内重新归一化：
+
+$$
+P_{\text{top-}k}(i) = \begin{cases}
+\dfrac{P_\tau(i)}{\sum_{j \in \mathcal{V}_k} P_\tau(j)}, & i \in \mathcal{V}_k \\[10pt]
+0, & i \notin \mathcal{V}_k
+\end{cases}
+$$
+
+`top-k` 能够一刀切掉长尾极低概率词，但因为 $k$ 是静态常数，无法适配不同位置的分布形状：当上下文高度确定（前 2 个词已占 98% 概率）时，固定取 $k = 50$ 仍会放进几十个噪声尾词；当语境开放、分布平坦时，固定 $k$ 又会过早截掉合理候选。[8]
+
+**`top-p` 截断**（Nucleus Sampling，动态概率质量阈值 $p \in (0, 1]$）：将词表按 $P_\tau(i)$ 降序排列，选取累计概率首次达到或超过 $p$ 的最小前缀集合 $\mathcal{V}_p$，再在 $\mathcal{V}_p$ 内重新归一化：[8]
+
+$$
+\mathcal{V}_p = \arg\min_{\mathcal{S} \subseteq \mathcal{V}} \left\{ \lvert\mathcal{S}\rvert \;\middle|\; \sum_{j \in \mathcal{S}} P_\tau(j) \ge p \right\}, \qquad
+P_{\text{top-}p}(i) = \begin{cases}
+\dfrac{P_\tau(i)}{\sum_{j \in \mathcal{V}_p} P_\tau(j)}, & i \in \mathcal{V}_p \\[10pt]
+0, & i \notin \mathcal{V}_p
+\end{cases}
+$$
+
+与 `top-k` 相比，$\lvert\mathcal{V}_p\rvert$ 会随当前步的概率分布自动伸缩：模型笃定时候选集缩到寥寥数词，语境开放时自动放宽候选范围。不同厂商接口暴露的旋钮略有差异：OpenAI 接口默认提供 `temperature` 与 `top_p`，Anthropic、Google 以及 vLLM 等开源推理引擎同时支持 `top_k`。
+
+| 参数 | 作用阶段 | 控制对象 | 特性与局限 |
+| --- | --- | --- | --- |
+| `temperature`（$\tau$） | softmax 前 | 分布整体的陡峭程度 | 连续调节确定性与多样性；无法彻底清零长尾低概率词 |
+| `top-k`（$k$） | softmax 后截断 | 候选集合的固定大小 | 截断简单直接；无法随分布尖锐或平坦动态伸缩 |
+| `top-p`（$p$） | softmax 后截断 | 候选集合的累计概率质量 | 候选宽度自适应；实际截断范围受前置 $\tau$ 影响 |
+
+**`temperature`（$\tau$）与 `top-p`（$p$）沿同一方向调控随机性，且二者存在明显的联动耦合。** 调大 $\tau$ 或调大 $p$ 都会让输出更发散，调小则更收敛；更进一步，在阈值 $p$ 固定时，提高 $\tau$ 会压平头部高分词的概率优势，凑满同样累计概率 $p$ 所需的候选集合大小 $\lvert\mathcal{V}_p\rvert$ 会随 $\tau$ **单调增大**（$\tau \uparrow \implies \lvert\mathcal{V}_p\rvert \uparrow$），反之降低 $\tau$ 则使分布变尖、$\lvert\mathcal{V}_p\rvert$ 随之收缩。正因如此，若想保持大致相近的有效候选宽度，调高 $\tau$ 往往需要反向压低 $p$ 来对冲；反之，若将 $p$ 设得很低（如 $0.1$）导致 $\mathcal{V}_p$ 本就只剩一两个头部词，再大幅调高 $\tau$ 也几乎无法增加多样性。同时启用三者时，推理引擎通常按「温度缩放 → `top-k` → `top-p`」顺序叠加，常规工程建议只调 `temperature` 或 `top-p` 中的一项——例如工具调用与结构化抽取偏向低 `temperature`，开放写作再适度放宽。
+
+**采样参数只重塑既有候选分布，不会凭空为模型补充事实依据。** 即便将 `temperature` 降至 `0`，受浮点并行归约顺序、动态批处理合并或服务端版本升级影响，也无法保证跨硬件、跨时段逐字复现。
+
+在输出边界上，`stop`（停止序列）用于在生成命中指定分隔符时提前结束解码，而输出预算（`max_output_tokens` / `max_tokens`）在支持内置思考的推理模型中还存在一类隐蔽陷阱：**不可见的推理 Token（reasoning tokens）通常与最终可见正文共用同一输出预算。**[6][7] 若按普通问答的字数设置过小的输出上限，模型可能把预算全部耗尽在内部推理阶段，导致最终返回空正文并触发 `length` / `max_tokens` 截断。
 
 ### 窗口容量与前缀缓存
 
 单次调用能处理的 Token 总量受上下文窗口上限 $W$ 硬性约束：输入总量 $T_{\mathrm{in}}$（含角色标记、工具声明、历史轨迹、工具观测与编码后的多模态 Token）与生成总量 $T_{\mathrm{gen}}$（含不可见推理 Token 与可见回复）必须满足 $T_{\mathrm{in}} + T_{\mathrm{gen}} \le W$。
 
-与单次生成内部逐 Token 复用的 KV Cache 不同，主流模型服务普遍提供**跨请求的前缀缓存（Prompt / Prefix Caching）**：当连续请求的前缀 Token 序列与配置完全一致时，服务端直接复用已计算好的前缀状态，跳过重复的 Prefill 计算，显著降低首字延迟与输入计费。[9][10]
+与单次生成内部逐 Token 复用的 KV Cache（Key-Value Cache，键值缓存）不同，主流模型服务普遍提供**跨请求的前缀缓存（Prompt / Prefix Caching）**：当连续请求的前缀 Token 序列与配置完全一致时，服务端直接复用已计算好的前缀状态，跳过重复的 Prefill 计算，显著降低首字延迟（TTFT，Time To First Token）与输入计费。[9][10]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -353,9 +392,27 @@ pageClass: cs-article
 
 ### 延迟构成与用量计费口径
 
-单次调用的端到端延迟主要由两段构成：输入序列进入模型计算中间状态的 **Prefill 阶段**（叠加排队与网络传输，主导首字延迟 TTFT），以及逐个生成输出 Token 的 **Decode 阶段**（随输出长度线性累加，主导完整响应耗时）。前缀缓存主要压缩 Prefill 耗时；流式输出则让用户在首个 Decode 步即可看见正文，但并不减少总生成步数。实际度量流式体验时，还须区分**首事件到达时间**（常先发送元信息或空事件）、**首段可见正文时间（TTFT）**（推理模型需等内部思考结束后才输出可见字）与**完整响应时间**。
+单次调用的端到端延迟由 **Prefill（预填充）** 与 **Decode（逐 Token 解码）** 两段串联构成，可以拆解为：
 
-解析响应中的 `usage` 计量字段时，需注意各厂商的包含口径：命中缓存的 `cached_tokens` 通常是总输入 Token 中的细项，不可见 `reasoning_tokens` 通常是总输出 Token 中的细项，统计总消耗与核算成本时切忌与总输入、总输出重复相加。[6][9]
+$$
+T_{\text{total}} = T_{\text{TTFT}} + T_{\text{decode}} \approx \underbrace{T_{\text{net}} + T_{\text{queue}} + T_{\text{prefill}}\!\left(T_{\text{uncached}}\right)}_{T_{\text{TTFT}}} + \underbrace{T_{\text{gen}} \cdot \text{TPOT}}_{T_{\text{decode}}}
+$$
+
+其中 $T_{\text{TTFT}}$（Time To First Token，首字延迟）指从发起请求到产出第一个输出 Token 的总耗时，由网络传输 $T_{\text{net}}$、服务端排队 $T_{\text{queue}}$ 与未命中前缀缓存那段输入（$T_{\text{uncached}} = T_{\text{in}} - T_{\text{cache}}$）的预填充耗时 $T_{\text{prefill}}$ 构成；$\text{TPOT}$（Time Per Output Token，单输出 Token 平均耗时）是 Decode 阶段每生成一个 Token 的平均时间，$T_{\text{gen}}$ 是总生成 Token 数。
+
+由上述拆解可以直接推出三条调用侧性能结论：
+
+- **前缀缓存只压缩 Prefill**：命中前缀缓存会缩小 $T_{\text{uncached}}$，直接压低首字延迟 $T_{\text{TTFT}}$，但不会减少后续 $T_{\text{gen}} \cdot \text{TPOT}$ 的逐词解码耗时。
+- **流式输出改善感知而不减总量**：流式推送让用户在 $T_{\text{TTFT}}$ 处即可看到正文滚动，但完整响应时间 $T_{\text{total}}$ 依然随输出长度 $T_{\text{gen}}$ 线性增长。
+- **推理模型的可见首字延迟更长**：不可见推理 Token（$T_{\text{reason}}$）在正文之前逐个生成，用户等到首段可见正文的实际耗时约为 $T_{\text{TTFT}}^{\text{visible}} \approx T_{\text{TTFT}} + T_{\text{reason}} \cdot \text{TPOT}$。实际监控流式体验时，须分别记录**首事件到达时间**（常先返回元信息或空事件）、**首段可见正文时间**与**完整响应时间**。
+
+计费同样遵循明确的分段单价模型：
+
+$$
+\text{Cost} = \left(T_{\text{in}} - T_{\text{cache}}\right) c_{\text{in}} + T_{\text{cache}}\, c_{\text{cache}} + \left(T_{\text{reason}} + T_{\text{visible}}\right) c_{\text{out}}
+$$
+
+其中 $c_{\text{in}}$、$c_{\text{cache}}$、$c_{\text{out}}$ 依次对应未缓存输入、缓存命中输入与输出单价（通常满足 $c_{\text{cache}} \ll c_{\text{in}} < c_{\text{out}}$）。解析响应中的 `usage` 字段时须注意包含口径：`cached_tokens`（$T_{\text{cache}}$）通常是总输入 $T_{\text{in}}$ 中的细项，`reasoning_tokens`（$T_{\text{reason}}$）通常是总输出 $T_{\text{gen}} = T_{\text{reason}} + T_{\text{visible}}$ 中的细项，核算账单时切忌与总输入或总输出重复相加。[6][9]
 
 ---
 
