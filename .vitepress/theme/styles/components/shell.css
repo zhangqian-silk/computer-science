@@ -66,7 +66,8 @@ html.dark .cs-theme-switch__moon {
 	font-weight: var(--cs-font-weight-semibold);
 }
 
-.VPNavBarMenu .VPNavBarMenuLink.active::after {
+.VPNavBarMenu .VPNavBarMenuLink.active::after,
+.VPNavBarMenu .VPNavBarMenuGroup.active > .button::after {
 	content: "";
 	position: absolute;
 	left: var(--cs-space-4);
@@ -77,12 +78,46 @@ html.dark .cs-theme-switch__moon {
 	background: var(--cs-color-brand);
 }
 
+.VPNavBarMenu .VPNavBarMenuGroup > .button {
+	position: relative;
+	padding: 0 var(--cs-space-4);
+	color: var(--cs-color-text-muted);
+	font-size: var(--cs-text-base);
+	font-weight: var(--cs-font-weight-medium);
+	cursor: pointer;
+	transition: var(--cs-transition-colors);
+}
+
+.VPNavBarMenu .VPNavBarMenuGroup > .button:hover {
+	color: var(--cs-color-text);
+}
+
+.VPNavBarMenu .VPNavBarMenuGroup.active > .button {
+	color: var(--cs-color-brand);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.VPNavBarMenu .VPFlyout .menu {
+	left: 0;
+	right: auto;
+}
+
+.VPNavBarMenu .VPMenu {
+	padding: var(--cs-space-2);
+	border: var(--cs-border);
+	border-radius: var(--cs-radius-lg);
+	background: var(--cs-color-bg-elevated);
+	box-shadow: var(--cs-shadow-md);
+}
+
 @media (max-width: 1180px) {
-	.VPNavBarMenu .VPNavBarMenuLink {
+	.VPNavBarMenu .VPNavBarMenuLink,
+	.VPNavBarMenu .VPNavBarMenuGroup > .button {
 		padding: 0 var(--cs-space-3);
 	}
 
-	.VPNavBarMenu .VPNavBarMenuLink.active::after {
+	.VPNavBarMenu .VPNavBarMenuLink.active::after,
+	.VPNavBarMenu .VPNavBarMenuGroup.active > .button::after {
 		left: var(--cs-space-3);
 		right: var(--cs-space-3);
 	}
@@ -118,7 +153,7 @@ html.dark .cs-theme-switch__moon {
 	}
 }
 
-/* ---------- 2. 左侧侧边栏：清晰分组与醒目而不喧闹的当前项定位 ---------- */
+/* ---------- 2. 左侧侧边栏：极简印刷导轨风格（零色块粘连、严格左对齐） ---------- */
 .VPSidebar {
 	scrollbar-width: thin;
 	scrollbar-color: var(--cs-color-border-strong) transparent;
@@ -128,40 +163,88 @@ html.dark .cs-theme-switch__moon {
 	border-top-color: var(--cs-color-border);
 }
 
-.VPSidebarItem.level-0 > .item > .text {
-	color: var(--cs-color-text);
-	font-size: var(--cs-text-xs);
-	font-weight: var(--cs-font-weight-semibold);
-	letter-spacing: 0.02em;
+.VPSidebarItem.level-0 {
+	padding-bottom: var(--cs-space-6);
 }
 
-.VPSidebarItem.is-link > .item {
-	position: relative;
-	border-radius: var(--cs-radius-sm);
+.VPSidebarItem.level-0.collapsed {
+	padding-bottom: var(--cs-space-3);
+}
+
+.VPSidebarItem .item {
+	align-items: center;
+}
+
+.VPSidebarItem .text {
+	padding: var(--cs-space-1) 0;
+	font-size: var(--cs-text-base);
+	line-height: 20px;
 	transition: var(--cs-transition-colors);
 }
 
-.VPSidebarItem.is-link > .item:hover {
-	background: color-mix(in srgb, var(--cs-color-neutral-soft) 55%, transparent);
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item > .link > .text {
+	color: var(--cs-color-text);
+	font-size: var(--cs-text-sm);
+	font-weight: var(--cs-font-weight-semibold);
+	letter-spacing: 0.01em;
 }
 
-.VPSidebarItem.is-link > .item > .link {
-	padding: var(--cs-space-1) var(--cs-space-3);
-	border-radius: var(--cs-radius-sm);
+.VPSidebarItem.level-1 > .item > .text,
+.VPSidebarItem.level-1 > .item > .link > .text,
+.VPSidebarItem.level-2 > .item > .text,
+.VPSidebarItem.level-2 > .item > .link > .text,
+.VPSidebarItem.level-3 > .item > .text,
+.VPSidebarItem.level-3 > .item > .link > .text {
+	color: var(--cs-color-text-muted);
+	font-weight: var(--cs-font-weight-medium);
 }
 
-.VPSidebarItem.is-link.is-active > .item {
-	background: var(--cs-color-brand-soft);
+/* 悬停仅平滑提亮文字，不叠加整行灰底块 */
+.VPSidebarItem.is-link > .item > .link:hover .text,
+.VPSidebarItem.collapsible > .item:hover > .text {
+	color: var(--cs-color-text);
 }
 
-/* 统一由圆角高亮底承载激活定位，隐藏原生嵌套竖线避免多层缩进时叠出双线 */
-.VPSidebarItem.is-link > .item > .indicator {
+/* 祖先分组包含当前页时，文字保持沉稳主色，不亮大块底色 */
+.VPSidebarItem.has-active > .item > .text,
+.VPSidebarItem.has-active > .item > .link > .text {
+	color: var(--cs-color-text);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+/* 当前激活项：品牌色字重 + 紧贴左导引线的 2px 品牌色竖指示条 */
+.VPSidebarItem.is-active > .item > .link > .text {
+	color: var(--cs-color-brand);
+	font-weight: var(--cs-font-weight-semibold);
+}
+
+.VPSidebarItem .items {
+	border-left-color: var(--cs-color-border);
+}
+
+.VPSidebarItem.is-active > .item > .indicator {
+	top: 4px;
+	bottom: 4px;
+	left: -17px;
+	width: 2px;
+	border-radius: var(--cs-radius-pill);
+	background-color: var(--cs-color-brand);
+}
+
+.VPSidebarItem.level-0 > .item > .indicator,
+.VPSidebarItem.level-1 > .item > .indicator {
 	display: none;
 }
 
-.VPSidebarItem.is-link.is-active > .item > .link > .text {
-	color: var(--cs-color-brand);
-	font-weight: var(--cs-font-weight-semibold);
+.VPSidebarItem .caret {
+	width: 28px;
+	height: 28px;
+	color: var(--cs-color-text-subtle);
+}
+
+.VPSidebarItem .caret-icon {
+	font-size: 14px;
 }
 
 /* ---------- 3. 右侧页面目录 ---------- */

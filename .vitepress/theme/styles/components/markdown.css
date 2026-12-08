@@ -157,6 +157,7 @@
 	margin: 0;
 	border: 0;
 	border-collapse: collapse;
+	table-layout: auto;
 	background: transparent;
 }
 
@@ -173,7 +174,7 @@
 	background: transparent;
 	text-align: left;
 	vertical-align: top;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 }
 
 .VPDoc .vp-doc .cs-md-table > table.cs-md-table__el thead th {
@@ -191,10 +192,11 @@
 	padding: var(--cs-space-5) var(--cs-space-6) var(--cs-space-5) 0;
 	color: var(--cs-color-text);
 	line-height: var(--cs-leading-relaxed);
+	text-wrap: pretty;
 }
 
 .VPDoc .vp-doc .cs-md-table > table.cs-md-table__el tbody td:first-child {
-	width: 22%;
+	min-width: 5.5rem;
 	color: var(--cs-color-text);
 	font-weight: var(--cs-font-weight-bold);
 }

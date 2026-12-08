@@ -67,15 +67,6 @@
 	background: var(--cs-color-bg-soft);
 }
 
-.VPDoc .vp-doc table.cs-cols-3 col:nth-child(1) { width: 18%; }
-.VPDoc .vp-doc table.cs-cols-3 col:nth-child(2) { width: 41%; }
-.VPDoc .vp-doc table.cs-cols-3 col:nth-child(3) { width: 41%; }
-
-.VPDoc .vp-doc table.cs-cols-4 col:nth-child(1) { width: 13%; }
-.VPDoc .vp-doc table.cs-cols-4 col:nth-child(2) { width: 21%; }
-.VPDoc .vp-doc table.cs-cols-4 col:nth-child(3) { width: 33%; }
-.VPDoc .vp-doc table.cs-cols-4 col:nth-child(4) { width: 33%; }
-
 .VPDoc .vp-doc .cs-table-wrap table.cs-table--wide {
 	min-width: 42rem;
 }
