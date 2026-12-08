@@ -26,8 +26,8 @@ description: 系统梳理人工智能、计算机基础、编程语言、中间�
 <span class="cs-home__card-arrow" aria-hidden="true">→</span>
 </div>
 <h3 class="cs-home__card-title">AI</h3>
-<p class="cs-home__card-desc">从数学表示、Transformer 核心机制、AI Infra 训推架构到 Agent 工程体系。</p>
-<div class="cs-home__card-tags">Representation · Attention · Infra · Agent</div>
+<p class="cs-home__card-desc">沿 Model、Infra 与 Agent 三层体系展开，涵盖算法原理、训推系统与应用编排。</p>
+<div class="cs-home__card-tags">Model · Infra · Agent</div>
 </a>
 <a class="cs-home__card" href="./fundamentals/README">
 <div class="cs-home__card-head">

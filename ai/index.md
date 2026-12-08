@@ -1,82 +1,53 @@
 # 人工智能
 
-本知识库沿一个完整问题展开：原始对象怎样表示，训练怎样得到参数，机制怎样组合成模型，模型怎样运行与参与任务，以及哪些证据足以支持能力结论。基础、表示、机制、模型、Infra、评估与 Agent 是相互关联的视角，不是人工智能领域的互斥分类，也不是单线替代的技术年代。
+本知识库按工程抽象边界将 AI 体系收敛为三个正交层级：**Model** 解决「表示、计算机制、模型架构与能力评估」，**Infra** 解决「算力、显存带宽、通信并行与在线调度」，**Agent** 解决「如何把无状态模型与上下文、工具、记忆和控制流组装成可靠系统」。
 
 <LearningRoadmap />
 
-第一次学习先从分类与训练基础进入；已有基础则沿目标任务选择路径，并在遇到前置缺口时回到主讲页面。交互实验隔离一个机制或成本关系，正文负责补齐它省略的假设、版本和应用边界。
+首次系统学习建议从 Model 层的分类与训练基础切入；已有基础则直接按目标层级与阅读路线进入，遇到前置缺口再回溯对应专题。
 
 ---
 
-## 知识分区
+## 三层架构
 
-| 分区 | 核心问题 | 起点 |
-| --- | --- | --- |
-| [基础](./foundations/index.md) | 数学符号如何阅读，神经网络如何学习，NLP 方法为何演化到 Transformer | [数学与符号约定](./foundations/math-notation.md) |
-| [表示](./representation/index.md) | 离散对象如何进入连续空间并形成可比较的几何结构 | [Embedding](./representation/embedding.md) |
-| [机制](./mechanism/index.md) | Attention、位置、稀疏路由和低秩适配如何计算 | [Attention](./mechanism/attention.md) |
-| [模型](./model/index.md) | 从 N-gram 到 Transformer 与状态空间模型，完整建模对象如何变化 | [模型地图](./model/index.md) |
-| [AI Infra](./infra/mini-transformer-and-kv-cache.md) | GPU、通信、训练和推理 Runtime 如何把模型变成可运行系统 | [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) |
-| [评估](./evaluation/index.md) | 概率、检索、生成和长上下文能力如何被可靠测量 | [评估设计](./evaluation/index.md) |
-| [Agent](./agent/paradigms.md) | 如何把模型、工具、状态和控制流组成可执行系统 | [Agent 系统](./agent/paradigms.md) |
+| 层级 | 核心问题 | 涵盖范围 | 入口 |
+| --- | --- | --- | --- |
+| **[Model](./model/index.md)** | 对象怎样表示、机制如何组织、架构怎样演进、能力如何评测 | 基础 · 表示 · 机制 · 架构 · 评估 | [进入 Model](./model/index.md) |
+| **[Infra](./infra/mini-transformer-and-kv-cache.md)** | GPU、显存带宽、通信并行与在线调度如何把模型变成可运行系统 | KV Cache · Roofline · 量化分页 · 引擎调度 · 5D 并行 · Triton 算子 | [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) |
+| **[Agent](./agent/paradigms.md)** | 如何把模型调用、上下文供给、工具扩展与权限边界组成可执行系统 | 执行范式 · 模型接口 · Prompt · 上下文与记忆 · 工具/Skills/扩展 · 工程接入 | [Agent 执行范式](./agent/paradigms.md) |
 
 ---
 
-## 六条阅读路线
+## 常用阅读路线
 
-尚未建立整体概念时，先读[学习问题与分类](./foundations/learning-problem-map.md)，分清任务、表示、训练信号、架构和系统，再选择下面的路线。路线是遍历知识的入口，不意味着其他分区可以省略。
+### 语言模型主线（Model）
 
-### 语言模型主线
+[NLP 方法演化](./model/foundations/nlp-history.md) → [N-gram](./model/architecture/n-gram.md) → [NPLM](./model/architecture/nplm.md) → [RNN](./model/architecture/rnn.md) → [LSTM](./model/architecture/lstm.md) → [Seq2Seq](./model/architecture/seq2seq.md) → [Transformer](./model/architecture/transformer.md) → [BERT](./model/architecture/bert.md) / [GPT](./model/architecture/gpt.md)
 
-[NLP 方法演化](./foundations/nlp-history.md) → [N-gram](./model/n-gram.md) → [NPLM](./model/nplm.md) → [RNN](./model/rnn.md) → [LSTM](./model/lstm.md) → [Seq2Seq](./model/seq2seq.md) → [Transformer](./model/transformer.md) → [BERT](./model/bert.md) / [GPT](./model/gpt.md)
+关注上下文如何从固定窗口、递归状态演化为全局交互，以及训练目标如何从任务专用转向预训练。
 
-这条路线关注上下文如何从固定窗口、递归状态演化为全局交互，以及训练目标如何从任务专用转向预训练。
+### 表示与检索主线（Model）
 
-### 表示与检索主线
+[Embedding](./model/representation/embedding.md) → [word2vec](./model/representation/word2vec.md) → [文本嵌入](./model/representation/text-embedding.md) → [向量检索](./model/representation/vector-retrieval.md) → [检索评估](./model/evaluation/retrieval-evaluation.md)
 
-[Embedding](./representation/embedding.md) → [word2vec](./representation/word2vec.md) → [文本嵌入](./representation/text-embedding.md) → [向量检索](./representation/vector-retrieval.md) → [检索评估](./evaluation/retrieval-evaluation.md)
+将「向量是什么」「向量如何学到」「向量怎样部署」「系统怎样验收」分开理清。
 
-这条路线把「向量是什么」「向量如何学到」「向量怎样部署」「系统怎样验收」分开处理。
+### 推理与训练系统主线（Infra）
 
-### 长上下文与系统主线
+- **推理引擎**：[Tokenization](./model/representation/tokenization.md) → [Transformer](./model/architecture/transformer.md) → [Tensor 与内存](./model/foundations/tensor-and-memory.md) → [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) → [推理带宽、量化与分页 KV](./infra/inference-bandwidth-and-kv-paging.md) → [在线推理调度与引擎架构](./infra/serving-scheduling-and-engines.md) → [GPU 执行模型与 Triton 算子](./infra/gpu-and-triton-kernels.md)
+- **分布式训练**：[神经网络训练基础](./model/foundations/neural-network-basics.md) → [数值计算](./model/foundations/numerical-computing.md) → [单卡训练显存与 Roofline](./infra/training-memory-and-roofline.md) → [分布式训练与 5D 并行](./infra/distributed-training-parallelism.md) → [GPU 执行模型与 Triton 算子](./infra/gpu-and-triton-kernels.md)
 
-[Self-Attention](./mechanism/self-attention.md) → [位置表示](./mechanism/positional-encoding.md) → [长上下文](./mechanism/long-context.md) → [稀疏注意力](./mechanism/sparse-attention.md) / [状态空间模型](./model/state-space-model.md) → [长上下文评估](./evaluation/long-context-evaluation.md) → [Agent 系统](./agent/paradigms.md)
+### Agent 工程主线（Agent）
 
-这条路线同时检查能力与代价，避免把名义窗口长度、理论复杂度或工具数量直接等同于系统效果。
+[执行范式](./agent/paradigms.md) → [模型调用接口](./agent/model.md) → [Prompt 工程](./agent/prompt-engineering.md) → [上下文工程](./agent/context-engineering.md) → [工具调用机制](./agent/tool-mechanics.md) → [工程接入](./agent/integration.md)
 
-### 推理框架岗位主线
-
-[Tokenization](./representation/tokenization.md) → [Transformer](./model/transformer.md) → [Tensor 与内存](./foundations/tensor-and-memory.md) → [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) → [推理带宽、量化与分页 KV](./infra/inference-bandwidth-and-kv-paging.md) → [在线推理调度与引擎架构](./infra/serving-scheduling-and-engines.md) → [GPU 执行模型与 Triton 算子](./infra/gpu-and-triton-kernels.md)
-
-这条路线优先覆盖推理引擎岗位的完整数据面。读者应同步完成 CPU 模拟实验；具备 GPU 后再补 CUDA/Triton、NCCL 和目标框架性能证据。
-
-### 训练框架主线
-
-[神经网络训练基础](./foundations/neural-network-basics.md) → [数值计算](./foundations/numerical-computing.md) → [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) → [单卡训练显存与 Roofline](./infra/training-memory-and-roofline.md) → [分布式训练与 5D 并行](./infra/distributed-training-parallelism.md) → [GPU 执行模型与 Triton 算子](./infra/gpu-and-triton-kernels.md)
-
-这条路线用状态归属与通信解释 DDP、FSDP、ZeRO、TP、PP、CP 和 EP，避免只记配置项。
-
-### 检索增强与 Agent 主线
-
-[文本嵌入](./representation/text-embedding.md) → [向量检索](./representation/vector-retrieval.md) → [检索评估](./evaluation/retrieval-evaluation.md) → [GPT](./model/gpt.md) → [生成评估](./evaluation/generation-evaluation.md) → [Agent 系统](./agent/paradigms.md)
-
-这条路线把外部证据、语言生成和真实动作分成独立接口。检索到文档不代表回答忠实，模型输出工具调用也不代表动作已经授权或成功执行。
+把外部证据、语言生成和真实动作拆分为独立接口：检索到文档不代表回答忠实，模型发出工具调用请求也不代表动作已获授权或执行成功。
 
 ---
 
-## 理解框架
+## 阅读约定
 
 - 完整模型由表示、机制、训练目标和推理接口共同定义；
-- 方法演化描述各类模型之间的因果关系，公式与推演解释具体计算过程；
-- 指标必须结合数据集、切分方式和任务边界理解，单个分数不是模型能力的完整结论；
-- 复杂度通常描述主导项，实际性能仍受批量大小、硬件、kernel 与内存访问影响。
-
----
-
-## 如何使用正文、交互与论文
-
-先读主题的输入输出与核心问题，再操作实验中的一个变量，预测结果后对照数值与解释。最后回到推导，检查图中省略了哪些维度、参数或系统成本。实验的可计算结果不是论文实测，能拖动滑块也不等于已经理解；应能够离开组件手算一个小例子。
-
-论文按「提出的问题、关键改造、比较条件和结论边界」融入专题。历史页连接技术关系，机制页保留主要推导，模型页组合完整训练和推理接口。原始版本与后续变体分开标记，不把某个模型、框架或评测分数当作整个领域的最终结论。
-
-当前主题重心是语言表示、序列模型及其运行系统。它不是对所有人工智能分支的完整覆盖；未设专题的视觉生成、强化学习基础等不能从本目录标题推断已经讲全。
+- 指标必须结合数据集、切分方式和任务边界解读，单个分数不构成完整结论；
+- 渐近复杂度只刻画主导项，实际耗时仍取决于批量大小、硬件带宽、算子融合与内存访问模式；
+- 交互实验用于隔离单个机制或成本关系，正文负责补齐假设、版本与适用边界。
