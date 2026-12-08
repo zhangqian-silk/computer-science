@@ -1,5 +1,4 @@
 ---
-aside: false
 pageClass: cs-article
 ---
 
