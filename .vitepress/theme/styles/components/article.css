@@ -116,7 +116,7 @@
 .VPDoc .vp-doc .cs-fig svg {
 	display: block;
 	width: 100%;
-	min-width: 740px;
+	min-width: 660px;
 	height: auto;
 	font-family: var(--vp-font-family-base);
 }
