@@ -177,7 +177,7 @@ Attention 只定义「怎样读取」。它不自带顺序、不定义完整 blo
 
 - 同一序列内部的特化见 [Self-Attention](./self-attention.md)；
 - 顺序如何进入打分见[位置表示](./positional-encoding.md)；
-- block、残差和三种架构路线见 [Transformer](../model/transformer.md)；
+- block、残差和三种架构路线见 [Transformer](../architecture/transformer.md)；
 - 受限连接图见[稀疏注意力](./sparse-attention.md)。
 
 ---

@@ -193,7 +193,7 @@ $$
 
 ## 复杂度应怎样理解
 
-原始论文在机器翻译上对比循环/卷积主干，强调并行性、依赖路径与结果；它不证明每种序列长度和硬件上 Attention 都比循环网络更便宜。短序列时投影与 FFN 可能主导，长序列时两两交互增长更快，最终应结合[单卡训练显存与 Roofline](../infra/training-memory-and-roofline.md)。
+原始论文在机器翻译上对比循环/卷积主干，强调并行性、依赖路径与结果；它不证明每种序列长度和硬件上 Attention 都比循环网络更便宜。短序列时投影与 FFN 可能主导，长序列时两两交互增长更快，最终应结合[单卡训练显存与 Roofline](../../infra/training-memory-and-roofline.md)。
 
 对序列长度 $n$、隐藏维度 $d_{\text{model}}$，全局 Attention 的主要连接代价近似 $O(n^2d_{\text{model}})$，FFN 常含 $O(nd_{\text{model}}^2)$ 的矩阵计算。短序列、大模型时 FFN 可能占更多 FLOPs；超长序列时 $n^2$ 项与中间矩阵成为瓶颈。
 

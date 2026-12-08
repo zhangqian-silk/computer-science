@@ -69,7 +69,7 @@ P_\theta(w_{1:T}\mid x)
 =\prod_{t=1}^{T}P_\theta(w_t\mid w_{<t},x)
 $$
 
-两式都有条件概率，但任务接口不同：分类在规定标签中选择，文本生成持续产生 token，直到终止条件成立。不能仅凭是否出现 $P(y\mid x)$ 就判断一个模型「不是生成式」。BERT 的掩码恢复目标也不能直接等同于标准的从左到右序列概率，详见 [BERT](../model/bert.md)。
+两式都有条件概率，但任务接口不同：分类在规定标签中选择，文本生成持续产生 token，直到终止条件成立。不能仅凭是否出现 $P(y\mid x)$ 就判断一个模型「不是生成式」。BERT 的掩码恢复目标也不能直接等同于标准的从左到右序列概率，详见 [BERT](../architecture/bert.md)。
 
 表示学习输出向量 $f_\theta(x)$。其训练可能来自生成、分类或对比目标，使用时却只取隐藏表示。向量不是默认归一化的概率，也不一定天然适合相似度检索；[文本嵌入](../representation/text-embedding.md)解释了为什么还需要池化、训练目标和相似度约定。
 
@@ -87,7 +87,7 @@ Encoder-only、Decoder-only 与 Encoder-decoder 首先是信息可见性和输�
 | Decoder-only | 常见语言建模使用因果前缀 | 下一 token 分布 | 因果预测一定忠实于事实 |
 | Encoder-decoder | 源端双向编码；目标端因果读取并访问源端 | 条件生成序列 | 必须使用 RNN，或只能翻译 |
 
-原始 Transformer、BERT 与 T5 分别展示了完整 Encoder-decoder、双向预训练编码器和统一 text-to-text 接口。具体可见性与目标见[Transformer](../model/transformer.md)、[BERT](../model/bert.md)与[Seq2Seq](../model/seq2seq.md)；名称是架构约定，不是所有未来变体必须遵守的限制。
+原始 Transformer、BERT 与 T5 分别展示了完整 Encoder-decoder、双向预训练编码器和统一 text-to-text 接口。具体可见性与目标见[Transformer](../architecture/transformer.md)、[BERT](../architecture/bert.md)与[Seq2Seq](../architecture/seq2seq.md)；名称是架构约定，不是所有未来变体必须遵守的限制。
 
 「稀疏」也必须指定对象：
 
@@ -122,7 +122,7 @@ Encoder-only、Decoder-only 与 Encoder-decoder 首先是信息可见性和输�
 2. 正确资料是否进入候选集？检查[向量检索](../representation/vector-retrieval.md)及 Recall。
 3. 重排是否丢掉正确文档？检查[检索评估](../evaluation/retrieval-evaluation.md)。
 4. 证据进入上下文后，模型是否混淆主客体？检查[生成评估](../evaluation/generation-evaluation.md)与位置、长度切片。
-5. 回答正确但实际动作错误？检查 [Agent](../agent/paradigms.md) 的参数校验、权限与工具结果。
+5. 回答正确但实际动作错误？检查 [Agent](../../agent/paradigms.md) 的参数校验、权限与工具结果。
 
 这种拆分把「增加数据」「换机制」「扩大模型」「修系统」转成可检验的选择，而不是互相替代的口号。
 

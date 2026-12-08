@@ -116,7 +116,7 @@ $$
 
 - 保持数学结果，优化 kernel 和内存访问；
 - 限制连接图，使用局部或[稀疏注意力](./sparse-attention.md)；
-- 改用不同序列主干，例如[状态空间模型](../model/state-space-model.md)。
+- 改用不同序列主干，例如[状态空间模型](../architecture/state-space-model.md)。
 
 ---
 

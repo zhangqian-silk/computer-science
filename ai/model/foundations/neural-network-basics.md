@@ -257,7 +257,7 @@ flowchart LR
 	E --> I["按同一预处理协议推理"]
 ```
 
-掌握这条训练闭环后，可以继续阅读 [RNN](../model/rnn.md) 中的时间反向传播、[Transformer](../model/transformer.md) 中的残差主干，或 [Embedding](../representation/embedding.md) 中的查表参数如何获得梯度。
+掌握这条训练闭环后，可以继续阅读 [RNN](../architecture/rnn.md) 中的时间反向传播、[Transformer](../architecture/transformer.md) 中的残差主干，或 [Embedding](../representation/embedding.md) 中的查表参数如何获得梯度。
 
 ---
 
