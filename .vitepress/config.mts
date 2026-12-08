@@ -168,71 +168,87 @@ function installBracketMathBlock(md: {
 
 const aiSidebar: DefaultTheme.SidebarItem[] = [
 	{
-		text: 'AI 总览',
-		link: '/ai/'
-	},
-	{
-		text: '基础',
-		link: '/ai/foundations/',
-		items: [
-			{ text: '数学与符号约定', link: '/ai/foundations/math-notation' },
-			{ text: '学习问题与分类', link: '/ai/foundations/learning-problem-map' },
-			{ text: '神经网络训练基础', link: '/ai/foundations/neural-network-basics' },
-			{ text: 'Tensor、形状与内存', link: '/ai/foundations/tensor-and-memory' },
-			{ text: '数值计算', link: '/ai/foundations/numerical-computing' },
-			{ text: 'NLP 方法演化', link: '/ai/foundations/nlp-history' }
-		]
-	},
-	{
-		text: '表示',
-		link: '/ai/representation/',
-		collapsed: false,
-		items: [
-			{ text: 'Tokenization', link: '/ai/representation/tokenization' },
-			{ text: 'Embedding', link: '/ai/representation/embedding' },
-			{ text: 'word2vec', link: '/ai/representation/word2vec' },
-			{ text: '矩阵分解视角', link: '/ai/representation/embedding-matrix-factorization' },
-			{ text: '文本嵌入', link: '/ai/representation/text-embedding' },
-			{ text: '多模态对齐', link: '/ai/representation/multimodal-alignment' },
-			{ text: '向量检索', link: '/ai/representation/vector-retrieval' }
-		]
-	},
-	{
-		text: '机制',
-		link: '/ai/mechanism/',
-		collapsed: false,
-		items: [
-			{ text: 'Attention', link: '/ai/mechanism/attention' },
-			{ text: 'Self-Attention', link: '/ai/mechanism/self-attention' },
-			{ text: 'MHA、MQA、GQA 与 MLA', link: '/ai/mechanism/attention-head-sharing' },
-			{ text: '位置表示', link: '/ai/mechanism/positional-encoding' },
-			{ text: 'RoPE', link: '/ai/mechanism/rope' },
-			{ text: '长上下文位置扩展', link: '/ai/mechanism/long-context' },
-			{ text: '稀疏注意力', link: '/ai/mechanism/sparse-attention' },
-			{ text: '归一化、残差与 Dropout', link: '/ai/mechanism/normalization-and-residual' },
-			{ text: '前馈网络与门控激活', link: '/ai/mechanism/feed-forward-and-gating' },
-			{ text: 'MoE', link: '/ai/mechanism/moe' },
-			{ text: 'LoRA', link: '/ai/mechanism/lora' }
-		]
-	},
-	{
-		text: '模型',
+		text: 'Model',
 		link: '/ai/model/',
 		collapsed: false,
 		items: [
-			{ text: 'N-gram', link: '/ai/model/n-gram' },
-			{ text: 'NPLM', link: '/ai/model/nplm' },
-			{ text: 'RNN', link: '/ai/model/rnn' },
-			{ text: 'LSTM', link: '/ai/model/lstm' },
-			{ text: 'Seq2Seq', link: '/ai/model/seq2seq' },
-			{ text: 'Transformer', link: '/ai/model/transformer' },
-			{ text: 'BERT', link: '/ai/model/bert' },
-			{ text: 'GPT', link: '/ai/model/gpt' },
-			{ text: '状态空间模型', link: '/ai/model/state-space-model' }
+			{
+				text: '基础',
+				link: '/ai/model/foundations/',
+				collapsed: true,
+				items: [
+					{ text: '数学与符号约定', link: '/ai/model/foundations/math-notation' },
+					{ text: '学习问题与分类', link: '/ai/model/foundations/learning-problem-map' },
+					{ text: '神经网络训练基础', link: '/ai/model/foundations/neural-network-basics' },
+					{ text: 'Tensor、形状与内存', link: '/ai/model/foundations/tensor-and-memory' },
+					{ text: '数值计算', link: '/ai/model/foundations/numerical-computing' },
+					{ text: 'NLP 方法演化', link: '/ai/model/foundations/nlp-history' }
+				]
+			},
+			{
+				text: '表示',
+				link: '/ai/model/representation/',
+				collapsed: true,
+				items: [
+					{ text: 'Tokenization', link: '/ai/model/representation/tokenization' },
+					{ text: 'Embedding', link: '/ai/model/representation/embedding' },
+					{ text: 'word2vec', link: '/ai/model/representation/word2vec' },
+					{ text: '矩阵分解视角', link: '/ai/model/representation/embedding-matrix-factorization' },
+					{ text: '文本嵌入', link: '/ai/model/representation/text-embedding' },
+					{ text: '多模态对齐', link: '/ai/model/representation/multimodal-alignment' },
+					{ text: '向量检索', link: '/ai/model/representation/vector-retrieval' }
+				]
+			},
+			{
+				text: '机制',
+				link: '/ai/model/mechanism/',
+				collapsed: true,
+				items: [
+					{ text: 'Attention', link: '/ai/model/mechanism/attention' },
+					{ text: 'Self-Attention', link: '/ai/model/mechanism/self-attention' },
+					{ text: 'MHA、MQA、GQA 与 MLA', link: '/ai/model/mechanism/attention-head-sharing' },
+					{ text: '位置表示', link: '/ai/model/mechanism/positional-encoding' },
+					{ text: 'RoPE', link: '/ai/model/mechanism/rope' },
+					{ text: '长上下文位置扩展', link: '/ai/model/mechanism/long-context' },
+					{ text: '稀疏注意力', link: '/ai/model/mechanism/sparse-attention' },
+					{ text: '归一化、残差与 Dropout', link: '/ai/model/mechanism/normalization-and-residual' },
+					{ text: '前馈网络与门控激活', link: '/ai/model/mechanism/feed-forward-and-gating' },
+					{ text: 'MoE', link: '/ai/model/mechanism/moe' },
+					{ text: 'LoRA', link: '/ai/model/mechanism/lora' }
+				]
+			},
+			{
+				text: '架构',
+				link: '/ai/model/architecture/',
+				collapsed: true,
+				items: [
+					{ text: 'N-gram', link: '/ai/model/architecture/n-gram' },
+					{ text: 'NPLM', link: '/ai/model/architecture/nplm' },
+					{ text: 'RNN', link: '/ai/model/architecture/rnn' },
+					{ text: 'LSTM', link: '/ai/model/architecture/lstm' },
+					{ text: 'Seq2Seq', link: '/ai/model/architecture/seq2seq' },
+					{ text: 'Transformer', link: '/ai/model/architecture/transformer' },
+					{ text: 'BERT', link: '/ai/model/architecture/bert' },
+					{ text: 'GPT', link: '/ai/model/architecture/gpt' },
+					{ text: '状态空间模型', link: '/ai/model/architecture/state-space-model' }
+				]
+			},
+			{
+				text: '评估',
+				link: '/ai/model/evaluation/',
+				collapsed: true,
+				items: [
+					{ text: '语言模型评估', link: '/ai/model/evaluation/language-model-evaluation' },
+					{ text: '向量表示分析', link: '/ai/model/evaluation/embedding-geometry' },
+					{ text: '检索评估', link: '/ai/model/evaluation/retrieval-evaluation' },
+					{ text: '生成评估', link: '/ai/model/evaluation/generation-evaluation' },
+					{ text: '长上下文评估', link: '/ai/model/evaluation/long-context-evaluation' }
+				]
+			}
 		]
 	},
 	{
-		text: 'AI Infra',
+		text: 'Infra',
 		collapsed: false,
 		items: [
 			{ text: '最小 Decoder 与 KV Cache', link: '/ai/infra/mini-transformer-and-kv-cache' },
@@ -244,23 +260,12 @@ const aiSidebar: DefaultTheme.SidebarItem[] = [
 		]
 	},
 	{
-		text: '评估',
-		link: '/ai/evaluation/',
-		items: [
-			{ text: '语言模型评估', link: '/ai/evaluation/language-model-evaluation' },
-			{ text: '向量表示分析', link: '/ai/evaluation/embedding-geometry' },
-			{ text: '检索评估', link: '/ai/evaluation/retrieval-evaluation' },
-			{ text: '生成评估', link: '/ai/evaluation/generation-evaluation' },
-			{ text: '长上下文评估', link: '/ai/evaluation/long-context-evaluation' }
-		]
-	},
-	{
-		text: 'Agent 系统',
+		text: 'Agent',
 		collapsed: false,
 		items: [
 			{
 				text: '范式与调用底座',
-				collapsed: false,
+				collapsed: true,
 				items: [
 					{ text: '执行范式', link: '/ai/agent/paradigms' },
 					{ text: '模型调用接口', link: '/ai/agent/model' },
@@ -269,7 +274,7 @@ const aiSidebar: DefaultTheme.SidebarItem[] = [
 			},
 			{
 				text: '上下文与信息供给',
-				collapsed: false,
+				collapsed: true,
 				items: [
 					{ text: '上下文工程', link: '/ai/agent/context-engineering' },
 					{ text: '上下文压缩', link: '/ai/agent/compression' },
@@ -279,7 +284,7 @@ const aiSidebar: DefaultTheme.SidebarItem[] = [
 			},
 			{
 				text: '能力、工具与管控',
-				collapsed: false,
+				collapsed: true,
 				items: [
 					{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
 					{ text: 'Skills', link: '/ai/agent/skills' },
@@ -288,7 +293,7 @@ const aiSidebar: DefaultTheme.SidebarItem[] = [
 			},
 			{
 				text: '运行时与工程接入',
-				collapsed: false,
+				collapsed: true,
 				items: [
 					{ text: '工程接入', link: '/ai/agent/integration' }
 				]
@@ -303,6 +308,78 @@ const sidebar = Object.fromEntries(
 		key === 'ai' ? aiSidebar : buildItems(key)
 	])
 )
+
+const navItems: DefaultTheme.NavItem[] = [
+	{
+		text: 'AI',
+		activeMatch: '^/ai/',
+		items: [
+			{ text: 'Model', link: '/ai/model/' },
+			{ text: 'Infra', link: '/ai/infra/mini-transformer-and-kv-cache' },
+			{ text: 'Agent', link: '/ai/agent/paradigms' }
+		]
+	},
+	{
+		text: '基础',
+		activeMatch: '^/fundamentals/',
+		items: [
+			{ text: '操作系统', link: '/fundamentals/os/memory_layout' },
+			{ text: '计算机网络', link: '/fundamentals/network/network' },
+			{ text: '编译原理', link: '/fundamentals/compiler/classic-pipeline' },
+			{ text: '数据结构', link: '/fundamentals/data_structures/bloom_filter' },
+			{ text: '算法', link: '/fundamentals/algorithms/topk' }
+		]
+	},
+	{
+		text: '语言',
+		activeMatch: '^/language/',
+		items: [
+			{ text: '运行时', link: '/language/golang/runtime/gmp' },
+			{ text: '类型系统', link: '/language/golang/type/base' },
+			{ text: '控制流', link: '/language/golang/control_flow/select' },
+			{ text: '标准库', link: '/language/golang/package/context' }
+		]
+	},
+	{
+		text: '中间件',
+		activeMatch: '^/middleware/',
+		items: [
+			{ text: 'Redis', link: '/middleware/redis/redis' },
+			{ text: 'MySQL', link: '/middleware/mysql/mysql' },
+			{ text: '消息队列', link: '/middleware/mq/mq' },
+			{ text: 'MongoDB', link: '/middleware/mongodb' },
+			{ text: 'ZooKeeper', link: '/middleware/zookeeper' }
+		]
+	},
+	{
+		text: '分布式',
+		activeMatch: '^/distributed/',
+		items: [
+			{ text: '理论基础', link: '/distributed/theory' },
+			{ text: '一致性协议', link: '/distributed/protocol' },
+			{ text: '分布式锁', link: '/distributed/lock' },
+			{ text: '数据分片', link: '/distributed/data_sharding' },
+			{ text: '分布式 ID', link: '/distributed/id' },
+			{ text: '分布式调度', link: '/distributed/scheduler' }
+		]
+	},
+	{
+		text: '系统设计',
+		activeMatch: '^/system_design/',
+		items: [
+			{ text: '学习路线', link: '/system_design/learning_map' },
+			{ text: '基础架构', link: '/system_design/base/TOPICS' },
+			{ text: '核心组件', link: '/system_design/components/cache_component/cache_component' },
+			{ text: '业务场景', link: '/system_design/scenarios/TOPICS' },
+			{ text: '工程治理', link: '/system_design/governance/TOPICS' }
+		]
+	},
+	{
+		text: '设计模式',
+		link: '/design_patterns/CreationalPatterns',
+		activeMatch: '^/design_patterns/'
+	}
+]
 
 export default withMermaid(
 	defineConfig({
@@ -351,11 +428,7 @@ export default withMermaid(
 			}
 		},
 		themeConfig: {
-			nav: sectionMeta.map(({ key, text, link }) => ({
-				text,
-				link,
-				activeMatch: `^/${key}/`
-			})),
+			nav: navItems,
 			sidebar,
 			search: {
 				provider: 'local',

@@ -37,6 +37,33 @@ export default {
 				if (target) target.classList.add('is-cite-target')
 			}
 
+			// 顶栏下拉菜单：桌面端悬停展开子菜单，直接点击一级标题本身则跳转到该模块第一项；
+			// 无 hover 的触屏端首次点击先展开，菜单已展开时再点跳转。
+			document.addEventListener(
+				'click',
+				(event) => {
+					const navButton = (event.target as Element | null)?.closest<HTMLButtonElement>(
+						'.VPNavBarMenu .VPNavBarMenuGroup > .button'
+					)
+					if (!navButton) return
+
+					const group = navButton.closest('.VPNavBarMenuGroup')
+					const firstLink = group?.querySelector<HTMLAnchorElement>('.menu a.VPLink[href]')
+					const href = firstLink?.getAttribute('href')
+					if (!href) return
+
+					const supportsHover = window.matchMedia('(hover: hover)').matches
+					const isExpanded = navButton.getAttribute('aria-expanded') === 'true'
+					if (!supportsHover && !isExpanded) return
+
+					event.preventDefault()
+					event.stopImmediatePropagation()
+					navButton.blur()
+					void context.router.go(href)
+				},
+				true
+			)
+
 			document.addEventListener('click', (event) => {
 				const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a.cs-cite__link, a.cs-ref-back')
 				if (!link) return
