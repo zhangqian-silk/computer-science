@@ -12,12 +12,13 @@
 	width: 100%;
 	border: 0;
 	border-collapse: collapse;
-	table-layout: fixed;
+	table-layout: auto;
 	background: transparent;
 }
 
-.VPDoc .vp-doc table.cs-line-table .cs-line-table__label {
-	width: 28%;
+.VPDoc .vp-doc table.cs-line-table tbody th:first-child,
+.VPDoc .vp-doc table.cs-line-table tbody td:first-child {
+	min-width: 5.5rem;
 }
 
 .VPDoc .vp-doc table.cs-line-table tr,
@@ -36,7 +37,8 @@
 	line-height: var(--cs-leading-relaxed);
 	text-align: left;
 	vertical-align: top;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
+	text-wrap: pretty;
 }
 
 .VPDoc .vp-doc table.cs-line-table th {
