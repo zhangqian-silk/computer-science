@@ -148,6 +148,93 @@ export default {
 				},
 				true
 			)
+
+			// VitePress 内置的目录高亮只在 >= 1280px 生效；
+			// 站点在 1060px–1279px 已放开右侧「本页目录」，此处补齐该区间的滚动高亮与滑块跟随。
+			const midAsideMedia = window.matchMedia('(min-width: 1060px) and (max-width: 1279.98px)')
+			let outlineRafId = 0
+
+			const syncMidWidthOutline = () => {
+				outlineRafId = 0
+				if (!midAsideMedia.matches) return
+
+				const nav = document.querySelector<HTMLElement>('.VPDocAsideOutline')
+				const content = nav?.querySelector<HTMLElement>('.content')
+				const marker = nav?.querySelector<HTMLElement>('.outline-marker')
+				if (!nav || !content || !marker) return
+
+				const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a.outline-link[href^="#"]'))
+				if (!links.length) {
+					marker.style.opacity = '0'
+					return
+				}
+
+				const scrollY = window.scrollY
+				const anchors = links
+					.map((link) => {
+						const rawHash = link.getAttribute('href') ?? ''
+						const id = decodeURIComponent(rawHash.slice(1))
+						const heading = id ? document.getElementById(id) : null
+						if (!heading) return null
+						return {
+							link,
+							heading,
+							top: heading.getBoundingClientRect().top + scrollY
+						}
+					})
+					.filter((item): item is NonNullable<typeof item> => item !== null)
+					.sort((a, b) => a.top - b.top)
+
+				if (!anchors.length) {
+					marker.style.opacity = '0'
+					return
+				}
+
+				const isBottom =
+					scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+				let activeLink: HTMLAnchorElement
+
+				if (isBottom) {
+					activeLink = anchors[anchors.length - 1].link
+				} else {
+					const offset =
+						(parseFloat(getComputedStyle(anchors[0].heading).scrollMarginTop) || 96) + 24
+					const anchorLine = scrollY + offset
+					activeLink = anchors[0].link
+					for (const item of anchors) {
+						if (item.top > anchorLine) break
+						activeLink = item.link
+					}
+				}
+
+				for (const link of links) {
+					link.classList.toggle('active', link === activeLink)
+				}
+
+				const contentRect = content.getBoundingClientRect()
+				const linkRect = activeLink.getBoundingClientRect()
+				const markerHeight = marker.offsetHeight || 18
+				const top = Math.round(linkRect.top - contentRect.top + (linkRect.height - markerHeight) / 2)
+				marker.style.top = `${top}px`
+				marker.style.opacity = '1'
+			}
+
+			const scheduleOutlineSync = () => {
+				if (outlineRafId) return
+				outlineRafId = requestAnimationFrame(syncMidWidthOutline)
+			}
+
+			window.addEventListener('scroll', scheduleOutlineSync, { passive: true })
+			window.addEventListener('resize', scheduleOutlineSync, { passive: true })
+			midAsideMedia.addEventListener('change', scheduleOutlineSync)
+
+			const prevAfterRouteChange = context.router.onAfterRouteChange
+			context.router.onAfterRouteChange = async (to) => {
+				await prevAfterRouteChange?.(to)
+				requestAnimationFrame(() => requestAnimationFrame(syncMidWidthOutline))
+			}
+
+			requestAnimationFrame(() => requestAnimationFrame(syncMidWidthOutline))
 		}
 	}
 } satisfies Theme
