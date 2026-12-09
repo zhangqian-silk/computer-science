@@ -1,275 +1,203 @@
 ---
-title: Agent 工程接入
-prev: false
-next: false
+pageClass: cs-article
 ---
 
-<style>
-/* 保留参考手册的编号、栈图、矩阵、时间线和树形布局；样式只作用于本页。 */
-.vp-doc .ca { color: var(--cs-color-text); line-height: var(--cs-leading-relaxed); min-width: 0; }
-.vp-doc .ca-header { border-bottom: 2px solid var(--cs-color-text); padding-bottom: var(--cs-space-8); }
-.vp-doc .ca-header h1 { margin: 0; line-height: var(--cs-leading-tight); }
-.vp-doc .ca-header em { color: var(--cs-color-brand); font-style: normal; }
-.vp-doc .ca-sec { padding: var(--cs-space-9) 0; border-bottom: var(--cs-border); }
-.vp-doc .ca-sec-head { align-items: baseline; margin-bottom: var(--cs-space-6); }
-.vp-doc .ca-sec-head h2 { margin: 0; padding: 0; border: 0; line-height: var(--cs-leading-tight); }
-.vp-doc .ca-sec-num { flex: none; border: 1px solid var(--cs-color-brand); padding: var(--cs-space-1) var(--cs-space-3); color: var(--cs-color-brand); font: bold var(--cs-text-xs)/var(--cs-leading-normal) var(--cs-font-mono); }
-.vp-doc .ca p { margin: var(--cs-space-6) 0; }
-.vp-doc .ca h3 { margin: var(--cs-space-8) 0 var(--cs-space-5); }
-.vp-doc .ca h4 { margin: 0 0 var(--cs-space-4); }
-.vp-doc .ca-grid { margin: var(--cs-space-6) 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-.vp-doc .ca-card { min-width: 0; padding: var(--cs-space-6); border: var(--cs-border); background: var(--cs-color-bg); }
-.vp-doc .ca-card p { font-size: var(--cs-text-base); margin: var(--cs-space-3) 0; }
-.vp-doc .ca-stack { margin: var(--cs-space-6) 0; border: var(--cs-border-strong); }
-.vp-doc .ca-layer { display: grid; grid-template-columns: 3rem 9rem minmax(0, 1fr); border-bottom: var(--cs-border); }
-.vp-doc .ca-layer:last-child { border-bottom: 0; }
-.vp-doc .ca-lv { display: grid; place-items: center; background: var(--cs-color-brand); color: var(--cs-color-on-brand); font: bold var(--cs-text-xs)/var(--cs-leading-normal) var(--cs-font-mono); }
-.vp-doc .ca-ln, .vp-doc .ca-ld { padding: var(--cs-space-5); }
-.vp-doc .ca-ln { font-weight: 700; border-right: var(--cs-border); }
-.vp-doc .ca-ld { color: var(--cs-color-text-muted); font-size: var(--cs-text-base); }
-.vp-doc .ca-ld small { display: block; margin-top: var(--cs-space-2); font: var(--cs-text-xs)/var(--cs-leading-normal) var(--cs-font-mono); }
-.vp-doc .ca-callout { border-left: 3px solid var(--cs-color-brand); padding: var(--cs-space-5) var(--cs-space-6); background: var(--cs-color-brand-soft); margin: var(--cs-space-6) 0; }
-.vp-doc .ca-callout--warn { border-left-color: var(--cs-color-warning); background: var(--cs-color-warning-soft); }
-.vp-doc .ca-callout b { display: block; margin-bottom: var(--cs-space-3); }
-.vp-doc .ca-callout p { margin: 0; }
-.vp-doc .ca-tw { overflow-x: auto; margin: var(--cs-space-6) 0; border: var(--cs-border); }
-.vp-doc .ca-tw table { display: table; border-collapse: collapse; width: 100%; min-width: 38rem; margin: 0; font-size: var(--cs-text-base); }
-.vp-doc .ca-tw caption { text-align: left; padding: var(--cs-space-5); font-weight: 700; }
-.vp-doc .ca-tw th { background: var(--cs-color-text); color: var(--cs-color-bg); text-align: left; font-size: var(--cs-text-xs); }
-.vp-doc .ca-tw td, .vp-doc .ca-tw th { padding: var(--cs-space-5); border: var(--cs-border); line-height: var(--cs-leading-normal); }
-.vp-doc .ca-tw tbody tr { background: var(--cs-color-bg); }
-.vp-doc .ca-tw tbody tr:nth-child(even) { background: var(--cs-color-bg-soft); }
-.vp-doc .ca-tree { white-space: pre; overflow-x: auto; padding: var(--cs-space-6); border-left: 3px solid var(--cs-color-brand); background: var(--cs-color-bg-soft); color: var(--cs-color-text); font: var(--cs-text-base)/var(--cs-leading-relaxed) var(--cs-font-mono); margin: var(--cs-space-6) 0; }
-.vp-doc .ca-tl { list-style: none; padding: 0; margin: var(--cs-space-6) 0; }
-.vp-doc .ca-tl li { position: relative; display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--cs-space-6); padding: 0 0 var(--cs-space-7); margin: 0; }
-.vp-doc .ca-tl li::before { content: ""; position: absolute; left: 5rem; top: var(--cs-space-2); bottom: 0; border-left: var(--cs-border-strong); }
-.vp-doc .ca-tl li:last-child::before { bottom: auto; height: var(--cs-space-3); }
-.vp-doc .ca-tl-label { color: var(--cs-color-brand); font: bold var(--cs-text-xs)/var(--cs-leading-normal) var(--cs-font-mono); }
-.vp-doc .ca-tl-body { padding-left: var(--cs-space-3); }
-.vp-doc .ca-tl-body b { display: block; }
-.vp-doc .ca-tl-body p { margin: var(--cs-space-2) 0 0; font-size: var(--cs-text-base); color: var(--cs-color-text-muted); }
-.vp-doc .ca [tabindex="0"]:focus-visible { outline: var(--cs-focus-ring-width) solid var(--cs-color-brand); outline-offset: var(--cs-focus-ring-offset); }
-@media (max-width: 640px) {
-	.vp-doc .ca-layer { grid-template-columns: 2.5rem minmax(0, 1fr); }
-	.vp-doc .ca-lv { grid-row: span 2; }
-	.vp-doc .ca-ln { border-right: 0; padding-bottom: 0; }
-	.vp-doc .ca-ld { padding-top: var(--cs-space-2); }
-	.vp-doc .ca-sec-head { flex-wrap: wrap; }
-	.vp-doc .ca-sec-head h2 { flex: 1; min-width: 0; }
-}
-</style>
+# Agent 工程接入
 
-<div class="ca">
+把一个能跑通演示的 Agent 真正接进业务应用、桌面编辑器或后台调度系统，难题往往不在模型本身，而在模型之外的整套 **Harness**（外层运行时框架）与边界治理：宿主怎么提交任务、怎么实时接住流式进展与双向审批、断线或换模型后怎么不重做已发生的外部动作，以及怎么把文件系统、网络和凭据死死锁在可控范围内 [1][2]。
 
-<header class="ca-header">
-<h1>Agent <em>工程接入</em></h1>
-<p>基于大语言模型的 Agent 围绕任务运行「决策—执行—观察」循环：模型提出动作，运行时校验、授权并执行，再将结果返回模型。工程接入是在业务应用、交互客户端或调度系统与 Agent 运行时之间建立调用契约，管理任务输入、会话状态、操作权限、执行环境与任务结果。</p>
-<p>宿主负责用户交互或业务编排，运行时负责执行循环，工具连接搜索、文档、业务 API 或代码环境。Coding Agent 是其中以代码修改为目标的一类；文件编辑和终端控制属于场景能力，不是所有 Agent 接入的前提。</p>
-<p>接入方式决定宿主能够观察和控制哪些状态；沙箱限定动作能够触及的资源；持久化与验收机制决定故障后能否继续，以及任务是否真正完成。</p>
-</header>
+工程接入的第一步，是把混成一团的「调 Agent」拆成五层正交职责——**模型生成、Runtime / Harness、应用协议、通信通道与资源隔离**。编程类 Agent（Coding Agent）只是带文件编辑和终端工具的一个子类；面向工单、文档、数据或审批的通用业务 Agent，同样遵循这套接入模型。
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">01</span><h2 id="boundaries">职责划分与调用方向</h2></div>
-<p>模型接口、Agent 运行时、应用协议、传输和隔离分别承担不同职责。下图是职责分类，不是固定的网络协议栈；隔离边界横跨运行时及其工具，SDK 则可能封装其中多个部分。</p>
-<div class="ca-stack" role="group" aria-label="接入系统的五类职责">
-<div class="ca-layer"><div class="ca-lv">模型</div><div class="ca-ln">生成接口</div><div class="ca-ld">接收上下文，生成回答或工具调用提议。调用提议本身不执行操作。<small>消息 · 工具说明 · 输出约束</small></div></div>
-<div class="ca-layer"><div class="ca-lv">执行</div><div class="ca-ln">Runtime / Harness</div><div class="ca-ld">维护执行循环，调度工具，组装上下文，实施权限、预算与终止条件。<small>工具执行 · 任务状态 · 验收</small></div></div>
-<div class="ca-layer"><div class="ca-lv">语义</div><div class="ca-ln">应用协议</div><div class="ca-ld">约定会话、事件、审批与取消。JSON-RPC 提供消息封装，ACP 等协议进一步定义方法和生命周期。<small>ACP · 产品原生协议 · 产品特定 JSON 事件流</small></div></div>
-<div class="ca-layer"><div class="ca-lv">传输</div><div class="ca-ln">通信通道</div><div class="ca-ld">传递字节或事件。分帧由通道上使用的协议约定；PTY 还提供终端语义。<small>stdio 管道 · PTY · HTTP/SSE · WebSocket</small></div></div>
-<div class="ca-layer"><div class="ca-lv">边界</div><div class="ca-ln">资源隔离</div><div class="ca-ld">限制文件、网络、凭据和系统调用的可达范围。接口相同不意味着权限相同。<small>进程沙箱 · 容器 · 虚拟机</small></div></div>
-</div>
-<p>更换通信通道不应改变操作含义，但会改变断线、认证和进程生命周期的处理方式。更换运行时则可能改变工具、审批与恢复能力，需要重新检查协议映射。</p>
-<div class="ca-grid infra-cards">
-<div class="ca-card"><h3>宿主 ↔ Agent</h3><p>宿主提交任务并接收进展；Agent 按契约请求审批或补充输入。接口可以是进程内调用或远程服务；ACP 是面向代码编辑器与 Coding Agent 的协议实例，并非通用接入的必选项。[2]</p></div>
-<div class="ca-card"><h3>Agent ↔ 工具服务</h3><p>MCP 提供工具与资源等能力的发现和交互。它不是编辑器会话协议，但一个完整 Agent 也可以被包装为 MCP 工具。[3]</p></div>
-<div class="ca-card"><h3>Agent ↔ Agent</h3><p>委派需要明确输入、结果、权限和共享状态。独立上下文不等于资源隔离，多个执行者仍可能修改同一文档、业务记录或工作区。</p></div>
-</div>
-</section>
+---
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">02</span><h2 id="integration-surfaces">接入方式与控制能力</h2></div>
-<p>接入首先区分自建运行时与复用现有运行时。复用时再检查其程序接口、事件、审批和恢复契约。SDK 是封装形式，ACP 是应用协议，两者可以叠加使用；MCP 的工具扩展方向已在前节区分，不与宿主接入方式并列评分。</p>
-<div class="ca-tw" tabindex="0" role="region" aria-label="接入方式对照，可横向滚动">
-<table>
-<caption>同一控制问题下的实现取舍</caption>
-<thead><tr><th scope="col">方式</th><th scope="col">状态与控制</th><th scope="col">接入代价</th><th scope="col">适用条件</th></tr></thead>
-<tbody>
-<tr><td>模型 API + 自建 harness</td><td>宿主自行定义工具、审批、状态与恢复</td><td>控制范围大，也要自行实现安全、工具执行与故障处理</td><td>现有运行时不能满足业务约束</td></tr>
-<tr><td>SDK</td><td>通过类型化方法、事件或回调接入；能力取决于底层运行时</td><td>减少协议处理代码，受语言、版本和封装范围约束</td><td>语言匹配，SDK 覆盖所需能力</td></tr>
-<tr><td>远程任务 API</td><td>提交任务、查询状态、获取结果；按契约提供事件订阅、补充输入与取消</td><td>执行环境由服务端管理；需处理身份、网络故障、重复提交与结果保留</td><td>业务系统、跨语言服务、后台长任务</td></tr>
-<tr><td>Headless CLI</td><td>启动子进程，读取结构化输出；续跑和审批取决于具体接口</td><td>部署直接，需管理进程、输出分帧与版本兼容</td><td>CI、批处理、非交互任务</td></tr>
-<tr><td>产品原生 RPC / app-server</td><td>使用产品提供的会话、事件和审批方法</td><td>覆盖产品特有能力，但绑定其方法集</td><td>单一运行时的深度集成</td></tr>
-<tr><td>ACP</td><td>使用编辑器与 Coding Agent 的会话接口；可选能力在初始化时协商</td><td>减少重复适配；产品独有能力仍需扩展或降级</td><td>代码编辑器与 Coding Agent 的互操作</td></tr>
-<tr><td>PTY</td><td>读取终端输出、发送输入；任务状态可能需要从画面推断</td><td>不依赖专用 API，但依赖终端行为、界面布局和完成判定</td><td>缺少结构化接口，或需要展示真实终端</td></tr>
-</tbody>
-</table>
-</div>
-<p>是否支持中途审批、明确的任务结束事件和会话恢复，比接口名称更能决定选型。单向进度流也可以通过独立 HTTP 请求回传审批；关键是应用契约是否提供完整回路，而不是必须使用某种传输。</p>
-<h3>原生协议与适配器</h3>
-<p>原生实现直接访问运行时状态；适配器在外部协议与已有入口之间转换。适配器便于独立升级，但只能映射底层已暴露的能力。接入前逐项检查任务与会话映射、结果格式、取消传播、审批以及工具配置；文件与终端委派只在对应场景检查。不能把某一个适配器的能力缺口归纳为所有适配器的限制。</p>
-<h3>PTY 与非交互 CLI</h3>
-<p>复杂 TUI 会移动光标和局部重绘，单纯剥离 ANSI 或匹配输出字符串未必能还原画面，必要时使用终端模拟器维护屏幕网格。PTY 子进程仍有退出状态，但持续运行的 TUI 内部一次任务完成，未必会退出进程；提示符、静默窗口与超时只能作为启发式证据。</p>
-<p>供程序调用的 CLI 应提供明确的非交互模式、结构化结果、退出码和输出上限。缺少必需参数时返回错误，避免停在输入提示上；终端尺寸变化、子进程退出与任务验收应分别处理。</p>
-</section>
+## 五层架构与调用方向
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">03</span><h2 id="protocol-and-session">协议生命周期与会话状态</h2></div>
-<p>接入契约应分别标识调用、任务与会话：一次调用可以创建长时间运行的任务，一个会话也可以包含多次任务。网络请求返回不等于任务完成；不需要连续对话的任务，也不必建立持久会话。</p>
-<p>使用 JSON-RPC 时，request 带有 <code>id</code>，接收方以相同标识返回结果或错误；notification 不带 <code>id</code>，不应得到响应。取消是应用层操作，可以被定义为请求或通知，并不是第三种 JSON-RPC 消息封装。JSON-RPC 只是可选封装，不是 Agent 接入的前提。[1]</p>
-<h3>会话与审批回路</h3>
-<p>下列流程是带会话与审批的接入设计示意，不是统一协议要求。无状态任务可以省略会话步骤；固定能力可以由版本契约约定。ACP 等具体协议提供各自的方法和生命周期，不能直接套用到所有运行时。[2]</p>
-<ol class="ca-tl" aria-label="宿主与 Agent 的会话交互顺序">
-<li><span class="ca-tl-label">01 · 初始化</span><div class="ca-tl-body"><b>宿主 ↔ Agent：版本与能力协商</b><p>确认支持的功能；认证按实现要求完成。未声明的可选能力不能直接假定可用。</p></div></li>
-<li><span class="ca-tl-label">02 · 会话</span><div class="ca-tl-body"><b>宿主 → Agent：按需新建或恢复会话</b><p>建立会话标识、资源范围及相关配置；恢复能力与新建能力分别判断。</p></div></li>
-<li><span class="ca-tl-label">03 · 执行</span><div class="ca-tl-body"><b>宿主提交任务，Agent 返回进展与结果</b><p>输入包含目标、业务参数和约束；消息增量、工具状态等更新可能交错到达，客户端按任务和条目标识归并。</p></div></li>
-<li><span class="ca-tl-label">04 · 审批</span><div class="ca-tl-body"><b>Agent → 宿主：权限请求；宿主 → Agent：决定</b><p>允许则回到执行流程，拒绝则停止该动作或选择其他路径。审批结果必须绑定具体动作，不能授权后再静默更换参数。</p></div></li>
-<li><span class="ca-tl-label">05 · 终止</span><div class="ca-tl-body"><b>正常返回或取消后确认终止</b><p>发出取消不等于工具已经停止；客户端还需接收明确终态。进程、会话和一轮任务的生命周期分别管理。</p></div></li>
-</ol>
-<p>任务输入应明确目标资源、允许动作与完成条件；结果应区分回答、产物和已执行的外部动作。例如文档更新需要返回文档标识与版本，不能仅凭「已完成」文本验收。文件委派还需约定路径基准、行号基数及读取磁盘还是编辑器未保存内容，防止观察与修改目标不一致。</p>
-<h3>流式分帧与背压</h3>
-<div class="ca-grid infra-cards">
-<div class="ca-card"><h4>分帧与校验</h4><p>JSONL/NDJSON 需要跨读取缓冲，并处理一次读取中的多条记录。限制单条大小；EOF 残留只有在协议允许且 JSON 完整时才接受，否则报告截断。</p></div>
-<div class="ca-card"><h4>数据与日志</h4><p>子进程接入可约定 stdout 承载协议、stderr 承载诊断；远程服务则分离响应载荷与服务日志。日志混入协议流会破坏解析，不同通道也不能被当成天然有序的单一事件序列。</p></div>
-<div class="ca-card"><h4>背压与重建</h4><p>使用有界队列。展示刷新可以合并，但原始增量只有在可重放或存在完整快照时才能丢弃。完成事件可能只有状态，不一定带完整消息。</p></div>
-</div>
-<h3>恢复对象</h3>
-<div class="ca-tw" tabindex="0" role="region" aria-label="会话恢复对象，可横向滚动">
-<table>
-<thead><tr><th scope="col">对象</th><th scope="col">保存内容</th><th scope="col">恢复边界</th></tr></thead>
-<tbody>
-<tr><td>对话与任务状态</td><td>消息、工具记录、待审批动作、预算</td><td>历史可恢复，不证明记录之外的动作没有发生</td></tr>
-<tr><td>运行环境</td><td>工具与模型配置、资源范围、连接或进程状态</td><td>配置可重建，失效连接与已退出进程的内存不能仅靠日志恢复</td></tr>
-<tr><td>业务资源与外部系统</td><td>资源版本、产物、外部操作标识</td><td>会话恢复不自动回滚文档、业务记录或已发送消息</td></tr>
-</tbody>
-</table>
-</div>
-<p>实现若提供 resume 与 fork，需分别确认其续跑和分支范围。对话历史分叉不意味着外部资源也被复制；多个分支可能仍然操作同一业务记录。Coding Agent 的独立 worktree 只能隔离对应代码文件，不能隔离共享的数据库或远端服务。</p>
-</section>
+SDK 常把中间几层打包在一起，而资源隔离则横跨运行时与它派生的全部子进程：
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">04</span><h2 id="security">授权与隔离边界</h2></div>
-<p>授权决定当前主体是否可以执行具体动作，隔离限制执行环境实际能够访问哪些资源。两者互补：已获批准的命令也可能包含错误，沙箱允许访问的资源也不应自动获得业务层授权。</p>
-<div class="ca-grid infra-cards">
-<div class="ca-card"><h4>提示与规则</h4><p>提示词表达操作约定，不能作为强制边界。执行前的程序校验可以确定地拒绝动作，但效果取决于解析是否正确、所有等价路径是否被覆盖。</p></div>
-<div class="ca-card"><h4>人工审批</h4><p>审批绑定主体、动作参数、目标和有效期。无人在场的任务应预先定义允许范围；不弹审批不等于允许全部操作。</p></div>
-<div class="ca-card"><h4>资源隔离</h4><p>通过文件系统权限、进程隔离和网络出口限制约束实际访问。远端工具在自己的执行环境中授权，不自动继承本地沙箱。</p></div>
-</div>
-<h3>隔离范围</h3>
-<div class="ca-tw" tabindex="0" role="region" aria-label="隔离范围对照，可横向滚动">
-<table>
-<thead><tr><th scope="col">边界</th><th scope="col">覆盖对象</th><th scope="col">未覆盖部分与代价</th></tr></thead>
-<tbody>
-<tr><td>单个命令沙箱</td><td>指定命令及受限的派生进程</td><td>其他文件工具、hooks 和远端服务必须另行治理</td></tr>
-<tr><td>运行时进程沙箱</td><td>被纳入策略的运行时与本地子进程</td><td>不包含已在外部运行的工具服务；需要检查继承、代理和逃逸路径</td></tr>
-<tr><td>容器</td><td>指定挂载、进程与网络视图</td><td>通常共享宿主内核；特权、宿主挂载或控制套接字会削弱边界</td></tr>
-<tr><td>虚拟机 / microVM</td><td>独立来宾内核与执行环境</td><td>仍需治理宿主共享目录、凭据与网络；增加镜像、启动和资源成本</td></tr>
-</tbody>
-</table>
-</div>
-<p>隔离强度应由任务信任程度、资源价值和部署条件决定。上述边界针对执行环境；只通过业务 API 操作的 Agent，还需由目标服务实施租户、对象和操作级权限，容器不能代替这些检查。</p>
-<ul>
-<li><strong>文件：</strong>限制可写目录，对运行时配置、凭据和执行钩子实施额外保护。路径规范化只是预检查，还需防检查后符号链接被替换等竞争条件。</li>
-<li><strong>网络：</strong>模型请求出口与工具执行出口分别治理。域名白名单之外还要检查重定向、地址解析及目标服务的访问权限。</li>
-<li><strong>凭据：</strong>按任务提供最小范围、短时有效的凭据，避免全量继承环境变量。代理隐藏密钥并不消除其代为执行操作的权限。</li>
-</ul>
-<div class="ca-callout ca-callout--warn">
-<b>不可信内容与外部动作</b>
-<p>网页、文档、业务消息、仓库文本和工具结果是数据，不能自行提升指令优先级或授予权限。沙箱内仍可发生误修改；若环境同时具备敏感信息和外发能力，也仍有泄漏风险。摘要和内容标记可以降低暴露量，但不是消除 Prompt Injection 的安全保证。</p>
-</div>
-</section>
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 306" role="img" aria-labelledby="ig-t-stack ig-d-stack">
+			<title id="ig-t-stack">Agent 工程接入的五层职责与三类调用方向</title>
+			<desc id="ig-d-stack">左侧按五层正交职责自上而下排列：模型生成接口、Runtime Harness、应用协议、通信通道以及横跨底层的资源隔离边界；右侧对照三类完全不同的调用方向：宿主与 Agent、Agent 与工具服务、Agent 与子 Agent。</desc>
+			<defs>
+				<marker id="ig-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="492" height="274" rx="10"/>
+			<text class="t-kicker t-br" x="30" y="38">FIVE RESPONSIBILITIES · 五层职责分工</text>
+			<rect class="zone-subtle" x="526" y="16" width="278" height="274" rx="10"/>
+			<text class="t-kicker" x="540" y="38">DIRECTIONS · 三类调用方向</text>
+			<path class="ln-br" d="M494 128L540 94" marker-end="url(#ig-ah-br)"/>
+			<path class="ln" d="M494 172L540 172" marker-end="url(#ig-ah-m)"/>
+			<path class="ln" d="M494 218L540 242" marker-end="url(#ig-ah-m)"/>
+			<rect class="card" x="30" y="50" width="464" height="38" rx="6"/>
+			<text class="t-s t-b" x="44" y="73">1. 模型接口</text>
+			<text class="t-xs t-m" x="150" y="73">接收上下文，产出回复或调用提议（提议本身不产生副作用）</text>
+			<rect class="card-accent" x="30" y="96" width="464" height="38" rx="6"/>
+			<text class="t-s t-b t-br" x="44" y="119">2. Runtime / Harness</text>
+			<text class="t-xs t-m" x="190" y="119">维护执行循环、装配上下文、落权限与预算</text>
+			<rect class="card" x="30" y="142" width="464" height="38" rx="6"/>
+			<text class="t-s t-b" x="44" y="165">3. 应用协议</text>
+			<text class="t-xs t-m" x="150" y="165">定义会话、事件、审批与取消（JSON-RPC / ACP / 原生协议）</text>
+			<rect class="card" x="30" y="188" width="464" height="38" rx="6"/>
+			<text class="t-s t-b" x="44" y="211">4. 通信通道</text>
+			<text class="t-xs t-m" x="150" y="211">搬运字节与分帧（stdio · HTTP/SSE · WebSocket · PTY）</text>
+			<rect class="card-soft dash" x="30" y="234" width="464" height="42" rx="6"/>
+			<text class="t-s t-b" x="44" y="259">5. 资源隔离</text>
+			<text class="t-xs t-m" x="150" y="259">锁定文件、网络、凭据与系统调用（沙箱 · 容器 · microVM）</text>
+			<rect class="card-accent" x="544" y="54" width="244" height="68" rx="6"/>
+			<text class="t-s t-b t-br" x="558" y="76">宿主 ↔ Agent（主接入面）</text>
+			<text class="t-xs t-m" x="558" y="95">提交任务、收流式进展、处理审批</text>
+			<text class="t-xs t-m" x="558" y="111">例：原生 RPC · 远程任务 API · ACP</text>
+			<rect class="card" x="544" y="138" width="244" height="64" rx="6"/>
+			<text class="t-s t-b" x="558" y="160">Agent ↔ 工具服务（能力扩展）</text>
+			<text class="t-xs t-m" x="558" y="179">跨进程发现并调用工具与只读资源</text>
+			<text class="t-xs t-m" x="558" y="194">例：MCP（非编辑器会话协议）</text>
+			<rect class="card" x="544" y="218" width="244" height="58" rx="6"/>
+			<text class="t-s t-b" x="558" y="240">Agent ↔ Agent（任务委派）</text>
+			<text class="t-xs t-m" x="558" y="259">独立上下文 ≠ 隔离共享业务资源</text>
+		</svg>
+	</div>
+	<figcaption>示意：换传输通道不应改变业务语义，换运行时却必须重核工具、审批与恢复边界；接入选型前先分清属于哪条调用方向。</figcaption>
+</figure>
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">05</span><h2 id="editing-and-recovery">工具执行契约与故障恢复</h2></div>
-<p>工具执行契约应明确目标资源、参数、前置条件、权限、返回结果与副作用。结构化参数便于校验，但不能替代目标服务授权；同一动作若还能通过 shell 或其他工具完成，也需要覆盖这些执行路径。</p>
-<div class="ca-tw" tabindex="0" role="region" aria-label="工具副作用与恢复边界，可横向滚动">
-<table>
-<thead><tr><th scope="col">动作</th><th scope="col">执行前提</th><th scope="col">验收与恢复边界</th></tr></thead>
-<tbody>
-<tr><td>查询与检索</td><td>数据访问范围、过滤条件和结果上限</td><td>保留来源与查询条件；重复查询可能因数据更新而得到不同结果</td></tr>
-<tr><td>文档或业务记录更新</td><td>对象标识、预期版本与字段约束</td><td>返回更新后的版本；冲突时重新读取，不静默覆盖并发修改</td></tr>
-<tr><td>消息发送或外部任务创建</td><td>目标、授权与重复提交策略</td><td>保存服务端操作标识；超时后先查询状态，已送达消息通常不能视为可回滚</td></tr>
-<tr><td>文件编辑与命令执行</td><td>路径、原始版本、执行环境和权限</td><td>检查实际差异与测试结果；部分写入和派生进程需单独清理</td></tr>
-</tbody>
-</table>
-</div>
-<p>在代码编辑场景，整文件替换、SEARCH/REPLACE、diff 或结构感知编辑只是不同的修改表达。应用前仍需检查版本与定位条件，应用后进行测试。Git 检查点可帮助恢复已纳入记录的文件，但不覆盖忽略文件、未记录修改和远端副作用。</p>
-<h3>执行与持久化顺序</h3>
-<ol class="ca-tl" aria-label="授权、执行、记录与恢复的先后关系">
-<li><span class="ca-tl-label">01 · 提议</span><div class="ca-tl-body"><b>生成调用，校验参数与前置状态</b><p>尚未执行动作；失败可重新生成。重新生成的动作可能不同，仍须重新校验。</p></div></li>
-<li><span class="ca-tl-label">02 · 授权</span><div class="ca-tl-body"><b>绑定具体参数并记录审批</b><p>需要跨进程等待时持久化待审批状态。恢复后重新检查权限与目标资源版本是否仍有效。</p></div></li>
-<li><span class="ca-tl-label">03 · 执行</span><div class="ca-tl-body"><b>在受限环境中产生副作用</b><p>结果未返回时不能假定没有执行。外部请求可能已成功，本地进程也可能部分修改文件。</p></div></li>
-<li><span class="ca-tl-label">04 · 记录</span><div class="ca-tl-body"><b>持久化结果，再供后续恢复使用</b><p>动作与本地记录之间可能存在故障窗口。追加日志仍需完整性检查和落盘策略，不天然等于原子持久化。</p></div></li>
-</ol>
-<p>恢复时优先查询真实状态，再决定继续、补偿或重试。外部系统支持幂等键时，键必须绑定同一操作；任务标识本身不能防止工具重复执行。暂态错误可以退避重试，但未知副作用必须先确认，持久化检查点也不代表任意执行点都能精确续跑。</p>
-<h3>Hook、取消与审计</h3>
-<p>Hook 可以在工具前校验或改写参数，在工具后追加检查结果。其能力由产品契约决定；脚本报错、退出码、结构化拒绝及超时的默认处置需要分别验证。改写后的动作须重新授权，审计同时记录原始提议与实际执行参数。</p>
-<p>工具、turn 和整任务分别设定时间与费用上限。取消应传播到整个受控执行单元，例如进程组、作业对象或容器，并确认终止与清理结果。后台服务需要独立的生命周期，不能一律按短命令超时回收。</p>
-<p>审计记录主体、任务标识、动作、审批、耗时、结果摘要、资源版本和用量，并对敏感入参脱敏。请求响应、任务终态与业务验收分别表达「调用返回」「运行结束」和「目标达成」，三者不能互相代替；子进程退出码也只描述进程结果。</p>
-</section>
+把方向分清楚能避免最常见的协议错配：**宿主 ↔ Agent** 用原生 RPC、远程任务接口或 **ACP**（Agent Client Protocol，面向编辑器与 Coding Agent 的会话协议）[3]；**Agent ↔ 工具服务** 用 **MCP**（Model Context Protocol）[4]；**Agent ↔ Agent** 则要防范「独立窗口共享同一份外部文件或数据库」引起的并发写冲突。
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">06</span><h2 id="context-and-cost">上下文预算与缓存复用</h2></div>
-<p>上下文包含本轮实际提交的指令、历史、工具说明与观察。全量记录用于审计和恢复，不必全部进入每次模型请求。缩减输入需保留当前任务约束、未完成动作及证据定位，避免把最近一次工具结果当成所有历史事实的替代品。</p>
-<pre class="ca-tree" tabindex="0" role="region" aria-label="上下文预算处理流程">工具结果产生
-  │ 分页、字段选择、截断标记；完整内容可按需取回
-  ▼
-组装本轮上下文
-  ├─ 预算充足 → 继续执行
-  └─ 超预算   → 移除确认无关或已被替代的内容
-                   ├─ 已满足预算 → 继续执行
-                   └─ 仍超预算   → 摘要并保留证据索引
-                                      ├─ 校验通过 → 继续执行
-                                      └─ 反复失败 → 停止重试，保留状态</pre>
-<p>规则裁剪不增加模型调用，但仍可能丢失信息；模型摘要增加调用成本，也不保证事实保真。子 Agent 可以隔离探索上下文，却会带来额外调用、摘要失真和共享资源冲突，应在子任务能够独立验收时使用。</p>
-<h3>前缀稳定性</h3>
-<p>前缀缓存复用重复输入对应的计算。稳定规则和工具定义通常放在前部，动态信息放在后部；前缀中发生变化，会缩短可复用范围，并非必然让所有缓存归零。缓存标记、最短长度、有效期和路由条件由供应商决定；存在自动缓存与显式控制等不同方式，不能把某一方式写成统一要求。[4]</p>
-<pre class="ca-tree" tabindex="0" role="region" aria-label="稳定前缀和动态尾部关系">稳定规则 / 工具定义 → 固定示例 → 已有历史 → 本轮变化
-└──────────── 可复用的公共前缀 ───────────┘
-                                   变化从这里开始 ──▶</pre>
-<p>只有在相同输入、相同计费口径下才能比较成本。若供应商把输入互斥地分为普通输入、缓存写入和缓存读取，则按三类 token 数分别乘以对应单价后求和；其他计费方式应按供应商定义拆分。输出、工具、子 Agent 和重试费用另计，不能仅凭输入 token 总量推断收益。</p>
-<div class="ca-callout">
-<b>预算与计量</b>
-<p>任务侧记录输入、输出和费用上限；调用侧记录缓存命中量、有效期、工具结果体积和失败重试。工具按需加载减少常驻上下文，但动态改变工具列表也可能缩短稳定前缀，需要按实际命中率与任务正确率评估。</p>
-</div>
-</section>
+### Harness 落地原则
 
-<section class="ca-sec">
-<div class="ca-sec-head cs-row"><span class="ca-sec-num">07</span><h2 id="platform">多客户端平台与部署边界</h2></div>
-<p>平台化在单个运行时之外增加认证、路由、配额和执行环境管理。以下结构是一种可选拆分：调用量较少、单用户且无跨进程恢复要求时，宿主可以直接启动运行时，无需先建立独立网关与 worker 池。</p>
-<pre class="ca-tree" tabindex="0" role="region" aria-label="平台请求与恢复路径">业务应用 / 交互客户端 / 任务调度器
-      │ 请求与身份
-      ▼
-网关：认证、配额、会话路由
-      │ 控制协议；事件与审批沿连接返回
-      ▼
-适配层：协议转换、有界队列、多客户端审批仲裁
-      │
-      ▼
-执行单元：Agent 运行时 + 受限资源访问 + 工具权限
-      │ 保存 / 恢复
-      ▼
-状态存储：任务与会话记录、资源版本、产物、外部操作标识</pre>
-<p>会话不是进程或租户的同义词。有状态连接可能需要路由到原 worker；迁移则要求恢复运行时配置、资源访问条件和待执行状态。是否每个会话独占进程，由隔离目标与运行时实现决定，不能从「协议有状态」直接推出。</p>
-<ul>
-<li><strong>并发写入：</strong>对同一资源使用版本检查、锁或串行执行；仅按 session ID 分流不能防文档、业务记录或文件冲突。</li>
-<li><strong>审批仲裁：</strong>指定具有授权资格的客户端，记录决定并使重复回答失效；断线或无人审批时明确超时策略。</li>
-<li><strong>跨租户隔离：</strong>业务对象、执行环境、凭据、日志与缓存权限均需检查，不把共享会话存储当作共享访问权限。</li>
-<li><strong>交付边界：</strong>产出草稿、建议或变更计划与实际生效分别授权；发送消息、更新业务记录和发布产物不能由「已生成结果」自动推出。</li>
-</ul>
-<h3>接入验收与版本范围</h3>
-<p>接入前固定运行时版本及协议 schema，验证正常完成、拒绝审批、取消、部分写入后断线、重连、重复请求、超大输出和队列饱和。参数、默认权限、恢复范围及 SDK 暴露能力随实现变化；此处的职责与失败边界不代替具体版本的契约测试。</p>
-<p>持久审批、外部幂等和业务状态恢复需要宿主、运行时与目标服务共同实现，不能仅由界面或传输协议保证。</p>
-</section>
+在接入具体业务前，还应先用「**任务清晰度 × 验证自动化程度**」把需求落位：软件工程之所以最早跑通自主 Coding Agent，核心在于编译器、类型系统、测试套件和 Git 天然构成了极强的自动验证与回滚基础设施。任何业务接入都应尽量把任务推向「目标明确、可自动验收」象限，守住四条 Harness 工程原则：可执行约束优先于提示词、优先投资自动验证、把自动化校验反馈做成**响应快、通过时安静、失败时精准给出修复指引**，以及同时检查最终结果与执行过程（防止「删掉测试让构建通过」这类作弊）[2][5]。
 
-<section class="ca-sec">
-<h2 id="references">参考依据</h2>
-<p>规范与示例核验日期：2026-09-20。来源范围限于消息语义、会话流程、工具扩展和缓存示例，不用于证明其他产品的默认配置。</p>
-<ol>
-<li>JSON-RPC 2.0 Specification：Request、Notification 与 Response 对象定义。</li>
-<li>Agent Client Protocol，官方仓库说明与 Protocol Overview（指向协议 v1）：代码编辑器与 Coding Agent 的接入范围，以及初始化、会话、prompt turn、权限请求与可选能力。协议定位复核日期：2026-09-25。</li>
-<li>Model Context Protocol：Architecture Overview、Tools、Resources；用于区分工具扩展与宿主会话接入。</li>
-<li>Anthropic 官方 Cookbook：<code>misc/prompt_caching.ipynb</code>，commit <code>6b671ef60ada2a8d3b0c07cadb424172da5135f5</code>。示例区分自动管理断点与显式断点，以及缓存写入和读取用量，不据此推定其他供应商的价格与行为。</li>
-</ol>
-</section>
+---
 
-</div>
+## 接入方式与选型
+
+决定选型的不是接口名字，而是四个硬问题：**能不能接住中途审批、有没有明确的任务终态事件、断线后能不能恢复会话、取消能不能传到底层进程组。**
+
+| 接入方式 | 状态与控制力 | 主要工程代价 | 适用条件 |
+| --- | --- | --- | --- |
+| 模型接口 + 自建 Harness | 工具、审批、预算、持久化与恢复全由自己掌控 | 必须自行补齐安全边界、重试幂等与故障恢复 [1] | 现有运行时不满足自有业务约束 |
+| SDK 集成 | 类型化方法、回调或事件流；上限取决于底层运行时 | 省掉协议编解码，受语言与版本耦合限制 | 语言栈匹配，所需控制点均已暴露 |
+| 远程任务接口（API） | 提交异步任务、查状态、订阅流、补输入与取消 | 服务端托管执行环境；需管鉴权、重试去重与结果留存 | 后台长任务、多语言业务服务 |
+| 非交互式 CLI（Headless CLI） | 拉起子进程读结构化输出；续跑与审批看产品支持度 | 上手极快；需自管子进程生命周期、分帧与版本兼容 | CI、批处理、非交互流水线 |
+| 产品原生 RPC | 直达该产品独有的会话、流式事件与审批方法 | 能力最全，但强绑定单一产品的方法集合 | 深度绑定单一运行时的桌面或平台集成 |
+| ACP 等开放会话协议 | 统一初始化协商、会话与权限请求接口 [3] | 降低多编辑器 / 多 Agent 适配成本；独有能力需降级处理 | 代码编辑器与多种 Coding Agent 互操作 |
+| PTY（伪终端） | 读写终端字节流；任务状态常需从画面启发式推断 | 不挑接口但极其脆弱：受光标重绘与界面改版影响大 | 毫无结构化接口，或产品本就要嵌入真实终端 |
+
+选型补充两条实操细节：第一，适配器只能映射底层已暴露的能力，底层没给取消传播或审批回调，套壳协议变不出来；第二，给程序调的 CLI 应提供非交互模式、结构化输出与清晰退出码，缺参数立刻报错退出而不停在交互提示上。复杂终端界面（TUI）频繁局部重绘，剥离 ANSI 转义码往往还原不出真实画面，且长驻 TUI 做完一轮活未必退出进程。
+
+---
+
+## 协议与流式容错
+
+工程上必须将**单次请求、单个任务、整个会话**拆开编号。若用 **JSON-RPC 2.0** 封装消息，带 `id` 的 `request` 必有响应，不带 `id` 的 `notification` 不回响应，取消只是应用层动作 [6]。
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 302" role="img" aria-labelledby="ig-t-life ig-d-life">
+			<title id="ig-t-life">宿主会话审批回路与动作执行持久化顺序</title>
+			<desc id="ig-d-life">上半部分展示宿主与 Agent 从初始化协商、建或恢复会话、流式推进任务、双向审批到明确终态的五步生命周期；下半部分强调单次外部动作的提议、授权、执行与记录四步先后关系，并标出执行与落盘之间无法消除的故障窗口，要求恢复时先查真实外部状态。</desc>
+			<defs>
+				<marker id="ig-ah2-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah2-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="788" height="120" rx="10"/>
+			<text class="t-kicker" x="30" y="38">SESSION &amp; APPROVAL · 会话、流式进展与审批回路</text>
+			<rect class="zone" x="16" y="152" width="788" height="134" rx="10"/>
+			<text class="t-kicker t-br" x="30" y="174">EXECUTION &amp; DURABILITY · 动作持久化四步与故障窗口</text>
+			<path class="ln" d="M162 84L188 84" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln" d="M318 84L344 84" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln-br" d="M474 84L500 84" marker-end="url(#ig-ah2-br)"/>
+			<path class="ln" d="M636 84L662 84" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln" d="M168 214L194 214" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln-br" d="M342 214L368 214" marker-end="url(#ig-ah2-br)"/>
+			<path class="ln-br dash" d="M518 214L638 214" marker-end="url(#ig-ah2-br)"/>
+			<rect class="card" x="32" y="56" width="130" height="56" rx="6"/>
+			<text class="t-s t-b" x="97" y="79" text-anchor="middle">1. 初始化协商</text>
+			<text class="t-xs t-m" x="97" y="97" text-anchor="middle">版本 · 认证 · 能力</text>
+			<rect class="card" x="192" y="56" width="126" height="56" rx="6"/>
+			<text class="t-s t-b" x="255" y="79" text-anchor="middle">2. 建或续会话</text>
+			<text class="t-xs t-m" x="255" y="97" text-anchor="middle">绑定范围与配置</text>
+			<rect class="card" x="348" y="56" width="126" height="56" rx="6"/>
+			<text class="t-s t-b" x="411" y="79" text-anchor="middle">3. 流式执行</text>
+			<text class="t-xs t-m" x="411" y="97" text-anchor="middle">增量与工具交错到达</text>
+			<rect class="card-accent" x="504" y="56" width="132" height="56" rx="6"/>
+			<text class="t-s t-b t-br" x="570" y="79" text-anchor="middle">4. 双向审批</text>
+			<text class="t-xs t-m" x="570" y="97" text-anchor="middle">绑定具体参数与目标</text>
+			<rect class="card" x="666" y="56" width="122" height="56" rx="6"/>
+			<text class="t-s t-b" x="727" y="79" text-anchor="middle">5. 明确终态</text>
+			<text class="t-xs t-m" x="727" y="97" text-anchor="middle">取消后仍须确认停稳</text>
+			<rect class="card" x="32" y="186" width="136" height="56" rx="6"/>
+			<text class="t-s t-b" x="100" y="209" text-anchor="middle">01 提议与校验</text>
+			<text class="t-xs t-m" x="100" y="227" text-anchor="middle">尚无副作用，可重生成</text>
+			<rect class="card" x="198" y="186" width="144" height="56" rx="6"/>
+			<text class="t-s t-b" x="270" y="209" text-anchor="middle">02 绑定授权并落库</text>
+			<text class="t-xs t-m" x="270" y="227" text-anchor="middle">恢复前重验权限与版本</text>
+			<rect class="card-accent" x="372" y="186" width="146" height="56" rx="6"/>
+			<text class="t-s t-b t-br" x="445" y="209" text-anchor="middle">03 受限环境执行</text>
+			<text class="t-xs t-m" x="445" y="227" text-anchor="middle">产生外部副作用</text>
+			<rect class="card" x="642" y="186" width="146" height="56" rx="6"/>
+			<text class="t-s t-b" x="715" y="209" text-anchor="middle">04 持久化回执</text>
+			<text class="t-xs t-m" x="715" y="227" text-anchor="middle">写入日志与产物索引</text>
+			<rect class="lbl-chip" x="540" y="202" width="76" height="24" rx="12"/>
+			<text class="t-xs t-br t-sb" x="578" y="218" text-anchor="middle">故障窗口</text>
+			<text class="t-xs t-m" x="410" y="272" text-anchor="middle">故障窗内崩溃会导致「动作已发生但本地无回执」→ 恢复时须先查外部真实状态或走幂等对账</text>
+		</svg>
+	</div>
+	<figcaption>示意：审批结果必须绑定当次参数，绝不能授权后静默换参；崩溃恢复先查外部真实状态，不凭本地缺回执盲目重跑。</figcaption>
+</figure>
+
+### 分帧超时与轨迹接管
+
+生产流式接入容易在四个细节出错：
+
+- **分帧、通道分离与缓冲限流**：按行切分的 **JSONL / NDJSON**（换行分隔 JSON 流）必须跨读缓冲并限制单条大小，流结束（EOF）时的残余字节只在协议允许且完整时才收；子进程约定 stdout 跑协议、stderr 打日志；下游消费用有界队列控制速率，防止数据积压耗尽内存。
+- **三层流式超时与卡死检测**：每个长连接必须同时配**连接超时、读取空闲超时和总时限**——光设连接超时抓不住「连接活着但半小时不再吐字节」的假死，同时要结合模型思考增量或心跳区分深度推理与真卡死。
+- **截断工具参数不可直接续写硬闭合**：长正文断流可以续写，但工具调用参数若停在 `{"city":"东` 半截，硬做前缀续写极可能被补成语法合法却语义错乱的 `{"city":"东"}`，应把截断片段留档并整步重新解析或重生成。
+- **中立业务轨迹支持跨厂商切换**：当主模型服务过载需无缝切到另一家模型继续任务时，各厂商的私有不透明推理字段和消息格式并不兼容。稳妥做法是将**中立任务记录**（消息、工具名、参数、调用编号、真实执行结果与出处）和厂商原始响应分开存；切换时按目标接口从干净的中立轨迹重建输入，既避免格式报错又防止重复执行已成功工具。
+
+此外，断线重连或会话分叉（fork）必须区分三类恢复边界：**对话状态**可完整还原但不证明记录之外无副作用；**运行环境**（持久化终端里的 `cd` 目录、虚拟环境、后台服务进程）进程一死靠日志变不回来，需先探活再重建；**外部业务资源**（已发邮件、已改记录）绝不会随会话分叉自动回滚。
+
+---
+
+## 异步架构与资源隔离
+
+现实任务并非总是「用户问一句、Agent 同步答一句」——等构建跑完、等客户回信、盯价格阈值或处理定时巡检都需要**异步与事件驱动**架构：
+
+- **四类事件入口**：内部生命周期 **Hooks**、按时触发的 **Cron** 定时调度、周期唤醒巡检的 **Heartbeat**，以及接收外部回调的 **Webhook / 频道适配器**。
+- **把等待交给运行时，别让模型空转轮询**：后台命令或远端长任务返回句柄后，模型即可结束本轮推理；由运行时按关键词、进展或超时过滤后再唤醒模型，避免每行日志都烧一次推理。
+- **给通用助理配独立虚拟身份**：专属邮箱、账号与受限沙箱工作区把助理的日常操作与用户个人主账号隔开，既便于单独审计和撤销，也能在误操作时控制影响范围。
+
+### 四级执行隔离与防线
+
+执行环境隔离按风险与成本分为四级：
+
+| 隔离级别 | 框住的对象 | 漏掉的部分与成本 |
+| --- | --- | --- |
+| 单命令沙箱 | 单条受控命令及其有限子进程 | 别的文件工具、Hook 脚本和远端接口得另行看管 |
+| 运行时进程沙箱 | 整个本地运行时及派生子进程 [7] | 管不到外部常驻服务；须查环境变量继承与本地代理逃逸 |
+| 容器 | 挂载目录、进程树与网络命名空间 | 通常与宿主机共享内核；挂宿主目录或控制套接字会击穿隔离 |
+| 虚拟机 / 微虚拟机（microVM） | 独立操作系统内核与完整执行环境 | 仍要管共享目录、凭据与网络出口；镜像与冷启动成本最高 |
+
+落实隔离还须守住四道防线：文件系统锁死敏感目录并防符号链接替换竞争；模型出口与工具出口分管网络白名单并拦重定向；按任务下发最小短时凭据不继承全量宿主环境；以及警惕**不可信外部数据**在同时具备私有数据访问、外网出口（数据外泄高危组合）与持久记忆时引发的跨会话数据外泄 [8]。前缀排布上保持稳定工具与规则在前、动态历史在后，有利于复用前缀缓存 [9]。
+
+---
+
+## 平台化与上线验收
+
+单用户低并发时宿主直连本地运行时最简单；进入多端、多租户异步调度阶段，再拆出**接入网关（认证/配额/路由）→ 协议适配与多端审批仲裁层 → 隔离执行单元 → 共享状态与产物存储**。同时把「生成草稿/变更方案」与「正式发送/写入/发布」拆成两道独立授权，对同一业务对象加版本乐观锁或串行锁，防止多会话并发写坏共享资源。在 Agent 高吞吐持续产出的仓库里，还需配套在后台定期运行的**巡检清理任务**，自动扫描过期文档与风格漂移，避免坏模式被后续运行不断复制放大 [5]。
+
+上线验收别只看单次平均通过率——**`pass^k`（同一用例连续 $k$ 次全部通过的概率）** 与 **故障自动恢复率（Recovery Rate）** 才真正反映生产可靠性 [5]。接入前应固定运行时版本与协议 Schema，把八类故障跑成自动化契约测试：**正常完成、审批被拒、中途取消与进程组清理、部分写入后断线、重连续跑、重复提交去重、超大输出裁剪、队列积压限流**。
+
+---
+
+## 参考文献
+
+- [1] [Anthropic：Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)：运行时循环设计、工作流与自主 Agent 的工程边界及工具接口建议。
+- [2] [Anthropic：Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)：长程任务初始化与持续执行分离、进度文件交接与可恢复 Harness 架构。
+- [3] [Agent Client Protocol：Protocol Overview](https://agentclientprotocol.com/protocol/overview)：编辑器与 Coding Agent 之间的初始化协商、会话与权限请求协议定位。
+- [4] [Model Context Protocol：Architecture Overview](https://modelcontextprotocol.io/docs/learn/architecture)：Agent 与外部工具服务的发现调用边界，区分于宿主会话协议。
+- [5] [OpenAI：Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/)：机械强制架构约束、快速精准的校验反馈、后台定期巡检清理与高吞吐验证实践。
+- [6] [JSON-RPC Working Group：JSON-RPC 2.0 Specification](https://www.jsonrpc.org/specification)：带标识请求、无响应通知与错误对象的标准消息封装语义。
+- [7] [Anthropic：Claude Code sandboxing](https://www.anthropic.com/engineering/claude-code-sandboxing)：文件系统可写范围与网络出口的双维操作系统级沙箱隔离实践。
+- [8] [OWASP：LLM01:2025 Prompt Injection](https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/blob/main/2_0_vulns/LLM01_PromptInjection.md)：外部不可信数据引发的间接提示注入风险与防外泄边界。
+- [9] [Anthropic：Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：前缀稳定排布、断点控制与缓存读写计费口径。
