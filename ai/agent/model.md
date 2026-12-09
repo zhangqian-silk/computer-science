@@ -99,7 +99,7 @@ pageClass: cs-article
 请求中常常同时出现两份 JSON Schema，二者各自约束不同阶段的行为，不能混为一谈：[1][2]
 
 - **工具参数 Schema（约束调用动作）**：限定模型发起工具调用请求时应填写的字段类型、枚举值与必填项；即便参数符合 Schema，宿主执行前仍须独立校验业务权限与副作用等级。
-- **结构化输出 Schema（约束最终回复）**：通过受限解码（Structured Outputs）保证最终响应符合目标数据结构。推理时解码器先将 JSON Schema 编译为有限状态机或上下文无关文法（CFG，Context-Free Grammar），在每个生成步根据已输出前缀确定语法合法的候选子集 $\mathcal{V}_{\text{valid}}^{(t)}$，对其余非法 Token 的 logit 施加 $-\infty$ 掩码后再执行 softmax 采样——正因掩码只过滤结构语法，合法位置上的具体数值与论断仍完全由模型语义分布决定，字段反序列化成功不代表内容偏离原始材料的问题已被消除。
+- **结构化输出 Schema（约束最终回复）**：通过受限解码（Structured Outputs）保证最终响应符合目标数据结构。推理时解码器先将 JSON Schema 编译为有限状态机或上下文无关文法（CFG），在每个生成步根据已输出前缀确定语法合法的候选子集 $\mathcal{V}_{\text{valid}}^{(t)}$，对其余非法 Token 的 logit 施加 $-\infty$ 掩码后再执行 softmax 采样——正因掩码只过滤结构语法，合法位置上的具体数值与论断仍完全由模型语义分布决定，字段反序列化成功不代表内容偏离原始材料的问题已被消除。
 
 **格式合法与事实正确属于两层独立验证。** 例如要求接口以 `{"port": integer | null}` 提取配置端口时，`null` 只表示「配置已成功读取且未声明端口」；读取失败必须显式走错误分支，绝不能强行套用成功 Schema 伪装成字段缺失。[2]
 
@@ -120,7 +120,7 @@ pageClass: cs-article
 
 ### 流式响应的处理要点
 
-非流式调用等待整段响应生成完毕后一次性返回；流式调用则通过 SSE（Server-Sent Events，服务端推送事件）等通道持续推送增量事件。流式输出改善了交互体验，但也把组装与状态判定的责任前移到了客户端：[3][4]
+非流式调用等待整段响应生成完毕后一次性返回；流式调用则通过 SSE（服务端推送事件）等通道持续推送增量事件。流式输出改善了交互体验，但也把组装与状态判定的责任前移到了客户端：[3][4]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -277,7 +277,7 @@ pageClass: cs-article
 
 ### 采样参数与输出预算
 
-自回归模型在每个生成步 $t$ 对整个词表 $\mathcal{V}$ 输出未归一化的实数分数向量 $z \in \mathbb{R}^{\lvert\mathcal{V}\rvert}$（logits）。调用侧暴露的采样参数按一条固定流水线作用于这一步：**先用 `temperature` 缩放 logits 得到候选概率分布，再用 `top-k` 或 `top-p` 截断尾部低概率词并重新归一化，最后按截断后的分布抽样选出下一个 Token**；生成循环持续到命中 `<EOS>`（End of Sequence，序列结束标记）、匹配自定义 `stop` 停止序列或耗尽输出预算为止。
+自回归模型在每个生成步 $t$ 对整个词表 $\mathcal{V}$ 输出未归一化的实数分数向量 $z \in \mathbb{R}^{\lvert\mathcal{V}\rvert}$（logits）。调用侧暴露的采样参数按一条固定流水线作用于这一步：**先用 `temperature` 缩放 logits 得到候选概率分布，再用 `top-k` 或 `top-p` 截断尾部低概率词并重新归一化，最后按截断后的分布抽样选出下一个 Token**；生成循环持续到命中 `<EOS>`（序列结束标记）、匹配自定义 `stop` 停止序列或耗尽输出预算为止。
 
 **`temperature` 温度缩放**（$\tau > 0$）：在 softmax 前将每个候选的 logit 除以 $\tau$，控制整个概率分布的陡峭程度：
 
@@ -326,7 +326,7 @@ $$
 
 单次调用能处理的 Token 总量受上下文窗口上限 $W$ 硬性约束：输入总量 $T_{\mathrm{in}}$（含角色标记、工具声明、历史轨迹、工具观测与编码后的多模态 Token）与生成总量 $T_{\mathrm{gen}}$（含不可见推理 Token 与可见回复）必须满足 $T_{\mathrm{in}} + T_{\mathrm{gen}} \le W$。
 
-与单次生成内部逐 Token 复用的 KV Cache（Key-Value Cache，键值缓存）不同，主流模型服务普遍提供**跨请求的前缀缓存（Prompt / Prefix Caching）**：当连续请求的前缀 Token 序列与配置完全一致时，服务端直接复用已计算好的前缀状态，跳过重复的 Prefill 计算，显著降低首字延迟（TTFT，Time To First Token）与输入计费。[9][10]
+与单次生成内部逐 Token 复用的 KV Cache 不同，主流模型服务普遍提供**跨请求的前缀缓存（Prompt / Prefix Caching）**：当连续请求的前缀 Token 序列与配置完全一致时，服务端直接复用已计算好的前缀状态，跳过重复的 Prefill 计算，显著降低首字延迟（TTFT）与输入计费。[9][10]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -384,20 +384,20 @@ $$
 	<figcaption>示意：上下文窗口预算分配与前缀缓存命中边界。前缀匹配要求逐 Token 严格一致，任何位于前部的动态字段都会让其后整段缓存失效。</figcaption>
 </figure>
 
-前缀缓存之所以必须**逐 Token 严格前缀匹配**，根源在于解码器的因果注意力（Causal Attention）机制：序列中第 $t$ 个位置的键（Key）和值（Value）状态由自身及之前全部位置（$1 \dots t$）共同决定。只要第 $k$ 个位置发生增删或改动，后续所有 $t \ge k$ 的注意力上下文都会随之变化，其缓存状态必然失效并触发重算；语义近似同样无法命中。由此引出调用侧的两条设计原则：[9][10]
+前缀缓存之所以必须**逐 Token 严格前缀匹配**，根源在于解码器的因果注意力（Causal Attention）机制：序列中第 $t$ 个位置的 Key 和 Value 状态由自身及之前全部位置（$1 \dots t$）共同决定。只要第 $k$ 个位置发生增删或改动，后续所有 $t \ge k$ 的注意力上下文都会随之变化，其缓存状态必然失效并触发重算；语义近似同样无法命中。由此引出调用侧的两条设计原则：[9][10]
 
 - **静前动后，只增不改**：把跨轮稳定的系统指令与工具声明固定在最前端，将时间戳、会话动态状态与最新消息置于末尾；历史轨迹在未触发阶段压缩前只追加、不中途改写或随机增删工具列表。
 - **缓存省算力，不扩窗口**：命中前缀缓存只缩减 Prefill 计算与输入计费，既不会扩大上下文窗口 $W$，也不会缓解超长历史带来的注意力稀释。
 
 ### 延迟构成与用量计费口径
 
-单次调用的端到端延迟由 **Prefill（预填充）** 与 **Decode（逐 Token 解码）** 两段串联构成，可以拆解为：
+单次调用的端到端延迟由 **Prefill**（输入阶段一次并行计算）与 **Decode**（逐 Token 自回归生成）两段串联构成，可以拆解为：
 
 $$
 T_{\text{total}} = T_{\text{TTFT}} + T_{\text{decode}} \approx \underbrace{T_{\text{net}} + T_{\text{queue}} + T_{\text{prefill}}\!\left(T_{\text{uncached}}\right)}_{T_{\text{TTFT}}} + \underbrace{T_{\text{gen}} \cdot \text{TPOT}}_{T_{\text{decode}}}
 $$
 
-其中 $T_{\text{TTFT}}$（Time To First Token，首字延迟）指从发起请求到产出第一个输出 Token 的总耗时，由网络传输 $T_{\text{net}}$、服务端排队 $T_{\text{queue}}$ 与未命中前缀缓存那段输入（$T_{\text{uncached}} = T_{\text{in}} - T_{\text{cache}}$）的预填充耗时 $T_{\text{prefill}}$ 构成；$\text{TPOT}$（Time Per Output Token，单输出 Token 平均耗时）是 Decode 阶段每生成一个 Token 的平均时间，$T_{\text{gen}}$ 是总生成 Token 数。
+其中 $T_{\text{TTFT}}$（首字延迟）指从发起请求到产出第一个输出 Token 的总耗时，由网络传输 $T_{\text{net}}$、服务端排队 $T_{\text{queue}}$ 与未命中前缀缓存那段输入（$T_{\text{uncached}} = T_{\text{in}} - T_{\text{cache}}$）的 Prefill 耗时 $T_{\text{prefill}}$ 构成；$\text{TPOT}$（单输出 Token 平均耗时）是 Decode 阶段每生成一个 Token 的平均时间，$T_{\text{gen}}$ 是总生成 Token 数。
 
 由上述拆解可以直接推出三条调用侧性能结论：
 
