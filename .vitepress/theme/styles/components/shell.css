@@ -153,10 +153,41 @@ html.dark .cs-theme-switch__moon {
 	}
 }
 
-/* ---------- 2. 左侧侧边栏：极简印刷导轨风格（零色块粘连、严格左对齐） ---------- */
+/* ---------- 2. 左侧侧边栏：极简印刷导轨风格（收窄留白、零色块粘连、严格左对齐） ---------- */
+:root {
+	--vp-sidebar-width: 204px;
+}
+
 .VPSidebar {
 	scrollbar-width: thin;
 	scrollbar-color: var(--cs-color-border-strong) transparent;
+}
+
+@media (min-width: 960px) {
+	.Layout .VPNav .VPNavBar.has-sidebar .container > .title {
+		padding: 0 14px 0 18px;
+	}
+
+	.Layout .VPSidebar {
+		padding-left: 18px;
+		padding-right: 14px;
+	}
+
+	.Layout .VPSidebar .group {
+		width: calc(var(--vp-sidebar-width) - 32px);
+	}
+}
+
+@media (min-width: 1440px) {
+	.Layout .VPNav .VPNavBar.has-sidebar .container > .title {
+		padding-left: max(18px, calc((100% - (var(--vp-layout-max-width) - 36px)) / 2));
+		width: calc((100% - (var(--vp-layout-max-width) - 36px)) / 2 + var(--vp-sidebar-width) - 18px);
+	}
+
+	.Layout .VPSidebar {
+		padding-left: max(18px, calc((100% - (var(--vp-layout-max-width) - 36px)) / 2));
+		width: calc((100% - (var(--vp-layout-max-width) - 36px)) / 2 + var(--vp-sidebar-width) - 18px);
+	}
 }
 
 .VPSidebar .group + .group {
@@ -294,18 +325,56 @@ html.dark .cs-theme-switch__moon {
 	font-weight: var(--cs-font-weight-semibold);
 }
 
-@media (min-width: 1280px) {
-	.VPContent .VPDoc .aside {
-		max-width: 236px;
-		padding-left: 20px;
+@media (min-width: 1060px) {
+	.Layout .VPLocalNav {
+		display: none;
 	}
 
-	.VPContent .VPDoc .aside-container {
-		width: 216px;
+	.VPContent .VPDoc.has-aside > .container {
+		display: flex;
+		justify-content: center;
+	}
+
+	.VPContent .VPDoc.has-aside > .container > .content {
+		order: 1;
+		margin: 0;
+		flex: 1 1 auto;
+		min-width: 0;
+		padding: 0 20px 128px;
+	}
+
+	.VPContent .VPDoc.has-aside > .container > .aside {
+		display: block;
+		max-width: 204px;
+		padding-left: 16px;
+	}
+
+	.VPContent .VPDoc.has-aside .aside-container {
+		width: 188px;
 	}
 
 	.VPContent .VPDoc.has-aside .content-container {
 		max-width: 720px;
+	}
+}
+
+@media (min-width: 1280px) {
+	.VPContent .VPDoc.has-aside > .container > .content {
+		min-width: 640px;
+		padding: 0 28px 128px;
+	}
+
+	.VPContent .VPDoc.has-aside > .container > .aside {
+		max-width: 232px;
+		padding-left: 20px;
+	}
+
+	.VPContent .VPDoc.has-aside .aside-container {
+		width: 212px;
+	}
+
+	.VPContent .VPDoc.has-aside .content-container {
+		max-width: 760px;
 	}
 }
 
