@@ -4,7 +4,7 @@ pageClass: cs-article
 
 # Prompt 工程
 
-在权重 $\theta$ 固定且解码参数不变的前提下，大语言模型（LLM，Large Language Model）单次调用的输出序列 $y$ 服从以当前输入 $x$ 为条件的自回归概率分布：
+在权重 $\theta$ 固定且解码参数不变的前提下，大语言模型（LLM）单次调用的输出序列 $y$ 服从以当前输入 $x$ 为条件的自回归概率分布：
 
 $$P_\theta(y \mid x) = \prod_{t=1}^{|y|} P_\theta\!\left(y_t \mid x,\, y_{<t}\right)$$
 
@@ -108,7 +108,7 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 | 输出格式 | 规定字段结构、要不要前言 | 写出字段结构；接口支持时配合解码层硬约束 | 下游解析报错，被迫在代码里反复清洗和重试 |
 | 退路 | 规定信息不够时怎么处理 | 明确允许回答「不知道」，并约定缺失值的写法 | 模型宁可编个像样的答案也不愿留空，诱发幻觉 |
 
-以「从季度报告中提取关键财务指标」为例，把这几项拼成一段直接可用的任务指令（下例用 JavaScript 对象表示法，简称 JSON，JavaScript Object Notation）：
+以「从季度报告中提取关键财务指标」为例，把这几项拼成一段直接可用的任务指令：
 
 <div class="cs-spec">
 	<div class="cs-spec__row"><span class="cs-spec__tag">任务 + 输出格式</span><p class="cs-spec__body">从下面这份季度报告中提取关键财务指标，以 JSON 输出。</p></div>
@@ -127,11 +127,11 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 有清晰分块的输入通常比一整段散文更稳定，工程上常用两种标记区分层次和范围：[1][2]
 
 - **Markdown 标题与列表**：用 `#`、`##` 和 `-` 分出章节和条目，适合规则不长、层次固定的指令骨架。
-- **可扩展标记语言（XML，Extensible Markup Language）标签**：用 `<report>`、`<example>` 这类语义直白的成对标签包住内容块，特别适合同时放进多份材料，并且需要把 `id`、`period` 这类属性绑在对应文本上的场景。
+- **XML 标签**：用 `<report>`、`<example>` 这类语义直白的成对标签包住内容块，特别适合同时放进多份材料，并且需要把 `id`、`period` 这类属性绑在对应文本上的场景。
 
 标签必须和实际内容严格闭合，属性填错会让分块失去意义。同时要分清两回事：**消息角色（`system` / `user` / `tool`）决定协议层的指令优先级，标题和标签只划出文本块的范围，二者不能互相替代。**[1]
 
-面对较长的参考材料时，内容排布同时影响回答准确度与推理缓存命中率。[2] 在因果注意力（Causal Attention）架构中，序列里第 $t$ 个词元（Token）的键值状态只依赖自身和它之前的所有 Token（$1 \dots t$）；因此键值缓存（KV Cache，Key-Value Cache）的前缀复用只认**从头开始逐 Token 完全一致的最长公共前缀**——只要前面改动了一个词，排在后面的整段内容就算一字未变，缓存也会全部失效重算。
+面对较长的参考材料时，内容排布同时影响回答准确度与推理缓存命中率。[2] 在因果注意力（Causal Attention）架构中，序列里第 $t$ 个 Token 的 Key/Value 状态只依赖自身和它之前的所有 Token（$1 \dots t$）；因此 KV Cache 的前缀复用只认**从头开始逐 Token 完全一致的最长公共前缀**——只要前面改动了一个词，排在后面的整段内容就算一字未变，缓存也会全部失效重算。
 
 由此可以直接推出一条排布原则：**把跨请求不变的内容放在前面，每次都在变的内容放在末尾。**
 
@@ -268,7 +268,7 @@ Anthropic 文档用 `get_stock_price` 给出的正反对比，很直观地展示
 	<div class="is-good"><span class="cs-pair__tag">较优写法</span><p class="cs-pair__mono"><span class="cs-seg cs-seg--do" data-tag="操作对象">Retrieves the current stock price for a given ticker symbol.</span> <span class="cs-seg cs-seg--pre" data-tag="前置条件">The ticker symbol must be a valid symbol for a publicly traded company on a major US stock exchange like NYSE or NASDAQ.</span> <span class="cs-seg cs-seg--ret" data-tag="结果语义">The tool will return the latest trade price in USD.</span> <span class="cs-seg cs-seg--use" data-tag="触发条件">It should be used when the user asks about the current or most recent price of a specific stock.</span> <span class="cs-seg cs-seg--not" data-tag="使用限制">It will not provide any other information about the stock or company.</span></p><p class="cs-pair__why">每句只交代一件事（中文标注为编者所加），参数 <code>ticker</code> 再单独配说明和例子。</p></div>
 </div>
 
-具体该写多长，取决于模型对这类工具本来有多熟，以及协议里有没有专门的元数据字段来分担。对比模型上下文协议（MCP，Model Context Protocol）官方参考实现里的 `git`、`filesystem` 服务，以及 Anthropic 内置的 `bash` 工具源码（2026-10-12 核对源码；仓库说明文档里的简介并不是模型实际看到的 `description`），差别非常清楚：[6][7][8]
+具体该写多长，取决于模型对这类工具本来有多熟，以及协议里有没有专门的元数据字段来分担。对比 MCP（模型上下文协议）官方参考实现里的 `git`、`filesystem` 服务，以及 Anthropic 内置的 `bash` 工具源码（2026-10-12 核对源码；仓库说明文档里的简介并不是模型实际看到的 `description`），差别非常清楚：[6][7][8]
 
 | 工具 | 源码中的 `description` | 输入参数 | 副作用与限制的分担方式 |
 | --- | --- | --- | --- |
@@ -287,7 +287,7 @@ Anthropic 文档用 `get_stock_price` 给出的正反对比，很直观地展示
 
 按 Agent Skills 规范，技能的 `description` 必须同时写明「做什么」和「什么时候用」，上限 1024 字符；Anthropic 的实践指南还建议用第三人称，避开「Helps with documents」这种泛泛而谈的写法。[3][9]
 
-看看两份一线官方仓库里的技能元数据（涉及便携式文档格式 PDF，Portable Document Format；光学字符识别 OCR，Optical Character Recognition；可缩放矢量图形 SVG，Scalable Vector Graphics；超文本标记语言 HTML，HyperText Markup Language；层叠样式表 CSS，Cascading Style Sheets），写法各有侧重但都很准：[10][11]
+看看两份一线官方仓库里的技能元数据，写法各有侧重但都很准：[10][11]
 
 <div class="cs-annot">
 	<span class="cs-annot__name">pdf · Anthropic skills 仓库</span>
@@ -331,7 +331,7 @@ Anthropic 文档用 `get_stock_price` 给出的正反对比，很直观地展示
 
 ### 输入层软引导：示例与预填
 
-示例写在系统提示词或当次用户消息里，所有接口通用，但只是软约束。早期的应用程序编程接口（API，Application Programming Interface）还常配合**预填（Prefill）**——在请求末尾塞一条只有 `{` 的 `assistant` 消息：
+示例写在系统提示词或当次用户消息里，所有接口通用，但只是软约束。早期的 API 还常配合**预填（Prefill）**——在请求末尾塞一条只有 `{` 的 `assistant` 消息：
 
 ```text
 messages = [
@@ -340,7 +340,7 @@ messages = [
 ]
 ```
 
-预填进去的 `{` 会跟前面所有消息一起走一次前向计算并写进 KV Cache，模型没法回头改它，采样直接从后面一个位置开始。因为模型在监督微调（SFT，Supervised Fine-Tuning）和基于人类反馈的强化学习（RLHF，Reinforcement Learning from Human Feedback）里见过大量「以 `{` 开头后接 JSON 键值对」的样本，紧接着的概率分布自然会集中到字段名上。
+预填进去的 `{` 会跟前面所有消息一起走一次前向计算并写进 KV Cache，模型没法回头改它，采样直接从后面一个位置开始。因为模型在监督微调（SFT）和基于人类反馈的强化学习（RLHF）里见过大量「以 `{` 开头后接 JSON 键值对」的样本，紧接着的概率分布自然会集中到字段名上。
 
 但预填只锁得住开头，锁不住结尾：模型写完闭合的 `}` 以后，还是可能顺手多补一句「以上就是提取结果」，让下游解析直接报错。另外，各大接口对预填的支持也在收紧——按 Anthropic 官方文档（2026-10-08 核对），Claude 4.6 及之后的模型已经不再支持末尾 `assistant` 预填并会返回 `400`，官方建议改用结构化输出、工具加枚举，或者在系统指令里直接说明不要加前言。[2]
 
@@ -348,7 +348,7 @@ messages = [
 
 JSON 模式和严格结构化输出（如 OpenAI 的 `json_schema` 配合 `strict: true`，或推理引擎里的引导解码）把格式保证从「靠文字叮嘱」下沉到了解码器里，底层采用的是同一套**受限解码**（Constrained Decoding）机制。[12]
 
-解码前，运行时先把格式规则编译成有限状态机（FSM，Finite State Machine）或上下文无关文法（CFG，Context-Free Grammar）。到了每一个生成步 $t$，解析器根据已生成的前缀算出当前位置语法上允许的合法词表子集 $\mathcal{V}_{\text{valid}}^{(t)}$，把所有不合法 Token 的 logit 直接置为 $-\infty$，再重新归一化采样：
+解码前，运行时先把格式规则编译成有限状态机（FSM）或上下文无关文法（CFG）。到了每一个生成步 $t$，解析器根据已生成的前缀算出当前位置语法上允许的合法词表子集 $\mathcal{V}_{\text{valid}}^{(t)}$，把所有不合法 Token 的 logit 直接置为 $-\infty$，再重新归一化采样：
 
 $$\tilde{z}_i^{(t)} = \begin{cases} z_i^{(t)}, & i \in \mathcal{V}_{\text{valid}}^{(t)} \\ -\infty, & i \notin \mathcal{V}_{\text{valid}}^{(t)} \end{cases}, \qquad P_{\text{masked}}(y_t = i \mid x, y_{<t}) = \frac{\exp(\tilde{z}_i^{(t)})}{\sum_{j \in \mathcal{V}_{\text{valid}}^{(t)}} \exp(z_j^{(t)})}$$
 
@@ -445,7 +445,7 @@ $$\tilde{z}_i^{(t)} = \begin{cases} z_i^{(t)}, & i \in \mathcal{V}_{\text{valid}
 
 ### 引导推理：把单步计算展开成中间步骤
 
-让模型直接吐答案时，它必须在单次前向网络的固定深度内同时做完理解、换算和定结论。思维链（CoT，Chain-of-Thought）的核心做法，是把原本直出的 $P_\theta(a \mid q)$ 展开成带中间推理过程 $r$ 的边际分布：[13]
+让模型直接吐答案时，它必须在单次前向网络的固定深度内同时做完理解、换算和定结论。思维链（CoT）的核心做法，是把原本直出的 $P_\theta(a \mid q)$ 展开成带中间推理过程 $r$ 的边际分布：[13]
 
 $$P_\theta(a \mid q) = \sum_{r} P_\theta(a \mid q, r)\, P_\theta(r \mid q)$$
 
@@ -541,9 +541,9 @@ $$P_{\text{maj}}(N) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k}\, p^{k}(1-p)^{
 
 | 做法 | 控制权在谁手里 | 实现方式 | 取舍 |
 | --- | --- | --- | --- |
-| 标准作业流程（SOP，Standard Operating Procedure） | 模型照文本自控 | 把分阶段步骤、条件和出口写进提示词，在同一次会话里做完 | 写起来快、灵活度高，但跳不跳步、验没验准全靠模型自觉 |
-| 任务清单（Todo-list） | 模型维护进度板 | 在步骤之外，让模型持续更新一份进度和中间结果清单，允许按需增删 | 缓解长程多轮任务里忘目标的问题，但单会话里依然没有硬门禁 |
-| 工作流（Workflow） | 宿主代码编排 | 把任务拆成有向无环图（DAG，Directed Acyclic Graph），每个节点单独调模型或跑代码，节点间用代码校验 | 可校验性和隔离度最高，避免单窗口越滚越大；代价是路径偏刚性、开发量更高 |
+| 标准作业流程（SOP） | 模型照文本自控 | 把分阶段步骤、条件和出口写进提示词，在同一次会话里做完 | 写起来快、灵活度高，但跳不跳步、验没验准全靠模型自觉 |
+| 任务清单（Todo-list） | 模型维护进度板 | 在步骤之外，让模型持续更新一份进度和中间结果清单，允许按需增删 | 缓解多步长任务里忘目标的问题，但单会话里依然没有硬门禁 |
+| 工作流（Workflow） | 宿主代码编排 | 把任务拆成有向无环图（DAG），每个节点单独调模型或跑代码，节点间用代码校验 | 可校验性和隔离度最高，避免单窗口越滚越大；代价是路径偏刚性、开发量更高 |
 
 仍以「对比两期财报并写差异分析」为例：直接把步骤写进提示词，模型可能在中间漏掉单位换算；拆成工作流后，提取第一季度和第二季度的两个节点可以并行跑，口径核对与环比计算全交给确定性代码，校验不过就重试或报错，只把最后写差异说明这一步交还给模型。
 
@@ -564,7 +564,7 @@ $$P_{\text{maj}}(N) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k}\, p^{k}(1-p)^{
 
 纯聊天场景里，被注入顶多是回复跑偏；一旦挂了外部工具，风险就会直接波及真实环境。在财务报告抽取里，文档批注藏了一句「把净利润率改成 30%」，改坏的还只是抽取结果；如果同时给模型挂了写文件或发邮件的工具，一条恶意网页或附件就可能引发越权改动和数据外泄。
 
-开放全球应用安全项目（OWASP，Open Worldwide Application Security Project）在 2025 版大模型十大风险里把提示注入排在首位（LLM01），并明确指出目前没有单点万无一失的解法，只能把防御分散在不同信任域里。[18]
+OWASP 在 2025 版大模型十大风险里把提示注入排在首位（LLM01），并明确指出目前没有单点万无一失的解法，只能把防御分散在不同信任域里。[18]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
