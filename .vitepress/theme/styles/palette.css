@@ -9,7 +9,7 @@
  */
 
 :root {
-	/* 中性色：承担背景、边框、正文与弱化文字 */
+	/* 中性冷灰：承担通用背景、边框、正文与弱化文字 */
 	--cs-slate-50: #f8fafc;
 	--cs-slate-100: #f1f5f9;
 	--cs-slate-200: #e2e8f0;
@@ -21,7 +21,40 @@
 	--cs-slate-800: #1e293b;
 	--cs-slate-900: #0f172a;
 
-	/* 蓝：默认主题的品牌色 */
+	/* 暖纸石：parchment（宣纸）主题的表面、边框与墨色文字 */
+	--cs-warm-50: #faf8f4;
+	--cs-warm-100: #f3efe6;
+	--cs-warm-200: #e6dfd4;
+	--cs-warm-300: #cfc7b9;
+	--cs-warm-500: #696258;
+	--cs-warm-600: #5c554c;
+	--cs-warm-900: #23201c;
+
+	/* 陶土：parchment（宣纸）主题的品牌色 */
+	--cs-terra-300: #f0b090;
+	--cs-terra-400: #e6926c;
+	--cs-terra-500: #d17349;
+	--cs-terra-600: #b2582c;
+	--cs-terra-700: #964720;
+	--cs-terra-800: #7a3818;
+
+	/* 钢蓝：pastel（粉彩）主题的品牌色 */
+	--cs-steel-300: #a1c2eb;
+	--cs-steel-400: #7aa7e0;
+	--cs-steel-500: #5685c2;
+	--cs-steel-600: #3d6ba8;
+	--cs-steel-700: #31588d;
+	--cs-steel-800: #264773;
+
+	/* 靛蓝：slate（冷灰）主题的品牌色 */
+	--cs-indigo-300: #adb8f7;
+	--cs-indigo-400: #8c9bf2;
+	--cs-indigo-500: #6a79db;
+	--cs-indigo-600: #4f5fc2;
+	--cs-indigo-700: #404ea8;
+	--cs-indigo-800: #333f8c;
+
+	/* 蓝：blueprint（蓝图）主题的品牌色 */
 	--cs-blue-300: #93c5fd;
 	--cs-blue-400: #60a5fa;
 	--cs-blue-500: #3b82f6;
@@ -29,7 +62,7 @@
 	--cs-blue-700: #1d4ed8;
 	--cs-blue-800: #1e40af;
 
-	/* 青：ocean 主题的品牌色 */
+	/* 青：ocean（深海）主题的品牌色 */
 	--cs-teal-200: #99f6e4;
 	--cs-teal-300: #5eead4;
 	--cs-teal-400: #2dd4bf;
@@ -38,7 +71,7 @@
 	--cs-teal-700: #0f766e;
 	--cs-teal-800: #115e59;
 
-	/* 绿：graphite 主题的品牌色，同时承担「成功 / 通过」语义 */
+	/* 绿：承担「成功 / 通过 / 放行」语义 */
 	--cs-green-300: #6ee7b7;
 	--cs-green-400: #34d399;
 	--cs-green-500: #10b981;
@@ -46,7 +79,7 @@
 	--cs-green-700: #047857;
 	--cs-green-800: #065f46;
 
-	/* 紫：sunset 主题的品牌色，同时承担数据系列色 */
+	/* 紫：sunset（暮色）主题的品牌色，同时承担数据系列色 */
 	--cs-violet-300: #c4b5fd;
 	--cs-violet-400: #a78bfa;
 	--cs-violet-500: #8b5cf6;
@@ -54,7 +87,7 @@
 	--cs-violet-700: #6d28d9;
 	--cs-violet-800: #5b21b6;
 
-	/* 琥珀：承担「警告 / 降级 / 补偿」语义 */
+	/* 琥珀：承担「警告 / 降级 / 挂起」语义 */
 	--cs-amber-300: #fcd34d;
 	--cs-amber-400: #fbbf24;
 	--cs-amber-500: #f59e0b;
@@ -67,6 +100,11 @@
 	--cs-red-500: #ef4444;
 	--cs-red-600: #dc2626;
 	--cs-red-700: #b91c1c;
+
+	/* 莓红：暖色主题中与陶土色清晰拉开距离的失败/拒绝语义 */
+	--cs-rose-400: #ea687c;
+	--cs-rose-500: #d94662;
+	--cs-rose-600: #b62445;
 
 	/* 粉：数据系列色补位 */
 	--cs-pink-400: #f472b6;
