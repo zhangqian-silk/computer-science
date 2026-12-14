@@ -19,63 +19,92 @@ $$m = \left(\text{type},\; \text{scope},\; \text{subject},\; \text{mutability},\
 
 ---
 
-## 记忆分层与作用域
+## 记忆分层
 
 按生命周期与使用范围，记忆体系分为工作记忆、会话记忆与长期记忆三层：[1]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 318" role="img" aria-labelledby="mem-t-tiers mem-d-tiers">
-			<title id="mem-t-tiers">工作记忆、会话记忆与长期记忆的三层协同</title>
-			<desc id="mem-d-tiers">顶部为单轮工作记忆即当次请求上下文，由本轮输入与下两层按需载入的内容拼装而成；中间为单次会话记忆，保存完整消息历史、摘要与进度笔记；底部为跨会话长期记忆，保存经门控固化的事实、偏好、经历与规则；左侧箭头表示逐层沉淀固化，右侧箭头表示按作用域过滤后检索注入当轮上下文。</desc>
+		<svg viewBox="0 0 920 356" role="img" aria-labelledby="mem-t-tiers mem-d-tiers">
+			<title id="mem-t-tiers">工作记忆、会话记忆与长期记忆的三层物理形态与读写流</title>
+			<desc id="mem-d-tiers">顶层工作记忆表现为单轮紧凑上下文磁带，拼入系统输入、会话近况、常驻画像与按需召回片段；中层会话记忆以只追加日志带与任务进度笔记延续单次任务；底层长期记忆以结构化 3D 主库、Markdown 笔记文档与实体关系图谱并列持久化，并受主体作用域锁隔离；左侧下行箭头表示沉淀固化，右侧上行箭头表示经作用域盾牌过滤后召回注入。</desc>
 			<defs>
 				<marker id="mem-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="mem-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mem-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="84" rx="10"/>
-			<text class="t-kicker" x="32" y="38">WORKING MEMORY · 单轮工作记忆（当次上下文，用完即弃）</text>
-			<rect class="zone" x="16" y="122" width="788" height="84" rx="10"/>
-			<text class="t-kicker" x="32" y="144">SESSION MEMORY · 会话记忆（单次任务内延续）</text>
-			<rect class="zone" x="16" y="228" width="788" height="76" rx="10"/>
-			<text class="t-kicker t-br" x="32" y="250">LONG-TERM MEMORY · 跨会话长期记忆（按主体隔离持久化）</text>
-			<path class="ln" d="M220 100L220 118" marker-end="url(#mem-ah-m)"/>
-			<path class="ln" d="M220 206L220 224" marker-end="url(#mem-ah-m)"/>
-			<path class="ln-br" d="M680 228L680 210" marker-end="url(#mem-ah-br)"/>
-			<path class="ln-br" d="M680 122L680 104" marker-end="url(#mem-ah-br)"/>
-			<rect class="card" x="32" y="48" width="176" height="40" rx="6"/>
-			<text class="t-xs t-b" x="120" y="72" text-anchor="middle">系统指令 · 工具 · 当轮输入</text>
-			<rect class="card-soft" x="220" y="48" width="160" height="40" rx="6"/>
-			<text class="t-xs t-b" x="300" y="72" text-anchor="middle">本轮推理与工具观察</text>
-			<rect class="card" x="392" y="48" width="184" height="40" rx="6"/>
-			<text class="t-xs t-b" x="484" y="72" text-anchor="middle">会话记忆载入（近期/摘要）</text>
-			<rect class="card-accent" x="588" y="48" width="200" height="40" rx="6"/>
-			<text class="t-xs t-b t-br" x="688" y="72" text-anchor="middle">长期记忆召回（按需注入）</text>
-			<rect class="card" x="32" y="154" width="236" height="40" rx="6"/>
-			<text class="t-xs t-b" x="150" y="178" text-anchor="middle">完整只追加消息日志</text>
-			<rect class="card" x="284" y="154" width="236" height="40" rx="6"/>
-			<text class="t-xs t-b" x="402" y="178" text-anchor="middle">滑窗摘要与检查点状态</text>
-			<rect class="card" x="536" y="154" width="252" height="40" rx="6"/>
-			<text class="t-xs t-b" x="662" y="178" text-anchor="middle">任务内笔记与待办进度</text>
-			<rect class="card-accent" x="32" y="258" width="176" height="34" rx="6"/>
-			<text class="t-xs t-b t-br" x="120" y="279" text-anchor="middle">事实 · 偏好 · 实体关系</text>
-			<rect class="card" x="224" y="258" width="176" height="34" rx="6"/>
-			<text class="t-xs t-b" x="312" y="279" text-anchor="middle">情景经历 · 反思总结</text>
-			<rect class="card" x="416" y="258" width="176" height="34" rx="6"/>
-			<text class="t-xs t-b" x="504" y="279" text-anchor="middle">程序性规则与约定</text>
-			<rect class="card-soft dash" x="608" y="258" width="180" height="34" rx="6"/>
-			<text class="t-xs t-b" x="698" y="279" text-anchor="middle">前瞻待办 · 多模态 · 集体</text>
-			<rect class="lbl-chip" x="230" y="102" width="128" height="18" rx="9"/>
-			<text class="t-xs t-m" x="294" y="115" text-anchor="middle">回合结束写入历史</text>
-			<rect class="lbl-chip" x="230" y="208" width="128" height="18" rx="9"/>
-			<text class="t-xs t-m" x="294" y="221" text-anchor="middle">门控抽取与固化</text>
-			<rect class="lbl-chip" x="530" y="102" width="140" height="18" rx="9"/>
-			<text class="t-xs t-b t-br" x="600" y="115" text-anchor="middle">作用域过滤 + 召回注入</text>
+			<text class="t-kicker" x="150" y="28">WORKING MEMORY · 单轮工作记忆（当次上下文，用完即弃）</text>
+			<text class="t-kicker" x="150" y="138">SESSION MEMORY · 会话记忆（单次任务内延续）</text>
+			<text class="t-kicker t-ctx" x="150" y="246">LONG-TERM MEMORY · 长期记忆（按主体作用域隔离持久化）</text>
+			<line class="ln-soft dash" x1="150" y1="112" x2="770" y2="112"/>
+			<line class="ln-soft dash" x1="150" y1="220" x2="770" y2="220"/>
+			<path class="ln" d="M84 74V162" marker-end="url(#mem-ah-m)"/>
+			<path class="ln" d="M84 196V282" marker-end="url(#mem-ah-m)"/>
+			<path class="ln-ok" d="M836 286V208" marker-end="url(#mem-ah-ok)"/>
+			<path class="ln-ok" d="M836 160V76" marker-end="url(#mem-ah-ok)"/>
+			<text class="t-xs t-sb" x="72" y="114" text-anchor="end">回合写入</text>
+			<text class="t-xs t-m" x="72" y="130" text-anchor="end">完整轨迹</text>
+			<text class="t-xs t-sb" x="72" y="236" text-anchor="end">异步门控</text>
+			<text class="t-xs t-m" x="72" y="252" text-anchor="end">抽取固化</text>
+			<path class="r-ok" d="M836 164L854 171V183C854 194 846 201 836 205C826 201 818 194 818 183V171Z"/>
+			<path class="ico ico-ok" d="M830.5 184L834.5 188L842 180"/>
+			<text class="t-xs t-ok t-sb" x="864" y="180">作用域</text>
+			<text class="t-xs t-ok" x="864" y="195">ACL 过滤</text>
+			<text class="t-xs t-ok t-sb" x="848" y="118">双层注入</text>
+			<text class="t-xs t-m" x="848" y="134">常驻+按需</text>
+			<rect class="r-ctx" x="150" y="44" width="152" height="44" rx="6"/>
+			<text class="t-xs t-b t-ink" x="226" y="64" text-anchor="middle">系统指令 · 工具</text>
+			<text class="t-xs t-m" x="226" y="80" text-anchor="middle">当轮新输入</text>
+			<rect class="r-ctx" x="310" y="44" width="152" height="44" rx="6"/>
+			<text class="t-xs t-b t-ink" x="386" y="64" text-anchor="middle">会话近况载入</text>
+			<text class="t-xs t-m" x="386" y="80" text-anchor="middle">近期轨迹 / 摘要</text>
+			<rect class="r-user" x="470" y="44" width="144" height="44" rx="6"/>
+			<text class="t-xs t-user t-b" x="542" y="64" text-anchor="middle">核心画像常驻</text>
+			<text class="t-xs t-m" x="542" y="80" text-anchor="middle">高频偏好与约束</text>
+			<rect class="r-obs" x="622" y="44" width="148" height="44" rx="6"/>
+			<text class="t-xs t-obs t-b" x="696" y="64" text-anchor="middle">按需召回片段</text>
+			<text class="t-xs t-m" x="696" y="80" text-anchor="middle">混合检索注入</text>
+			<rect class="r-ctx" x="150" y="156" width="24" height="36" rx="4"/>
+			<rect class="r-ctx" x="178" y="156" width="24" height="36" rx="4"/>
+			<rect class="r-ctx" x="206" y="156" width="24" height="36" rx="4"/>
+			<rect class="r-ctx-hi" x="234" y="156" width="24" height="36" rx="4"/>
+			<text class="t-s t-b" x="272" y="172">只追加消息日志</text>
+			<text class="t-xs t-m" x="272" y="189">完整轨迹与滑窗检查点</text>
+			<path class="r-obs" d="M492 152H516L524 160V196H492Z"/>
+			<path class="ln-soft" d="M516 152V160H524"/>
+			<line class="ln-soft" x1="499" y1="170" x2="517" y2="170"/>
+			<line class="ln-soft" x1="499" y1="180" x2="514" y2="180"/>
+			<text class="t-s t-b" x="538" y="172">任务笔记与待办进度</text>
+			<text class="t-xs t-m" x="538" y="189">单次任务内中间状态</text>
+			<path class="r-ctx" d="M158 274V298C158 302 167 305 178 305C189 305 198 302 198 298V274Z"/>
+			<ellipse class="r-ctx-hi" cx="178" cy="274" rx="20" ry="6"/>
+			<path class="ln-soft" d="M158 286C158 290 167 293 178 293C189 293 198 290 198 286"/>
+			<text class="t-s t-b t-ctx" x="212" y="282">结构化主记录</text>
+			<text class="t-xs t-m" x="212" y="300">事实 · 偏好 · 双时间轴</text>
+			<path class="r-obs" d="M396 264H420L428 272V308H396Z"/>
+			<path class="ln-soft" d="M420 264V272H428"/>
+			<line class="ln-soft" x1="403" y1="282" x2="421" y2="282"/>
+			<line class="ln-soft" x1="403" y1="292" x2="418" y2="292"/>
+			<text class="t-s t-b" x="442" y="282">文本笔记 / 规则</text>
+			<text class="t-xs t-m" x="442" y="300">情景反思 · 程序经验</text>
+			<line class="ln-soft" x1="600" y1="276" x2="626" y2="294"/>
+			<line class="ln-soft" x1="626" y1="272" x2="626" y2="294"/>
+			<line class="ln-soft" x1="600" y1="276" x2="626" y2="272"/>
+			<circle class="card" cx="600" cy="276" r="7"/>
+			<circle class="r-model" cx="626" cy="272" r="7"/>
+			<circle class="card" cx="626" cy="296" r="7"/>
+			<text class="t-s t-b" x="646" y="282">实体关系图谱</text>
+			<text class="t-xs t-m" x="646" y="300">带有效期 · 1–2 跳遍历</text>
+			<g transform="translate(362 326)">
+				<rect class="ico ico-ok" x="2" y="7" width="11" height="8" rx="1.5"/>
+				<path class="ico ico-ok" d="M4.5 7V4.8A3 3 0 0 1 10.5 4.8V7"/>
+			</g>
+			<text class="t-xs t-m" x="384" y="339">严格按 scope + subject_id 隔离（thread / user / agent / team）</text>
 		</svg>
 	</div>
-	<figcaption>示意：会话层与长期层保存记忆本体，工作层只持有本轮载入的临时视图；写入向下沉淀固化，召回向上过滤注入。</figcaption>
+	<figcaption>示意：三层记忆各自承担不同的物理形态与生命周期——左侧沉淀固化，右侧经主体作用域过滤后分层注入工作窗口。</figcaption>
 </figure>
 
-### 作用域隔离与双层召回
+### 作用域隔离
 
 每条长期记忆入库前必须绑定作用域（`thread` 单会话、`user` 个人、`agent` 单个 Agent、`team` 团队、`org` 组织）与主体标识。**跨主体记忆泄漏是安全事故，不是排序误差**：主体与 ACL 权限过滤必须下推到数据库与向量引擎的候选生成阶段，漏传主体键时查询必须严格返回空集，绝不能靠提示词叮嘱模型「忽略别人那条」。
 
@@ -89,7 +118,7 @@ $$m = \left(\text{type},\; \text{scope},\; \text{subject},\; \text{mutability},\
 
 ---
 
-## 记忆分类与存储设计
+## 存储设计
 
 把不同性质的记忆全塞进一张向量表用同一套覆盖逻辑，是记忆库迅速退化的主因。按语义与工程形态，长期记忆可分为六类：[1][3]
 
@@ -102,84 +131,129 @@ $$m = \left(\text{type},\; \text{scope},\; \text{subject},\; \text{mutability},\
 | 实体关系（Entity Graph） | 实体间的多层结构关联 | 边带有效期，冲突时置旧边失效 [4] | 图索引 + 入口实体 1–2 层关系遍历 | 同名实体未消歧（如两个「张医生」混成一人） |
 | 前瞻待办（Prospective） | 「到某时间或条件触发时提醒/执行」 | 严格状态机 `pending → fired → done` | 调度表或任务队列，**反向事件触发** | 靠语义检索「碰巧想起」漏触发率极高 |
 
-### 文本笔记与结构化存储
+### 笔记与双时间轴
 
-在落地形态上，一线 Agent 的持久记忆主要沿两条路线演化：
+落地形态上常按重要性混用：**文本笔记（如 `MEMORY.md`）** 人机共读、适合高频零散经验，但易新旧并存；**结构化主记录与图谱（如 Mem0、Zep）** 字段级精准更新且支持级联删除，是唯一事实源（向量/全文/图索引仅作衍生索引）。涉及日期计算、证件到期或禁忌校验等确定性逻辑，应直接交可测试代码函数核算而非让模型心算。
 
-| 存储形态 | 典型形式与代表 | 优势 | 主要短板 |
-| --- | --- | --- | --- |
-| 文本笔记（Markdown） | 按主题组织的笔记文件（如本地编码 Agent 常用的 `MEMORY.md`） | 人机共读、易直接核对与手工修订，适合保留完整语境 | 同一事实易跨段重复，变更漏改会新旧并存，难做精确字段冲突检测 |
-| 结构化记录与图谱 | 带主体、来源出处与有效期的键值/JSON 记录或时序图（如 Mem0、Zep） | 字段级精准更新，擅长多人多对象消歧与合规级联删除 | 抽取链路与模式维护成本更高，表达开放式背景略显僵硬 |
+核心字段除 `scope`、`subject_id`、`slot`（同槽位冲突键）、`confidence` 与 `source_ref` 外，必须严格拆开**事件有效期**与**系统写入时间**两条轴 [4]：
 
-实战中常按重要性混用：关键实体、长期约束与多对象关系走带溯源的结构化记录，高频零散背景与经验走可读文本笔记。更进一步，对于日期计算、金额汇总、证件有效期检查或药物禁忌冲突这类确定性逻辑，应将结构化记录交给可测试的**确定性代码函数**直接校验与统计，避免让模型在长对话里反复心算出错。
-
-### 主记录与双时间轴
-
-**结构化主记录是唯一事实源，向量索引、全文索引和图索引只是它的衍生检索索引。** 核心字段除 `scope`、`subject_id`、`slot`（同槽位冲突键）、`confidence`、`source_ref` 与状态外，必须严格拆开两条时间轴：[4]
-
-- **事件时间（`event_time`）与有效期（`valid_from` / `valid_to`）**：表达事实在现实世界何时成立、何时终止；回答「现在住哪」过滤 `valid_to IS NULL`，回答「去年住哪」按历史区间查。
-- **写入时间（`ingest_time`）**：表达系统何时得知并记下这条信息，用于审计追溯与补录纠偏。
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 304" role="img" aria-labelledby="mem-t-bitemp mem-d-bitemp">
+			<title id="mem-t-bitemp">双时间轴建模：事件有效期软失效与写入补录审计</title>
+			<desc id="mem-d-bitemp">上下双时间轴直观演示同一主体同一槽位（居住地）的记忆演化：上轴为现实世界事件时间与有效期区间，旧事实「住上海」在 2026-06 搬家时被置 valid_to 软失效截断，新事实「住北京」以 valid_to 为空持续生效；两条竖向查询切片分别展示查去年命中旧事实、查当前仅过滤生效区间；下轴为系统写入时间，标出 2026-08 才通过对话补录了 6 月搬家的事实，分离「事实何时生效」与「系统何时得知」。</desc>
+			<defs>
+				<marker id="mem-ah-bt-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mem-ah-bt-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-ok" x="24" y="28">EVENT TIME · 现实世界有效期 [valid_from, valid_to)（slot = residence）</text>
+			<line class="ln-soft" x1="88" y1="158" x2="884" y2="158" marker-end="url(#mem-ah-bt-m)"/>
+			<text class="t-xs t-mono t-m" x="120" y="176" text-anchor="middle">2024-01</text>
+			<text class="t-xs t-mono t-m" x="310" y="176" text-anchor="middle">2025-06</text>
+			<text class="t-xs t-mono t-exec t-sb" x="492" y="176" text-anchor="middle">2026-06</text>
+			<text class="t-xs t-mono t-m" x="676" y="176" text-anchor="middle">2026-08</text>
+			<text class="t-xs t-mono t-ok t-sb" x="814" y="176" text-anchor="middle">现在</text>
+			<rect class="r-bd-soft dash" x="120" y="88" width="372" height="36" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="306" y="110" text-anchor="middle">事实 A：住上海（冲突置 valid_to = 2026-06 软失效）</text>
+			<rect class="r-ok" x="492" y="88" width="356" height="36" rx="6"/>
+			<text class="t-xs t-b t-ok" x="670" y="110" text-anchor="middle">事实 B：住北京（valid_to IS NULL · 当前生效 ✓）</text>
+			<line class="ln dash" x1="310" y1="54" x2="310" y2="86"/>
+			<line class="ln dash" x1="310" y1="126" x2="310" y2="158"/>
+			<circle class="step-ring" cx="310" cy="88" r="4.5"/>
+			<text class="t-xs t-sb" x="310" y="48" text-anchor="middle">查「去年住哪」→ 命中 A</text>
+			<line class="ln-ok dash" x1="814" y1="54" x2="814" y2="86"/>
+			<line class="ln-ok dash" x1="814" y1="126" x2="814" y2="158"/>
+			<circle class="f-ok" cx="814" cy="88" r="5"/>
+			<text class="t-xs t-b t-ok" x="814" y="48" text-anchor="middle">查「现在住哪」→ 命中 B</text>
+			<line class="ln-soft dash" x1="24" y1="196" x2="896" y2="196"/>
+			<text class="t-kicker t-exec" x="24" y="220">INGEST TIME · 系统写入时间（审计追溯与补录纠偏）</text>
+			<line class="ln-soft" x1="88" y1="256" x2="884" y2="256" marker-end="url(#mem-ah-bt-m)"/>
+			<circle class="r-ctx" cx="120" cy="256" r="7"/>
+			<text class="t-xs t-m" x="120" y="282" text-anchor="middle">记下 A</text>
+			<circle class="r-exec" cx="676" cy="256" r="8"/>
+			<text class="t-xs t-exec t-sb" x="676" y="282" text-anchor="middle">2026-08 对话补录 B</text>
+			<path class="ln-exec dash" d="M676 246C676 228 492 232 492 130" marker-end="url(#mem-ah-bt-exec)"/>
+			<text class="t-xs t-exec" x="784" y="218" text-anchor="middle">补录回溯生效起点（valid_from = 2026-06）</text>
+		</svg>
+	</div>
+	<figcaption>示意：事件时间管事实何时有效，写入时间管系统何时得知；拆分双轴后，既可按当下切片查现态，也可按历史回放或安全补录。</figcaption>
+</figure>
 
 ---
 
-## 写入、冲突与召回
+## 读写召回
 
 成熟的记忆系统把写链路放到回合后异步执行，通过「准入门控 → 检索同主体旧记忆 → 冲突决策 → 不可变审计日志」挡住绝大多数低价值噪音：[5][6]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 318" role="img" aria-labelledby="mem-t-write mem-d-write">
-			<title id="mem-t-write">记忆写入门控与冲突消解决策链</title>
-			<desc id="mem-d-write">对话与工具轨迹先经门控抽取产出结构化候选，大多数回合应输出空列表；通过门控的候选与同主体既有相近记忆比对，决策为新增、合并更新、软删除旧条或无操作，所有变更最终写入不可变审计日志。</desc>
+		<svg viewBox="0 0 920 338" role="img" aria-labelledby="mem-t-write mem-d-write">
+			<title id="mem-t-write">记忆写入门控、冲突消解与不可变审计链路</title>
+			<desc id="mem-d-write">左侧对话轨迹先经准入门控漏斗过滤，大多数低价值回合直接向下丢弃为空列表；通过门控的候选与下方 3D 记忆主库按槽位召回的既有旧记忆汇入中央冲突消解决策节点，按双时间轴产出新增、合并、置旧软失效或跳过四类动作，所有变更统一追加进右侧与底部的不可变审计日志。</desc>
 			<defs>
 				<marker id="mem-ah-w-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="mem-ah-w-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mem-ah-w-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mem-ah-w-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mem-ah-w-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mem-ah-w-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="286" rx="10"/>
-			<text class="t-kicker" x="32" y="38">WRITE PIPELINE · 异步准入门控、冲突消解与审计</text>
-			<path class="ln-br" d="M220 90L264 90" marker-end="url(#mem-ah-w-br)"/>
-			<path class="ln-br" d="M484 90L528 90" marker-end="url(#mem-ah-w-br)"/>
-			<path class="ln" d="M660 124L660 152L116 152L116 168" marker-end="url(#mem-ah-w-m)"/>
-			<path class="ln" d="M312 152L312 168" marker-end="url(#mem-ah-w-m)"/>
-			<path class="ln" d="M508 152L508 168" marker-end="url(#mem-ah-w-m)"/>
-			<path class="ln" d="M660 152L704 152L704 168" marker-end="url(#mem-ah-w-m)"/>
-			<path class="ln dash" d="M116 226L116 244L410 244" />
-			<path class="ln dash" d="M312 226L312 244" />
-			<path class="ln dash" d="M508 226L508 244" />
-			<path class="ln dash" d="M704 226L704 244L410 244" />
-			<path class="ln-br" d="M410 244L410 256" marker-end="url(#mem-ah-w-br)"/>
-			<rect class="card" x="36" y="56" width="184" height="68" rx="8"/>
-			<text class="t-s t-b" x="128" y="80" text-anchor="middle">① 门控抽取</text>
-			<text class="t-xs t-m" x="128" y="98" text-anchor="middle">仅提炼跨会话有效候选</text>
-			<text class="t-xs t-m" x="128" y="114" text-anchor="middle">多数回合输出空列表</text>
-			<rect class="card" x="268" y="56" width="216" height="68" rx="8"/>
-			<text class="t-s t-b" x="376" y="80" text-anchor="middle">② 查同主体相近旧记忆</text>
-			<text class="t-xs t-m" x="376" y="98" text-anchor="middle">按 scope + type + slot 过滤</text>
-			<text class="t-xs t-m" x="376" y="114" text-anchor="middle">召回 Top-K 既有条目</text>
-			<rect class="card-accent" x="532" y="56" width="256" height="68" rx="8"/>
-			<text class="t-s t-b t-br" x="660" y="80" text-anchor="middle">③ 冲突消解与四态决策</text>
-			<text class="t-xs t-m" x="660" y="98" text-anchor="middle">比对新旧证据与置信度</text>
-			<text class="t-xs t-m" x="660" y="114" text-anchor="middle">决定写入、合并或置旧失效</text>
-			<rect class="card" x="36" y="172" width="160" height="54" rx="6"/>
-			<text class="t-s t-b" x="116" y="195" text-anchor="middle">ADD · 新增</text>
-			<text class="t-xs t-m" x="116" y="213" text-anchor="middle">无等价项，valid_from=now</text>
-			<rect class="card" x="232" y="172" width="160" height="54" rx="6"/>
-			<text class="t-s t-b" x="312" y="195" text-anchor="middle">UPDATE · 合并</text>
-			<text class="t-xs t-m" x="312" y="213" text-anchor="middle">互补增强，保留变更链</text>
-			<rect class="card" x="428" y="172" width="160" height="54" rx="6"/>
-			<text class="t-s t-b" x="508" y="195" text-anchor="middle">DELETE · 软失效</text>
-			<text class="t-xs t-m" x="508" y="213" text-anchor="middle">矛盾旧条置 valid_to=now</text>
-			<rect class="card-soft dash" x="624" y="172" width="160" height="54" rx="6"/>
-			<text class="t-s t-b" x="704" y="195" text-anchor="middle">NOOP · 跳过</text>
-			<text class="t-xs t-m" x="704" y="213" text-anchor="middle">重复或无价值（最高频）</text>
-			<rect class="card-accent" x="222" y="260" width="376" height="32" rx="6"/>
-			<text class="t-xs t-b t-br" x="410" y="280" text-anchor="middle">④ 不可变审计日志：记录主体、来源、变更前后的证据快照</text>
+			<text class="t-kicker" x="24" y="28">ASYNC WRITE PIPELINE · 回合后异步门控与冲突消解</text>
+			<path class="ln" d="M132 114H188" marker-end="url(#mem-ah-w-m)"/>
+			<path class="ln dash" d="M226 154V216" marker-end="url(#mem-ah-w-m)"/>
+			<path class="ln-obs" d="M266 114H396" marker-end="url(#mem-ah-w-obs)"/>
+			<path class="ln" d="M446 218V162" marker-end="url(#mem-ah-w-m)"/>
+			<path class="ln-ok" d="M494 100C544 100 544 64 594 64" marker-end="url(#mem-ah-w-ok)"/>
+			<path class="ln-ctx" d="M494 110C544 110 544 114 594 114" marker-end="url(#mem-ah-w-ctx)"/>
+			<path class="ln-bd" d="M494 120C544 120 544 164 594 164" marker-end="url(#mem-ah-w-bd)"/>
+			<path class="ln dash" d="M494 130C544 130 544 214 594 214" marker-end="url(#mem-ah-w-m)"/>
+			<path class="ln dash" d="M844 64H876V294H742" marker-end="url(#mem-ah-w-m)"/>
+			<path class="ln dash" d="M844 114H876"/>
+			<path class="ln dash" d="M844 164H876"/>
+			<rect class="r-ctx" x="24" y="88" width="24" height="52" rx="4"/>
+			<rect class="r-ctx" x="52" y="88" width="24" height="52" rx="4"/>
+			<rect class="r-ctx-hi" x="80" y="88" width="24" height="52" rx="4"/>
+			<rect class="r-ctx" x="108" y="88" width="24" height="52" rx="4"/>
+			<text class="t-xs t-sb" x="78" y="160" text-anchor="middle">本轮轨迹</text>
+			<path class="r-obs" d="M192 74L262 94V134L192 154Z"/>
+			<text class="t-xs t-b t-ink" x="224" y="110" text-anchor="middle">① 门控</text>
+			<text class="t-xs t-m" x="224" y="126" text-anchor="middle">抽取</text>
+			<circle class="f-mut" cx="218" cy="230" r="3"/>
+			<circle class="f-mut" cx="226" cy="238" r="3"/>
+			<circle class="f-mut" cx="234" cy="230" r="3"/>
+			<text class="t-xs t-m" x="226" y="260" text-anchor="middle">多数回合输出 []</text>
+			<text class="t-xs t-m" x="226" y="276" text-anchor="middle">低价值直接跳过</text>
+			<text class="t-xs t-obs t-sb" x="330" y="102" text-anchor="middle">跨会话有效候选</text>
+			<path class="r-model" d="M446 70L496 114L446 158L396 114Z"/>
+			<text class="t-xs t-b t-model" x="446" y="111" text-anchor="middle">② 冲突</text>
+			<text class="t-xs t-b t-model" x="446" y="127" text-anchor="middle">消解</text>
+			<path class="r-ctx" d="M424 226V250C424 254 434 257 446 257C458 257 468 254 468 250V226Z"/>
+			<ellipse class="r-ctx-hi" cx="446" cy="226" rx="22" ry="6"/>
+			<text class="t-xs t-sb" x="446" y="274" text-anchor="middle">同主体旧记忆</text>
+			<text class="t-xs t-mono t-m" x="446" y="290" text-anchor="middle">scope + slot</text>
+			<rect class="r-ok" x="598" y="46" width="246" height="36" rx="6"/>
+			<text class="t-xs t-mono t-ok t-b" x="612" y="68">ADD</text>
+			<text class="t-xs t-m" x="832" y="68" text-anchor="end">新增，valid_from = now</text>
+			<rect class="r-ctx-hi" x="598" y="96" width="246" height="36" rx="6"/>
+			<text class="t-xs t-mono t-ctx t-b" x="612" y="118">UPDATE</text>
+			<text class="t-xs t-m" x="832" y="118" text-anchor="end">合并增强，留变更链</text>
+			<rect class="r-bd" x="598" y="146" width="246" height="36" rx="6"/>
+			<text class="t-xs t-mono t-bd t-b" x="612" y="168">DELETE</text>
+			<text class="t-xs t-m" x="832" y="168" text-anchor="end">矛盾旧条置 valid_to = now</text>
+			<rect class="card-soft dash" x="598" y="196" width="246" height="36" rx="6"/>
+			<text class="t-xs t-mono t-m t-sb" x="612" y="218">NOOP</text>
+			<text class="t-xs t-m" x="832" y="218" text-anchor="end">重复或无新信息（最高频）</text>
+			<rect class="r-obs" x="306" y="278" width="430" height="34" rx="6"/>
+			<g transform="translate(318 287)">
+				<rect class="ico ico-obs" x="2" y="6" width="10" height="7.5" rx="1.5"/>
+				<path class="ico ico-obs" d="M4.2 6V4.2A2.8 2.8 0 0 1 9.8 4.2V6"/>
+			</g>
+			<text class="t-xs t-sb t-ink" x="338" y="299">不可变审计日志：记录主体、来源出处与变更前后证据快照</text>
 		</svg>
 	</div>
-	<figcaption>示意：大多数回合在门控层直接跳过；冲突旧记忆走软失效（关闭 valid_to），物理删除只由用户请求或合规流程触发。</figcaption>
+	<figcaption>示意：大多数回合在门控漏斗直接跳过；冲突旧记忆通过关闭 valid_to 实现软失效，物理删除仅由用户请求或合规流程触发。</figcaption>
 </figure>
 
-### 写时合并与读时判定
+### 冲突消解
 
 处理「上周说爱靠窗、今天说腿伤改过道」这类冲突，行业呈现出两种互补思路：[5]
 
@@ -188,7 +262,7 @@ $$m = \left(\text{type},\; \text{scope},\; \text{subject},\; \text{mutability},\
 
 **实用取舍**：槽位清晰、长期稳定的基础画像（如邮箱、默认语言）适合写时更新；情境强相关、变化频繁或难以当场定性的事实，优先追加保存原话与条件，留到查询时结合当前情境判定。
 
-### 排序、整理与隐私脱敏
+### 排序脱敏
 
 面向情景与语义记忆的混合召回，可把相关性、时间衰减与重要性做综合打分：[3]
 
