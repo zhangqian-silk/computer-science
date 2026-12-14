@@ -17,67 +17,81 @@ $$D(v_s) \xrightarrow{\text{解析 · 切分}} \{c_j\} \xrightarrow{\text{编码
 
 ---
 
-## 知识接入与文档切分
+## 文档切分
 
 接入任何一份知识来源之前，先确认它能否稳定提供三样东西：**全局唯一标识、变更版本依据、访问控制权限**。整条系统拆成离线入库与在线检索两条解耦链路：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 264" role="img" aria-labelledby="kb-t-pipe kb-d-pipe">
-			<title id="kb-t-pipe">知识库离线构建与在线检索双链路</title>
-			<desc id="kb-d-pipe">上半部分展示离线构建链：权威来源经采集同步、解析保结构、按边界切分、编码建索引并校验后原子发布新版本。下半部分展示在线检索链：用户查询经权限下推的混合召回、融合去冗、重排与预算截断，最终打包带引用的证据集注入模型上下文。</desc>
+		<svg viewBox="0 0 920 332" role="img" aria-labelledby="kb-t-pipe kb-d-pipe">
+			<title id="kb-t-pipe">知识库离线构建与在线检索双链路架构</title>
+			<desc id="kb-d-pipe">上半部分展示离线构建链：源文档页按标题与表格边界切分为带前缀和 ACL 的片段块，写入中央 BM25 倒排索引与 HNSW 向量索引两个 3D 圆柱库，经校验后原子切换线上版本；下半部分展示在线检索链：携带身份 u 的查询先将权限下推至双索引库，再经融合去冗与精排漏斗收窄为带引用角标的证据包注入上下文。</desc>
 			<defs>
 				<marker id="kb-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="kb-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="kb-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="kb-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="14" width="788" height="108" rx="10"/>
-			<text class="t-kicker" x="32" y="36">OFFLINE INGESTION · 离线构建（源版本 vₛ → 索引版本 vᵢ）</text>
-			<rect class="zone" x="16" y="138" width="788" height="112" rx="10"/>
-			<text class="t-kicker t-br" x="32" y="160">ONLINE QUERY · 在线检索（全程携带身份 u 与版本过滤）</text>
-			<path class="ln" d="M168 78L192 78" marker-end="url(#kb-ah-m)"/>
-			<path class="ln" d="M320 78L344 78" marker-end="url(#kb-ah-m)"/>
-			<path class="ln" d="M472 78L496 78" marker-end="url(#kb-ah-m)"/>
-			<path class="ln-br" d="M624 78L648 78" marker-end="url(#kb-ah-br)"/>
-			<path class="ln-br" d="M168 202L192 202" marker-end="url(#kb-ah-br)"/>
-			<path class="ln-br" d="M348 202L372 202" marker-end="url(#kb-ah-br)"/>
-			<path class="ln" d="M500 202L524 202" marker-end="url(#kb-ah-m)"/>
-			<path class="ln-br" d="M652 202L676 202" marker-end="url(#kb-ah-br)"/>
-			<rect class="card" x="32" y="52" width="136" height="52" rx="6"/>
-			<text class="t-xs t-b" x="100" y="74" text-anchor="middle">① 采集与哈希对账</text>
-			<text class="t-xs t-m" x="100" y="92" text-anchor="middle">全量兜底 + 增量</text>
-			<rect class="card" x="196" y="52" width="124" height="52" rx="6"/>
-			<text class="t-xs t-b" x="258" y="74" text-anchor="middle">② 解析与清洗</text>
-			<text class="t-xs t-m" x="258" y="92" text-anchor="middle">保留表格与标题树</text>
-			<rect class="card" x="348" y="52" width="124" height="52" rx="6"/>
-			<text class="t-xs t-b" x="410" y="74" text-anchor="middle">③ 结构切分</text>
-			<text class="t-xs t-m" x="410" y="92" text-anchor="middle">绑定路径与行页码</text>
-			<rect class="card" x="500" y="52" width="124" height="52" rx="6"/>
-			<text class="t-xs t-b" x="562" y="74" text-anchor="middle">④ 稀疏/稠密索引</text>
-			<text class="t-xs t-m" x="562" y="92" text-anchor="middle">BM25 + 向量编码</text>
-			<rect class="card-accent" x="652" y="52" width="136" height="52" rx="6"/>
-			<text class="t-xs t-b t-br" x="720" y="74" text-anchor="middle">⑤ 校验原子发布</text>
-			<text class="t-xs t-m" x="720" y="92" text-anchor="middle">半成品绝不入线上</text>
-			<rect class="card" x="32" y="176" width="136" height="52" rx="6"/>
-			<text class="t-xs t-b" x="100" y="198" text-anchor="middle">① 查询与权限上下文</text>
-			<text class="t-xs t-m" x="100" y="216" text-anchor="middle">租户 · ACL · 过滤</text>
-			<rect class="card-accent" x="196" y="176" width="152" height="52" rx="6"/>
-			<text class="t-xs t-b t-br" x="272" y="198" text-anchor="middle">② 权限下推混合召回</text>
-			<text class="t-xs t-m" x="272" y="216" text-anchor="middle">稀疏 + 稠密并行搜索</text>
-			<rect class="card" x="376" y="176" width="124" height="52" rx="6"/>
-			<text class="t-xs t-b" x="438" y="198" text-anchor="middle">③ 融合与去冗</text>
-			<text class="t-xs t-m" x="438" y="216" text-anchor="middle">RRF + 文档折叠</text>
-			<rect class="card" x="528" y="176" width="124" height="52" rx="6"/>
-			<text class="t-xs t-b" x="590" y="198" text-anchor="middle">④ 精排与截断</text>
-			<text class="t-xs t-m" x="590" y="216" text-anchor="middle">重排 + 预算打包</text>
-			<rect class="card-soft" x="680" y="176" width="108" height="52" rx="6"/>
-			<text class="t-xs t-b" x="734" y="198" text-anchor="middle">⑤ 引用注入</text>
-			<text class="t-xs t-m" x="734" y="216" text-anchor="middle">复核权限后进窗</text>
+			<text class="t-kicker" x="24" y="28">OFFLINE INGESTION · 离线构建（source_v → index_v）</text>
+			<text class="t-kicker t-ok" x="24" y="200">ONLINE QUERY · 在线检索（全程携带身份 u 与权限下推）</text>
+			<line class="ln-soft dash" x1="24" y1="172" x2="896" y2="172"/>
+			<path class="ln" d="M126 86H196" marker-end="url(#kb-ah-m)"/>
+			<path class="ln" d="M376 86H448" marker-end="url(#kb-ah-m)"/>
+			<path class="ln-ok" d="M622 86H716" marker-end="url(#kb-ah-ok)"/>
+			<path class="ln-ok" d="M124 256H246" marker-end="url(#kb-ah-ok)"/>
+			<path class="ln-obs" d="M440 256H524" marker-end="url(#kb-ah-obs)"/>
+			<path class="ln-ok" d="M652 256H734" marker-end="url(#kb-ah-ok)"/>
+			<path class="ln dash" d="M532 134V218" marker-end="url(#kb-ah-m)"/>
+			<path class="r-ctx" d="M36 56H62L72 66V110H36Z"/>
+			<path class="ln-soft" d="M62 56V66H72"/>
+			<path class="r-ctx-hi" d="M50 64H76L86 74V118H50Z"/>
+			<path class="ln-soft" d="M76 64V74H86"/>
+			<line class="ln-soft" x1="58" y1="84" x2="78" y2="84"/>
+			<line class="ln-soft" x1="58" y1="94" x2="78" y2="94"/>
+			<text class="t-xs t-sb" x="78" y="138" text-anchor="middle">权威源文档</text>
+			<text class="t-xs t-m" x="78" y="154" text-anchor="middle">哈希增量对账</text>
+			<rect class="r-ctx" x="202" y="54" width="50" height="40" rx="5"/>
+			<rect class="r-ctx-hi" x="260" y="54" width="50" height="40" rx="5"/>
+			<rect class="r-ctx" x="318" y="54" width="50" height="40" rx="5"/>
+			<text class="t-xs t-mono" x="227" y="78" text-anchor="middle">c₁</text>
+			<text class="t-xs t-mono t-ctx t-b" x="285" y="78" text-anchor="middle">c₂</text>
+			<text class="t-xs t-mono" x="343" y="78" text-anchor="middle">c₃</text>
+			<text class="t-xs t-m" x="285" y="114" text-anchor="middle">+ 语境前缀 &amp; ACL</text>
+			<text class="t-xs t-sb" x="285" y="138" text-anchor="middle">结构边界切分</text>
+			<text class="t-xs t-m" x="285" y="154" text-anchor="middle">保留表格 / 标题树</text>
+			<path class="r-ctx" d="M454 68V104C454 108 468 112 486 112C504 112 518 108 518 104V68Z"/>
+			<ellipse class="r-ctx-hi" cx="486" cy="68" rx="32" ry="8"/>
+			<text class="t-xs t-mono t-b t-ink" x="486" y="96" text-anchor="middle">BM25</text>
+			<path class="r-model" d="M550 68V104C550 108 564 112 582 112C600 112 614 108 614 104V68Z"/>
+			<ellipse class="r-model" cx="582" cy="68" rx="32" ry="8"/>
+			<text class="t-xs t-mono t-model t-b" x="582" y="96" text-anchor="middle">HNSW</text>
+			<text class="t-xs t-sb" x="534" y="132" text-anchor="middle">稀疏 + 稠密双索引</text>
+			<rect class="r-ok" x="722" y="58" width="164" height="56" rx="28"/>
+			<text class="t-s t-b t-ok" x="804" y="83" text-anchor="middle">校验并原子切流</text>
+			<text class="t-xs t-m" x="804" y="101" text-anchor="middle">半成品绝不入线上</text>
+			<circle class="r-user" cx="62" cy="256" r="22"/>
+			<g transform="translate(54 248)">
+				<circle class="ico ico-user" cx="8" cy="5" r="3.2"/>
+				<path class="ico ico-user" d="M2.5 14.5C3.2 11.4 5.3 9.8 8 9.8C10.7 9.8 12.8 11.4 13.5 14.5"/>
+			</g>
+			<text class="t-xs t-sb" x="62" y="296" text-anchor="middle">Query + 身份 u</text>
+			<text class="t-xs t-m" x="62" y="312" text-anchor="middle">租户 · ACL · 版本</text>
+			<path class="r-ok" d="M252 228L276 237V254C276 268 266 278 252 283C238 278 228 268 228 254V237Z"/>
+			<path class="ico ico-ok" d="M244.5 256L249.5 261L260 250"/>
+			<rect class="r-ctx" x="292" y="228" width="146" height="56" rx="8"/>
+			<text class="t-s t-b t-ink" x="365" y="253" text-anchor="middle">权限下推双路召回</text>
+			<text class="t-xs t-m" x="365" y="271" text-anchor="middle">仅在授权子集内搜索</text>
+			<path class="r-obs" d="M530 220L648 238V274L530 292Z"/>
+			<text class="t-xs t-b t-ink" x="584" y="253" text-anchor="middle">RRF + 精排</text>
+			<text class="t-xs t-m" x="584" y="269" text-anchor="middle">去冗 · 预算截断</text>
+			<rect class="r-ok" x="740" y="226" width="146" height="60" rx="7"/>
+			<text class="t-s t-b t-ok" x="813" y="251" text-anchor="middle">证据包 [1][2]</text>
+			<text class="t-xs t-m" x="813" y="270" text-anchor="middle">复核权限后注入窗口</text>
 		</svg>
 	</div>
-	<figcaption>示意：离线链保证索引版本完整发布，在线链保证每一步都在授权空间内精炼证据。</figcaption>
+	<figcaption>示意：离线链将源文档切分并原子发布到 BM25 与 HNSW 双索引；在线链先把身份权限下推到召回层，再逐级精炼为带引用证据包。</figcaption>
 </figure>
 
-### 切分策略与权限下推
+### 权限下推
 
 切分（Chunking）首先是**语义边界决策**，其次才是长度控制（通常从 256–1024 Token、10%–20% 重叠起步）。按固定字数硬切容易把表格列头与数据行拆散、把函数签名和函数体劈开；结构化文档应优先沿标题树、表格、条款或语法树边界递归切分，并随片段绑定溯源元数据（路径、页码/行号、版本）与 ACL 权限标记。
 
@@ -87,51 +101,81 @@ $$D(v_s) \xrightarrow{\text{解析 · 切分}} \{c_j\} \xrightarrow{\text{编码
 
 ---
 
-## 混合检索与融合精排
+## 混合检索
 
 纯稠密向量擅长语义改写，但常漏掉错误码、型号和精确接口名；纯字面检索（BM25）刚好精准命中词项，却接不住同义改写。生产知识库普遍采用两路并行召回：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 248" role="img" aria-labelledby="kb-t-hyb kb-d-hyb">
-			<title id="kb-t-hyb">权限下推的混合检索与多阶段精炼</title>
-			<desc id="kb-d-hyb">用户查询与权限过滤共同下推到稠密向量和稀疏 BM25 两条并行召回通道；两路候选经倒数排名融合与文档级去冗，再送入交叉编码器精排与预算内截断，最终形成带引用的证据集。</desc>
+		<svg viewBox="0 0 920 300" role="img" aria-labelledby="kb-t-hyb kb-d-hyb">
+			<title id="kb-t-hyb">权限下推的混合检索与候选逐级精炼漏斗</title>
+			<desc id="kb-d-hyb">左侧以散点空间展示前置 ACL 权限滤网筛掉无权文档；中间分上下两路并行召回——上路为向量点云近邻空间 ANN，下路为词项精确命中条 BM25；中右经 RRF 排名融合条合并两路结果并折叠同文档重叠块；最右经精排与预算截断输出 3 条带引用编号的精选证据。</desc>
 			<defs>
 				<marker id="kb-ah-h-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="kb-ah-h-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="kb-ah-h-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="kb-ah-h-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="216" rx="10"/>
-			<text class="t-kicker" x="32" y="38">HYBRID RETRIEVAL &amp; REFINEMENT · 权限下推 + 双路互补 + 逐层精炼</text>
-			<path class="ln-br" d="M168 122C190 122 190 88 214 88" marker-end="url(#kb-ah-h-br)"/>
-			<path class="ln-br" d="M168 134C190 134 190 168 214 168" marker-end="url(#kb-ah-h-br)"/>
-			<path class="ln" d="M398 88C418 88 418 122 440 122" marker-end="url(#kb-ah-h-m)"/>
-			<path class="ln" d="M398 168C418 168 418 134 440 134" marker-end="url(#kb-ah-h-m)"/>
-			<path class="ln-br" d="M584 128L614 128" marker-end="url(#kb-ah-h-br)"/>
-			<rect class="card" x="32" y="88" width="136" height="80" rx="8"/>
-			<text class="t-s t-b" x="100" y="114" text-anchor="middle">Query + 身份 u</text>
-			<text class="t-xs t-m" x="100" y="134" text-anchor="middle">租户 · ACL · 版本</text>
-			<text class="t-xs t-m" x="100" y="152" text-anchor="middle">下推约束搜索空间</text>
-			<rect class="card" x="218" y="60" width="180" height="56" rx="6"/>
-			<text class="t-s t-b" x="308" y="83" text-anchor="middle">稠密向量召回（ANN）</text>
-			<text class="t-xs t-m" x="308" y="101" text-anchor="middle">擅长语义改写与意图匹配</text>
-			<rect class="card" x="218" y="140" width="180" height="56" rx="6"/>
-			<text class="t-s t-b" x="308" y="163" text-anchor="middle">稀疏字面召回（BM25）</text>
-			<text class="t-xs t-m" x="308" y="181" text-anchor="middle">兜底错误码、API 与专名</text>
-			<rect class="card-accent" x="444" y="88" width="140" height="80" rx="8"/>
-			<text class="t-s t-b t-br" x="514" y="114" text-anchor="middle">RRF 融合 + 去冗</text>
-			<text class="t-xs t-m" x="514" y="134" text-anchor="middle">消弭两路打分尺度</text>
-			<text class="t-xs t-m" x="514" y="152" text-anchor="middle">同文档重叠块折叠</text>
-			<rect class="card" x="618" y="88" width="168" height="80" rx="8"/>
-			<text class="t-s t-b" x="702" y="114" text-anchor="middle">精排 + 预算截断</text>
-			<text class="t-xs t-m" x="702" y="134" text-anchor="middle">Cross-Encoder 联合打分</text>
-			<text class="t-xs t-m" x="702" y="152" text-anchor="middle">打包带引用证据集</text>
-			<text class="t-xs t-m" x="410" y="218" text-anchor="middle">近似最近邻（ANN）检索误差与编码器语义误差需分开测量；重排无法救回召回层已漏掉的证据</text>
+			<text class="t-kicker t-ok" x="24" y="28">1. ACL 授权子集</text>
+			<text class="t-kicker" x="224" y="28">2. 双路互补召回</text>
+			<text class="t-kicker t-obs" x="512" y="28">3. RRF 排名融合</text>
+			<text class="t-kicker" x="738" y="28">4. 精排与截断</text>
+			<path class="ln-ok" d="M168 134C198 134 198 100 228 100" marker-end="url(#kb-ah-h-ok)"/>
+			<path class="ln-ok" d="M168 158C198 158 198 206 228 206" marker-end="url(#kb-ah-h-ok)"/>
+			<path class="ln" d="M440 100C474 100 474 134 506 134" marker-end="url(#kb-ah-h-m)"/>
+			<path class="ln" d="M440 206C474 206 474 162 506 162" marker-end="url(#kb-ah-h-m)"/>
+			<path class="ln-obs" d="M674 148H732" marker-end="url(#kb-ah-h-obs)"/>
+			<rect class="zone-subtle dash" x="24" y="68" width="144" height="156" rx="10"/>
+			<circle class="f-mut" cx="46" cy="96" r="4"/>
+			<circle class="f-mut" cx="72" cy="112" r="4"/>
+			<circle class="f-ok" cx="102" cy="94" r="4.5"/>
+			<circle class="f-mut" cx="140" cy="108" r="4"/>
+			<circle class="f-ok" cx="56" cy="148" r="4.5"/>
+			<circle class="f-ok" cx="96" cy="144" r="4.5"/>
+			<circle class="f-mut" cx="136" cy="156" r="4"/>
+			<circle class="f-ok" cx="76" cy="186" r="4.5"/>
+			<circle class="f-mut" cx="122" cy="196" r="4"/>
+			<text class="t-xs t-ok t-sb" x="96" y="246" text-anchor="middle">仅保留有权访问点</text>
+			<text class="t-xs t-m" x="96" y="264" text-anchor="middle">无权文档不进召回</text>
+			<rect class="r-model" x="232" y="54" width="208" height="92" rx="8"/>
+			<circle class="r-model-ring dash" cx="272" cy="100" r="24"/>
+			<circle class="f-model" cx="272" cy="100" r="3.5"/>
+			<circle class="f-model" cx="262" cy="90" r="2.8"/>
+			<circle class="f-model" cx="284" cy="94" r="2.8"/>
+			<circle class="f-model" cx="276" cy="112" r="2.8"/>
+			<circle class="f-mut" cx="246" cy="78" r="2.5"/>
+			<circle class="f-mut" cx="298" cy="122" r="2.5"/>
+			<text class="t-s t-b t-ink" x="312" y="88">稠密向量 ANN</text>
+			<text class="t-xs t-m" x="312" y="106">近邻语义匹配</text>
+			<text class="t-xs t-mono t-m" x="312" y="124">Top-50 候选</text>
+			<rect class="r-ctx" x="232" y="160" width="208" height="92" rx="8"/>
+			<rect class="tok" x="246" y="178" width="54" height="18" rx="3"/>
+			<text class="t-xs t-mono" x="273" y="191" text-anchor="middle">ERR_504</text>
+			<rect class="r-ctx-hi" x="246" y="202" width="54" height="18" rx="3"/>
+			<text class="t-xs t-mono t-ctx" x="273" y="215" text-anchor="middle">POST</text>
+			<text class="t-s t-b t-ink" x="312" y="194">稀疏字面 BM25</text>
+			<text class="t-xs t-m" x="312" y="212">精确词项 / 错误码</text>
+			<text class="t-xs t-mono t-m" x="312" y="230">Top-50 候选</text>
+			<rect class="r-obs" x="510" y="76" width="164" height="144" rx="10"/>
+			<text class="t-xs t-obs t-b" x="592" y="100" text-anchor="middle">Σ 1 / (k + rank)</text>
+			<rect class="f-obs" x="528" y="114" width="124" height="12" rx="3"/>
+			<rect class="f-obs" x="528" y="134" width="98" height="12" rx="3" opacity="0.8"/>
+			<rect class="bar-p" x="528" y="154" width="76" height="12" rx="3"/>
+			<rect class="bar-p" x="528" y="174" width="52" height="12" rx="3"/>
+			<text class="t-xs t-m" x="592" y="206" text-anchor="middle">消弭尺度 · 折叠去冗</text>
+			<rect class="r-ok" x="738" y="96" width="154" height="30" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="750" y="115">[1] 故障排查 · P12</text>
+			<rect class="r-ok" x="738" y="134" width="154" height="30" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="750" y="153">[2] 网关超时 · L84</text>
+			<rect class="r-ctx" x="738" y="172" width="154" height="30" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="750" y="191">[3] 重试规范 · P4</text>
+			<text class="t-xs t-m" x="815" y="226" text-anchor="middle">Cross-Encoder 精排</text>
+			<text class="t-xs t-m" x="815" y="242" text-anchor="middle">预算截断 Top-K 证据</text>
 		</svg>
 	</div>
-	<figcaption>示意：稀疏与稠密两路在授权空间内并行召回，再经融合、去冗与精排压缩进上下文预算。</figcaption>
+	<figcaption>示意：先将身份权限下推收窄搜索空间，再由向量近邻与字面词项两路互补召回、经 RRF 排名融合与精排压缩进上下文预算。</figcaption>
 </figure>
 
-### BM25、ANN 与 RRF 融合
+### 融合精排
 
 稀疏侧的 **BM25** 用词频饱和（$k_1$）和文档长度归一化（$b$）克服了朴素词频偏爱长文档的毛病，并配合平滑逆文档频率（IDF）放大罕见专有名词的权重：[3]
 
@@ -147,31 +191,118 @@ $$\operatorname{RRF}(d) = \sum_{r \in \mathcal{R}} \frac{1}{k + \operatorname{ra
 
 ---
 
-## 结构化索引与代码检索
+## 结构化索引
 
-面对跨章节综合、多跳关系查询或大型代码仓，扁平分块很快触及上限。工程上有三条互补的组织路线：[6][7]
+面对跨章节综合、多跳关系查询或大型代码仓，扁平分块很快触及上限。工程上按语料形态演化出四种结构化组织拓扑：[6][7]
 
-| 组织范式 | 核心结构 | 解决的痛点 | 适用场景与代价 |
-| --- | --- | --- | --- |
-| 层次摘要树（RAPTOR） | 对片段逐层聚类并递归摘要成树 [6] | 细节题命中叶节点，全篇概览题命中高层摘要 | 长手册、年报与跨章节归纳；建库摘要成本高 |
-| 实体关系图（GraphRAG） | 抽取实体—关系三元组与社区摘要 [7] | 沿关系链做多跳推理、跨文档全局主题汇总 | 法律、金融与复杂依赖网络；实体消歧与维护复杂 |
-| 文件系统分层范式 | 目录树 + L0 简短摘要 / L1 目录概览 / L2 正文 + 交叉链接 | 像百科一样先看目录概览再按需钻取原文，人机共读可版本控制 | 团队规范、文档库与小中型知识空间；需持续维护索引链接 |
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 342" role="img" aria-labelledby="kb-t-struct kb-d-struct">
+			<title id="kb-t-struct">四种高级知识组织范式的拓扑结构对照</title>
+			<desc id="kb-d-struct">2×2 拓扑矩阵展示超越扁平分块的四种知识组织方式：左上 RAPTOR 将底部分片逐层聚类递归摘要为金字塔树，兼顾细节与全局概览；右上 GraphRAG 抽取实体关系边并按社区聚类，支持多跳推理与跨文档汇总；左下文件系统分层范式以 L0 摘要、L1 目录概览与 L2 正文树实现人机共读；右下代码库检索以语法树解析与符号调用链图扩展影响面，辅以混合检索定位入口。</desc>
+			<defs>
+				<marker id="kb-ah-st-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="kb-ah-st-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="kb-ah-st-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="434" height="148" rx="10"/>
+			<text class="t-kicker t-model" x="34" y="38">01</text>
+			<text class="t-s t-b" x="56" y="39">层次摘要树（RAPTOR）</text>
+			<text class="t-xs t-m" x="434" y="38" text-anchor="end">长手册 · 跨章节归纳</text>
+			<line class="ln-soft" x1="86" y1="116" x2="122" y2="92"/>
+			<line class="ln-soft" x1="158" y1="116" x2="122" y2="92"/>
+			<line class="ln-soft" x1="230" y1="116" x2="266" y2="92"/>
+			<line class="ln-soft" x1="302" y1="116" x2="266" y2="92"/>
+			<line class="ln-model" x1="122" y1="80" x2="194" y2="62"/>
+			<line class="ln-model" x1="266" y1="80" x2="194" y2="62"/>
+			<rect class="r-model" x="150" y="50" width="88" height="22" rx="11"/>
+			<text class="t-xs t-model t-b" x="194" y="65" text-anchor="middle">L2 全局摘要</text>
+			<rect class="r-ctx" x="86" y="80" width="72" height="22" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="122" y="95" text-anchor="middle">章节簇 A</text>
+			<rect class="r-ctx" x="230" y="80" width="72" height="22" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="266" y="95" text-anchor="middle">章节簇 B</text>
+			<rect class="tok" x="62" y="116" width="48" height="20" rx="4"/>
+			<rect class="tok" x="134" y="116" width="48" height="20" rx="4"/>
+			<rect class="tok" x="206" y="116" width="48" height="20" rx="4"/>
+			<rect class="tok" x="278" y="116" width="48" height="20" rx="4"/>
+			<text class="t-xs t-m" x="86" y="130" text-anchor="middle">叶 c₁</text>
+			<text class="t-xs t-m" x="158" y="130" text-anchor="middle">叶 c₂</text>
+			<text class="t-xs t-m" x="230" y="130" text-anchor="middle">叶 c₃</text>
+			<text class="t-xs t-m" x="302" y="130" text-anchor="middle">叶 c₄</text>
+			<text class="t-xs t-m" x="342" y="84">细节查叶</text>
+			<text class="t-xs t-model" x="342" y="102">概览查顶</text>
+			<text class="t-xs t-m" x="34" y="152">逐层聚类并递归摘要成树；代价是建库摘要成本偏高</text>
+			<rect class="zone" x="470" y="16" width="434" height="148" rx="10"/>
+			<text class="t-kicker t-ctx" x="488" y="38">02</text>
+			<text class="t-s t-b" x="510" y="39">实体关系图（GraphRAG）</text>
+			<text class="t-xs t-m" x="888" y="38" text-anchor="end">多跳推理 · 全局主题</text>
+			<ellipse class="r-ctx dash" cx="566" cy="92" rx="64" ry="38"/>
+			<ellipse class="r-obs dash" cx="732" cy="92" rx="64" ry="38"/>
+			<line class="ln-model" x1="596" y1="88" x2="698" y2="88"/>
+			<line class="ln-soft" x1="538" y1="84" x2="596" y2="88"/>
+			<line class="ln-soft" x1="538" y1="84" x2="564" y2="112"/>
+			<line class="ln-soft" x1="596" y1="88" x2="564" y2="112"/>
+			<line class="ln-soft" x1="698" y1="88" x2="758" y2="78"/>
+			<line class="ln-soft" x1="698" y1="88" x2="744" y2="112"/>
+			<circle class="card" cx="538" cy="84" r="9"/>
+			<circle class="r-model" cx="596" cy="88" r="10"/>
+			<circle class="card" cx="564" cy="112" r="9"/>
+			<circle class="r-model" cx="698" cy="88" r="10"/>
+			<circle class="card" cx="758" cy="78" r="9"/>
+			<circle class="card" cx="744" cy="112" r="9"/>
+			<text class="t-xs t-model t-sb" x="647" y="80" text-anchor="middle">跨社区关系</text>
+			<text class="t-xs t-m" x="814" y="86">社区摘要</text>
+			<text class="t-xs t-m" x="814" y="104">沿边多跳</text>
+			<text class="t-xs t-m" x="488" y="152">适合复杂依赖与法务金融网络；实体消歧与维护成本高</text>
+			<rect class="zone" x="16" y="178" width="434" height="148" rx="10"/>
+			<text class="t-kicker t-obs" x="34" y="200">03</text>
+			<text class="t-s t-b" x="56" y="201">文件系统分层范式</text>
+			<text class="t-xs t-m" x="434" y="200" text-anchor="end">人机共读 · Git 版本化</text>
+			<rect class="r-obs" x="34" y="220" width="112" height="28" rx="5"/>
+			<text class="t-xs t-obs t-sb" x="90" y="238" text-anchor="middle">L0 · index.md</text>
+			<path class="ln-obs" d="M146 234H178" marker-end="url(#kb-ah-st-obs)"/>
+			<rect class="r-ctx" x="184" y="220" width="112" height="28" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="240" y="238" text-anchor="middle">L1 · 章节概览</text>
+			<path class="ln" d="M296 234H324" marker-end="url(#kb-ah-st-m)"/>
+			<rect class="r-ctx-hi" x="330" y="216" width="102" height="36" rx="5"/>
+			<text class="t-xs t-b t-ink" x="381" y="232" text-anchor="middle">L2 · 正文原文</text>
+			<text class="t-xs t-m" x="381" y="246" text-anchor="middle">+ 交叉链接</text>
+			<text class="t-xs t-m" x="34" y="280">先扫目录概览再按需钻取原文；适合团队规范与文档空间</text>
+			<text class="t-xs t-m" x="34" y="310">语料小、目录清晰且要求零同步延迟时，直接读源文件更准</text>
+			<rect class="zone" x="470" y="178" width="434" height="148" rx="10"/>
+			<text class="t-kicker t-exec" x="488" y="200">04</text>
+			<text class="t-s t-b" x="510" y="201">代码库检索（CodeGraph）</text>
+			<text class="t-xs t-m" x="888" y="200" text-anchor="end">定义 · 引用 · 影响面</text>
+			<rect class="r-ctx" x="488" y="222" width="102" height="32" rx="5"/>
+			<text class="t-xs t-mono t-sb t-ink" x="539" y="242" text-anchor="middle">Tree-sitter</text>
+			<path class="ln" d="M594 238H624" marker-end="url(#kb-ah-st-m)"/>
+			<rect class="r-exec" x="630" y="216" width="112" height="44" rx="6"/>
+			<text class="t-xs t-mono t-exec t-b" x="686" y="235" text-anchor="middle">fn pay()</text>
+			<text class="t-xs t-m" x="686" y="251" text-anchor="middle">符号调用链</text>
+			<path class="ln-exec" d="M746 230L782 220" marker-end="url(#kb-ah-st-exec)"/>
+			<path class="ln-exec" d="M746 246L782 256" marker-end="url(#kb-ah-st-exec)"/>
+			<rect class="r-ctx" x="786" y="208" width="100" height="22" rx="4"/>
+			<text class="t-xs t-mono t-ink" x="836" y="223" text-anchor="middle">caller A</text>
+			<rect class="r-ctx" x="786" y="244" width="100" height="22" rx="4"/>
+			<text class="t-xs t-mono t-ink" x="836" y="259" text-anchor="middle">callee B</text>
+			<text class="t-xs t-m" x="488" y="288">以 AST 与静态调用图扩展为主、混合检索定种子、按需直读源码</text>
+			<text class="t-xs t-m" x="488" y="310">切忌把源码当普通散文按固定字数硬切块</text>
+		</svg>
+	</div>
+	<figcaption>示意：文档库与代码库检索机理不同——按语料形态选树、图、分层目录或静态调用图，而非一刀切扁平切块。</figcaption>
+</figure>
 
-### 代码库检索与多轮召回
-
-另外必须区分**文档库（Doc RAG）与代码库（Code RAG）的本质差异**：文档靠语义与词项找段落，代码靠**语法树解析**（Tree-sitter）与**静态符号调用链图**（CodeGraph）找定义、引用和跨文件影响面。检索代码库时，通常以「符号调用图扩展为主、BM25 与向量检索定位入口种子、按需直接读源码核实」三者配合，远比把源码当纯文本切块靠谱。
-
-当简单一次检索拿不全证据（例如涉及多个条件或需要先查产品系列再查对应时期的换货条款），可把检索封装成工具升级为 **Agentic RAG**（由 Agent 自主规划多轮检索）——让 Agent 根据上一轮线索主动改写查询、做多轮补查，并在预算上限内收口。同时切记，检索回来的外部文档属于**不可信数据**，必须带来源标签入窗，防止间接提示注入或知识库投毒借工具触发越权动作。
+当单次检索拿不全证据（如多条件或先查产品系列再查换货条款），把检索封装成工具升级为 **Agentic RAG**，让 Agent 按线索在预算上限内自主改写查询并多轮补查。切记检索回来的外部文档均属**不可信数据**，必须带来源标签入窗防间接提示注入。
 
 ---
 
-## 版本治理与效果评估
+## 版本治理
 
 运维层面必须拆开两个版本号：**内容版本（`source_version`）** 标识单篇文档的哪一版，变更时走增量重算与原子切换；**索引版本（`index_version`）** 标识切分策略或向量模型的整体发布，换向量模型必须新建索引版本走全量重建与灰度切流，绝不能新旧向量混查。删文档或收回权限时，必须沿原文、片段、倒排/向量索引、图边和检索答案缓存全链级联失效，且缓存键必须带上租户、权限指纹与版本号。
 
-### PR 式更新与分层评估
+### 效果评估
 
-对于人机共同维护的知识库，最稳妥的演进模式是**把知识库当成代码库、每次知识变更当成一个 PR（Pull Request）**：底层分为「原始证据层 → 可修订知识层（Markdown / 规则卡）→ 派生索引服务层」。增量更新由提议者 Agent 给出变更与证据出处、独立审核者 Agent 对照原文复核一致性和例外条件、通过自动检查后合并重建受影响索引；同时配合**周期性全库整理**回查原始材料，避免「摘要叠摘要」引发事实逐轮退化。
+对于人机共同维护的知识库，最稳妥的演进模式是**把知识库当成代码库、每次知识变更当成一个 PR（Pull Request）**：底层分为「原始证据层 → 可修订知识层（Markdown / 规则卡）→ 派生索引服务层」。增量更新由起草 Agent 给出变更与证据出处、独立审核 Agent 对照原文复核一致性和例外条件、通过自动检查后合并重建受影响索引；同时配合**周期性全库整理**回查原始材料，避免「摘要叠摘要」引发事实逐轮退化。
 
 排查 RAG 效果问题，必须沿链路分层度量归因，切忌只看最终回答：[8]
 

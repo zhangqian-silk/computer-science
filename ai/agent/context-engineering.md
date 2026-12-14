@@ -14,7 +14,7 @@ $$C_k = \Pi\!\left(\mathcal{S}_k,\, g,\, e_k\right), \qquad \lvert C_k \rvert + 
 
 ---
 
-## 窗口构成与硬约束
+## 窗口硬约束
 
 把单次请求送进模型的全部内容拆开，一共有七个组成部分，按跨轮变化规律归为三类性质：
 
@@ -37,82 +37,101 @@ $$C_k = \Pi\!\left(\mathcal{S}_k,\, g,\, e_k\right), \qquad \lvert C_k \rvert + 
 
 ---
 
-## 窗口与外部状态
+## 外部状态边界
 
 单轮问答不需要复杂状态管理；一旦 Agent 需要查文件、跑测试、等反馈并连续推进多步，就形成了「从外部状态组装本轮上下文 → 模型决策 → 运行时执行并回写观察 → 重新组装下一轮」的闭环。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 296" role="img" aria-labelledby="ce-t-loop ce-d-loop">
-			<title id="ce-t-loop">本轮上下文组装与观察回流闭环</title>
-			<desc id="ce-d-loop">左侧为保存在窗口外的全量候选状态，包括系统规则、记忆、知识库与完整轨迹；经过权限、时效与预算筛选组装成中央的本轮上下文送入模型；模型输出最终回复或发起工具调用，工具执行结果经校验写回外部状态供下一轮重新组装。</desc>
+		<svg viewBox="0 0 920 332" role="img" aria-labelledby="ce-t-loop ce-d-loop">
+			<title id="ce-t-loop">外部持久状态与本轮上下文组装闭环</title>
+			<desc id="ce-d-loop">左侧以文档、3D 圆柱库、只追加磁带与文件夹区分窗口外四类持久状态；经中间的权限、时效与预算筛选漏斗组装为紧凑的本轮上下文磁带送入右侧推理与执行引擎；模型可直接回复交付，或经终端执行器产生真实观测后沿底部虚线回流写回外部状态。</desc>
 			<defs>
 				<marker id="ce-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="ce-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="232" height="222" rx="10"/>
-			<text class="t-kicker" x="30" y="38">EXTERNAL STATE · 外部状态 Sₖ</text>
-			<rect class="zone" x="292" y="16" width="228" height="222" rx="10"/>
-			<text class="t-kicker t-br" x="306" y="38">CONTEXT WINDOW · 本轮上下文 Cₖ</text>
-			<rect class="zone-subtle dash" x="564" y="16" width="240" height="222" rx="10"/>
-			<text class="t-kicker" x="578" y="38">MODEL &amp; RUNTIME · 决策与执行</text>
-			<path class="ln-br" d="M248 128L288 128" marker-end="url(#ce-ah-br)"/>
-			<circle class="step-ring-br" cx="268" cy="108" r="9.5"/>
-			<text class="step-num-on" x="268" y="112" text-anchor="middle">1</text>
-			<path class="ln-br" d="M520 128L576 128" marker-end="url(#ce-ah-br)"/>
-			<circle class="step-ring-br" cx="548" cy="108" r="9.5"/>
-			<text class="step-num-on" x="548" y="112" text-anchor="middle">2</text>
-			<path class="ln" d="M684 100L684 82" marker-end="url(#ce-ah-m)"/>
-			<path class="ln-br" d="M684 156L684 174" marker-end="url(#ce-ah-br)"/>
-			<path class="ln dash" d="M684 224L684 268L132 268L132 242" marker-end="url(#ce-ah-m)"/>
-			<rect class="card" x="30" y="50" width="204" height="36" rx="6"/>
-			<text class="t-s t-b" x="132" y="72" text-anchor="middle">系统规则 · 工具 · 技能索引</text>
-			<rect class="card" x="30" y="94" width="204" height="36" rx="6"/>
-			<text class="t-s t-b" x="132" y="116" text-anchor="middle">记忆（Memory）与知识库</text>
-			<rect class="card" x="30" y="138" width="204" height="36" rx="6"/>
-			<text class="t-s t-b" x="132" y="160" text-anchor="middle">完整轨迹与任务状态</text>
-			<rect class="card-soft dash" x="30" y="182" width="204" height="40" rx="6"/>
-			<text class="t-s t-b" x="132" y="206" text-anchor="middle">外部文件与历史日志</text>
-			<rect class="card-accent" x="306" y="54" width="200" height="168" rx="8"/>
-			<text class="t-s t-b t-br" x="406" y="80" text-anchor="middle">权限 · 时效 · 预算筛选 Π</text>
-			<rect class="tok" x="320" y="92" width="172" height="24" rx="4"/>
-			<text class="t-xs" x="406" y="108" text-anchor="middle">适用规则与候选工具</text>
-			<rect class="tok" x="320" y="122" width="172" height="24" rx="4"/>
-			<text class="t-xs" x="406" y="138" text-anchor="middle">目标与精简任务状态</text>
-			<rect class="tok" x="320" y="152" width="172" height="24" rx="4"/>
-			<text class="t-xs" x="406" y="168" text-anchor="middle">带版本与来源的相关证据</text>
-			<rect class="tok-hi" x="320" y="182" width="172" height="24" rx="4"/>
-			<text class="t-xs t-br t-sb" x="406" y="198" text-anchor="middle">近期轨迹与本轮新事件</text>
-			<rect class="card" x="580" y="44" width="208" height="34" rx="6"/>
-			<text class="t-s t-b" x="684" y="65" text-anchor="middle">直接回复 / 交付结果</text>
-			<rect class="card" x="580" y="100" width="208" height="56" rx="6"/>
-			<text class="t-s t-b" x="684" y="124" text-anchor="middle">模型条件推理</text>
-			<text class="t-xs t-m" x="684" y="142" text-anchor="middle">仅看见本轮上下文 Cₖ</text>
-			<rect class="card" x="580" y="178" width="208" height="46" rx="6"/>
-			<text class="t-s t-b" x="684" y="198" text-anchor="middle">运行时校验并执行工具</text>
-			<text class="t-xs t-m" x="684" y="214" text-anchor="middle">产出真实外部观察 oₖ</text>
-			<rect class="lbl-chip" x="256" y="256" width="308" height="24" rx="12"/>
-			<text class="t-xs t-m" x="410" y="272" text-anchor="middle">观察写入完整轨迹并更新状态 → 下一轮重新组装</text>
+			<text class="t-kicker" x="24" y="28">EXTERNAL STATE · 窗口外全量状态 Sₖ</text>
+			<text class="t-kicker t-ctx" x="464" y="28" text-anchor="middle">ACTIVE CONTEXT · 本轮上下文 Cₖ</text>
+			<text class="t-kicker" x="896" y="28" text-anchor="end">MODEL &amp; RUNTIME</text>
+			<line class="ln-soft dash" x1="274" y1="42" x2="274" y2="262"/>
+			<line class="ln-soft dash" x1="654" y1="42" x2="654" y2="262"/>
+			<path class="ln" d="M242 74C268 74 274 134 298 134" marker-end="url(#ce-ah-m)"/>
+			<path class="ln" d="M242 132H298" marker-end="url(#ce-ah-m)"/>
+			<path class="ln-ctx" d="M242 190C268 190 274 152 298 152" marker-end="url(#ce-ah-ctx)"/>
+			<path class="ln dash" d="M242 242C272 242 276 164 298 164" marker-end="url(#ce-ah-m)"/>
+			<path class="ln-ctx" d="M366 148H418" marker-end="url(#ce-ah-ctx)"/>
+			<path class="ln-ctx" d="M622 148H704" marker-end="url(#ce-ah-ctx)"/>
+			<path class="ln" d="M792 114V86" marker-end="url(#ce-ah-m)"/>
+			<path class="ln-exec" d="M792 182V208" marker-end="url(#ce-ah-exec)"/>
+			<path class="ln dash" d="M792 260V294Q792 304 782 304H642"/>
+			<path class="ln dash" d="M312 304H142Q132 304 132 294V268" marker-end="url(#ce-ah-m)"/>
+			<path class="r-ctx" d="M32 54H54L62 62V92H32Z"/>
+			<path class="ln-soft" d="M54 54V62H62"/>
+			<text class="t-s t-b" x="76" y="71">规则与工具索引</text>
+			<text class="t-xs t-m" x="76" y="88">system · tools · skills</text>
+			<path class="r-ctx" d="M30 120V142C30 145.5 38 148 47 148C56 148 64 145.5 64 142V120Z"/>
+			<ellipse class="r-ctx-hi" cx="47" cy="120" rx="17" ry="5.2"/>
+			<text class="t-s t-b" x="76" y="129">记忆与领域知识库</text>
+			<text class="t-xs t-m" x="76" y="146">跨会话沉淀 · 版本化资料</text>
+			<rect class="r-ctx" x="28" y="176" width="12" height="22" rx="2"/>
+			<rect class="r-ctx" x="42" y="176" width="12" height="22" rx="2"/>
+			<rect class="r-ctx-hi" x="56" y="176" width="12" height="22" rx="2"/>
+			<text class="t-s t-b" x="76" y="187">完整轨迹与任务状态</text>
+			<text class="t-xs t-m" x="76" y="204">只追加事件日志（唯一真相）</text>
+			<g transform="translate(34 226)">
+				<path class="ico ico-ctx" d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9.5L11.5 6.5H22A1.5 1.5 0 0 1 23.5 8V17A1.5 1.5 0 0 1 22 18.5H3.5A1.5 1.5 0 0 1 2 17Z"/>
+			</g>
+			<text class="t-s t-b" x="76" y="239">外部大文件与日志</text>
+			<text class="t-xs t-m" x="76" y="256">留路径指针 · 按需切片读取</text>
+			<path class="r-obs" d="M302 108L362 126V170L302 188Z"/>
+			<text class="t-s t-b t-ink" x="330" y="146" text-anchor="middle">筛选</text>
+			<text class="t-xs t-math t-obs" x="330" y="164" text-anchor="middle">Π</text>
+			<text class="t-xs t-m" x="332" y="210" text-anchor="middle">权限 · 时效 · 预算</text>
+			<rect class="r-ctx" x="422" y="64" width="200" height="168" rx="10"/>
+			<text class="t-xs t-ctx t-sb" x="522" y="86" text-anchor="middle">受限窗口内的本轮输入</text>
+			<rect class="tok" x="438" y="98" width="168" height="24" rx="4"/>
+			<text class="t-xs" x="522" y="114" text-anchor="middle">稳定前部：规则 · 工具定义</text>
+			<rect class="tok" x="438" y="128" width="168" height="24" rx="4"/>
+			<text class="t-xs" x="522" y="144" text-anchor="middle">带版本与来源的精选证据</text>
+			<rect class="tok" x="438" y="158" width="168" height="24" rx="4"/>
+			<text class="t-xs" x="522" y="174" text-anchor="middle">近期轨迹与目标状态快照</text>
+			<rect class="r-user" x="438" y="188" width="168" height="24" rx="4"/>
+			<text class="t-xs t-ink t-sb" x="522" y="204" text-anchor="middle">本轮新事件与最新观测</text>
+			<rect class="r-ok" x="724" y="46" width="136" height="36" rx="18"/>
+			<text class="t-s t-b t-ok" x="792" y="69" text-anchor="middle">直接回复交付</text>
+			<rect class="r-model" x="708" y="116" width="168" height="64" rx="10"/>
+			<text class="t-s t-b t-ink" x="792" y="144" text-anchor="middle">LLM 条件推理</text>
+			<text class="t-xs t-m" x="792" y="164" text-anchor="middle">仅看见当轮组装结果 Cₖ</text>
+			<rect class="r-exec" x="708" y="210" width="168" height="48" rx="7"/>
+			<line class="r-exec-line" x1="708" y1="222" x2="876" y2="222"/>
+			<circle class="f-exec" cx="717" cy="216" r="1.4"/>
+			<circle class="f-mut" cx="723" cy="216" r="1.4"/>
+			<circle class="f-mut" cx="729" cy="216" r="1.4"/>
+			<text class="t-xs t-sb t-ink" x="792" y="242" text-anchor="middle">校验并执行工具 → 观测 oₖ</text>
+			<text class="t-xs t-m" x="476" y="308" text-anchor="middle">新观测写回完整日志并更新外部状态 → 下一轮重新组装</text>
 		</svg>
 	</div>
-	<figcaption>示意：完整历史、记忆与资料留在窗口外，只有经过筛选组装的本轮上下文进入当轮推理。</figcaption>
+	<figcaption>示意：完整轨迹、记忆与大文件留在窗口外，每轮经权限、时效与预算筛选后组装出紧凑上下文送入推理。</figcaption>
 </figure>
 
 **保存完整记录和拼装本轮输入是两件完全不同的事。** 外部状态按归属与更新责任分为四类：绑定单次任务的**轨迹与业务状态**、绑定用户或团队主体的**记忆**、随源文档版本同步的**领域知识库**，以及由外部系统现场返回的**实时工具观察**。
 
-### 上下文装配原则
+### 装配原则
 
-每一轮把外部状态拼进有限窗口时，可以围绕五条核心装配原则来做取舍：
+每一轮把外部状态拼进窗口时，遵循五条装配底线：
 
-1. **静态内容先做减法，按真实失败再补**：不要一上来把所有特例、边界条件和几十个工具全塞进前部。先用最小系统提示和最小工具集跑通基线，只在实测反复出错的地方逐条补规则或示例；静态内容越臃肿，越挤占窗口、稀释注意力 [1]。
-2. **高频小内容预装，海量长尾内容留入口按需拉取**：项目规范、核心偏好这类体积小且每轮必用的信息提前注入；代码仓、长文档、大日志这类体积大且每次只看局部的材料，只在窗口里留路径、摘要或查询入口，让 Agent 运行时通过 `glob` / `grep` 等工具按需读取 [1]——本质上就是热数据常驻、冷数据留指针按需加载。
-3. **进窗口前先过「权限、时效、预算」三道硬闸**：从记忆库、知识库或工具拉回来的候选内容不能原样拼进上下文——先在代码层完成主体与权限过滤（防越权泄漏），再剔除已被覆盖的过期版本（防新旧口径冲突），最后按各类材料的配额上限截断，避免单次大返回占满整轮窗口。
-4. **善用元数据和首尾排布，帮模型省注意力**：文件路径、目录层级、来源出处和更新时间本身就在传递高密度线索（如 `tests/test_utils.py` 与 `src/core/utils.py` 一眼即可区分用途），把外部资料组织清楚就能少塞很多正文 [1]；同时结合注意力「首尾强、中段弱」的规律，把核心规则放最前、把本轮目标和最新关键证据放末尾 [2]。
-5. **标清内容边界，避免外部文本与旧轨迹带偏模型**：多来源材料拼进同一窗口时，必须明确区分「系统规则」「外部不可信数据」「真实工具结果」与「模型上轮推测」——既防外部文本夹带提示注入，也防模型把早期的错误猜测或高度雷同的历史模板一路照抄下去（例如批量处理多份文档时，给提示表述或结果格式做些轻微变化，能避免模型机械沿用上一步的旧套路）[3]。
+| 维度 | 核心做法 | 避坑要点 |
+| --- | --- | --- |
+| 静态精简 | 用最小系统提示和最小工具集跑基线，按实测失败逐条补规则 [1] | 切忌一上来堆满特例清单，挤压窗口并稀释注意力 |
+| 热预装 / 冷指针 | 高频小约定提前注入；代码仓、长日志留路径由 `glob`/`grep` 按需读 [1] | 别把海量长尾全文直接塞进默认上下文 |
+| 三道前置硬闸 | 进窗前经代码完成**权限过滤 → 过期版本剔除 → 分类配额截断** | 防止越权泄漏、新旧口径打架或单条大返回顶爆窗口 |
+| 元数据与首尾位 | 借清晰目录命名传递线索 [1]；核心规则放最前、本轮目标与新证据放末尾 [2] | 规避中段信息易被忽略（Lost in the Middle） |
+| 边界与防惯性 | 区分规则、不可信数据、真实回执与推测；批量模板引入轻微变化 [3] | 防止提示注入，以及长循环里机械照抄上一步旧套路 |
 
 ---
 
-## 动态状态注入与目标复述
+## 动态状态注入
 
 在几十轮的复杂任务里，原始轨迹记录的是「发生过什么」，而运行时还需要向窗口注入一份**当前状态快照**——包括当前目标、已验证事实、时间与工作目录、工具累计次数和剩余预算。一线 Agent 里常见做法包括 Claude Code 的 `<system-reminder>` 和 Codex CLI 的 `<environment_context>`，目的都是让模型扫一眼就能拿到最新环境与约束，而不必每轮重翻整段历史去推断或心算。
 
@@ -127,102 +146,224 @@ $$C_k = \Pi\!\left(\mathcal{S}_k,\, g,\, e_k\right), \qquad \lvert C_k \rvert + 
 
 配合状态注入的另一项零架构改造成本技巧是**目标复述（Recitation）**——例如每完成一步就把更新后的 `todo.md` 写回上下文尾部。把全局计划持续推到最近注意力区域，能非常有效地缓解长任务中的目标漂移和中段信息忽略问题 [2][3]。
 
-### 状态更新与缓存代价
+### 缓存代价
 
-随着步数推进，状态快照需要不断更新。常见有两种落位方式，背后是一笔非常清晰的 **KV Cache 成本账**：
-
-- **每轮替换**：每次更新状态时，把上一轮插入的旧快照删掉，再把最新快照挂在当前末尾。窗口始终只有一份状态，看着最干净；但随着新消息不断往后追加，旧快照其实已经夹在对话中间了——删掉它会让**旧快照之后**已经缓存好的那段新消息全部失效重算。
-- **持久追加**：保留历史里的旧快照不动，每次只在对话最末尾追加最新状态（甚至只追加相对上一份的增量变化）。前面的对话历史一字未改，前缀缓存全程有效；代价是后续每一轮都要多读一遍以前留下的旧状态记录。
-
-设单条状态长 $S$ Token，每次替换导致旧状态之后需要重算的已缓存后缀平均长 $R$ Token，共注入 $N$ 次状态（$N > 1$），缓存读取单价是普通输入的 $\alpha$ 倍（如主流云接口中 $\alpha \approx 0.1$）[4]。以普通输入单价为单位，两者各自多出的增量成本约为：
-
-$$C_{\text{替换}} \approx (N - 1)(1 - \alpha)R, \qquad C_{\text{追加}} \approx \frac{\alpha S N(N - 1)}{2}$$
-
-比较两者即可得出简洁的工程判据：**当 $\frac{1}{2}\alpha S N < (1 - \alpha)R$ 时，持久追加更省；反之每轮替换更省。** 例如每次状态 $S = 100$ Token、注入 $N = 10$ 次、$\alpha = 0.1$：追加方案累计多付折合 $450$ 个普通输入 Token；若替换会让后面平均 $R = 1000$ Token 缓存失效，九次重算要多付折合 $8100$ 个 Token，显然追加划算得多；但如果旧状态本身就紧贴在缓存最末尾（$R = 0$），直接替换反而净省这 $450$ Token。
-
----
-
-## 前缀缓存与工具屏蔽
-
-在解码器的因果注意力（Causal Attention）机制下，第 $t$ 个 Token 的计算依赖前面全部 Token 的结果，因此主流推理服务的前缀缓存（Prompt Caching）都有一条硬前提：**这一轮与上一轮请求的开头必须严格逐字一致，从第一个变化的 Token 起，后面的内容都要从头重算** [4][5][6]。想在生产环境稳定命中前缀缓存，需要做好四件事 [3]：
-
-1. **不变的内容放前面，每轮会变的内容放后面**：系统提示、工具定义这类跨轮不变的内容固定在请求最前部；当前时间、本轮检索结果、实时任务状态这类会变化的信息统一放到消息尾部。只要开头混进一个每轮都变的字段（例如精确到秒的时间戳），后面整段前缀缓存就会全部失效。
-2. **历史消息只往后追加，并固定序列化顺序**：已经发给模型的历史对话和工具结果不要回头改写，新内容一律追加在末尾；同时保证每次组装请求时工具列表和 JSON 字段的排列顺序完全一致（例如固定按键名排序序列化），避免语义没变但字符顺序抖动，悄悄导致缓存失效。
-3. **调云端接口时，按厂商规则开启缓存标记**：自动缓存型接口（如 OpenAI）只要开头逐字一致就会自动命中；手动标记型接口（如 Claude API）则需要在请求里显式加上缓存标记（如 `cache_control`），标在系统提示、工具定义或旧历史的末尾，服务端才会保留这段前缀的 KV Cache [4][5]。
-4. **自建多机推理集群时，把同一会话尽量发给同一台机器**：自己用 vLLM 等引擎部署多台 GPU 节点时，除了打开引擎的前缀缓存开关，还要注意 KV Cache 存在各台机器各自的显存里、默认不跨机共享 [6]。如果网关用普通轮询把同一会话的第 1 轮发给机器 A、第 2 轮发给机器 B，显存里的缓存就用不上了；需要按会话 ID 做固定路由，让同一会话的连续请求尽量落到同一台机器上。
-
-### 动态切换工具集
-
-工具变多时，很多人本能地想「每换一个任务阶段，就把请求开头的 `tools` 列表增删一遍」。在缓存和模型理解两面看，中途硬改头部工具表往往得不偿失 [3]：一方面，`tools` 排在请求最前面，改动一个工具就会让后面整段历史的前缀缓存全部失效；另一方面，历史对话里还留着对已删工具的调用记录，模型看到「用过一个不存在的工具」很容易困惑或生成非法参数。
-
-不破坏前缀缓存的前提下动态控制工具，按工具总数分为两种具体做法：
-
-1. **工具不多（几十个，开局全放头部）→ 列表不动，生成时屏蔽**：请求最前面的 `tools` 列表从头到尾一字不改，保住前缀缓存；同时给同类工具起**统一前缀**（例如浏览器工具全叫 `browser_open` / `browser_click`，终端工具全叫 `shell_exec`）。到了只允许用浏览器的阶段，由代码状态机在解码层约束模型输出——当它准备输出工具名时，只放行以 `browser_` 开头的候选 Token，屏蔽掉其他工具名的概率 [3]。*（注：按前缀精细屏蔽需要自托管推理引擎或支持受限解码的接口；普通云 API 不开放这一层时，通常只能借助 `tool_choice` 做「禁止调用 / 自动选择 / 强制指定」的粗粒度切换。）*
-2. **工具极多（几百上千个，开局塞不下）→ 延迟加载，查到后追加到末尾**：开局只在前部放少量核心工具外加一个「搜工具」入口（如启用延迟加载 `defer_loading` 配合 `tool_search`）[7]。跑到中途模型需要操作某个业务系统（例如 Jira）时，先调用 `tool_search("jira")`；运行时把查出来的 3 个 Jira 工具定义，**不是插回第 1 轮开头的 `tools` 数组里，而是作为当轮工具返回结果追加在对话末尾**。这样之前已算好的前缀缓存完好无损，从下一轮起模型也能正常调用这些新工具。
-
-> [!NOTE] 前沿延伸：可编辑与可组合的 KV Cache
-> 传统前缀缓存一旦改了前面的内容，后面就得整段重算；近期研究尝试通过调整旋转位置编码（RoPE），让不同技能说明或更正片段的 KV Cache 可以提前算好、再像搭积木一样拼进当前上下文，从而绕开全局重算。在通用推理引擎全面落地这类能力前，「不变的放前面、会变的放后面、历史只增不改」仍是工程黄金准则。
-
----
-
-## 长任务治理与排障
-
-面对持续膨胀的多轮上下文，所有治理手段都可以归纳为四个正交操作 [8]。它们不是随意任选的菜单，而是遵循**尽量先无损、最后再有损**的使用顺序：
-
-1. **选择（Select）**：源头少拉噪音进来——按权限与相关性只挑本轮真正需要的规则、记忆和资料片段，不把整篇无关文档塞进窗口。
-2. **隔离（Isolate）**：把噪音密集的探索拆出主窗口——例如翻查整个代码仓或抓取十几个网页时，交给子 Agent 在独立窗口里跑完，只把精炼结论回传给主对话。
-3. **压缩（Compress）**：腾出已被旧内容占满的空间——优先清理可以随时重新读取的旧工具输出正文，实在装不下时再把早期阶段浓缩成结构化摘要。
-4. **外置（Write）**：把大对象和关键状态写到窗口外的持久文件——例如大份测试日志、中间数据或进度清单直接落盘，上下文里只保留文件路径与一句话摘要，需要核对时再按路径读回。
-
-实战中切忌一上来就对整段历史做有损摘要，那往往会提前丢掉「当时看不出重要、十步后才致命」的关键细节 [1]。
+状态快照随步数持续更新，落位方式直接决定 **KV Cache 成本账**：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 272" role="img" aria-labelledby="ce-t-ops ce-d-ops">
-			<title id="ce-t-ops">长任务上下文的四种操作</title>
-			<desc id="ce-d-ops">中央为本轮上下文；左上为选择，控制只引入与当前决策相关的候选；左下为外置，把大对象落盘并留下可读入口；右上为压缩，将旧阶段轨迹有损提炼为摘要；右下为隔离，将探索分支放进子 Agent 独立窗口并仅回传结论。</desc>
+		<svg viewBox="0 0 920 318" role="img" aria-labelledby="ce-t-state ce-d-state">
+			<title id="ce-t-state">动态状态注入的每轮替换与持久追加缓存代价对比</title>
+			<desc id="ce-d-state">上下两条 Token 磁带对照两种状态更新策略的 KV Cache 影响：上方每轮替换策略删掉位于历史中段的旧状态 S₁ 并在尾部放入新状态 S₂，导致旧位置之后长度 R 的已缓存历史全部失效重算；下方持久追加策略保留旧状态 S₁ 原地不动，仅在最末尾追加 S₂，前序缓存全段命中，只多付极低倍率的旧状态缓存读费。</desc>
 			<defs>
-				<marker id="ce-ah-op-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="ce-ah-op-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-st-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-st-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="240" rx="10"/>
-			<text class="t-kicker" x="32" y="38">LONG-HORIZON CONTEXT OPERATIONS · 长任务上下文的四种操作</text>
-			<path class="ln-br" d="M242 96L294 96" marker-end="url(#ce-ah-op-br)"/>
-			<path class="ln" d="M298 186L246 186" marker-end="url(#ce-ah-op-m)"/>
-			<path class="ln-br" d="M522 96L574 96" marker-end="url(#ce-ah-op-br)"/>
-			<path class="ln dash" d="M578 186L526 186" marker-end="url(#ce-ah-op-m)"/>
-			<rect class="card" x="34" y="62" width="208" height="68" rx="8"/>
-			<text class="t-kicker t-br" x="48" y="82">SELECT · 选择</text>
-			<text class="t-s t-b" x="48" y="102">只引入本轮所需候选</text>
-			<text class="t-xs t-m" x="48" y="119">权限过滤 + 相关性精选</text>
-			<rect class="card-soft" x="34" y="152" width="208" height="68" rx="8"/>
-			<text class="t-kicker" x="48" y="172">WRITE · 外置</text>
-			<text class="t-s t-b" x="48" y="192">大对象写盘留恢复入口</text>
-			<text class="t-xs t-m" x="48" y="209">路径 · 版本 · 摘要指针</text>
-			<rect class="card-accent" x="298" y="62" width="224" height="158" rx="10"/>
-			<text class="t-kicker t-br" x="410" y="84" text-anchor="middle">ACTIVE CONTEXT</text>
-			<text class="t-b" x="410" y="106" text-anchor="middle">本轮上下文 Cₖ</text>
-			<rect class="tok" x="316" y="118" width="188" height="22" rx="4"/>
-			<text class="t-xs" x="410" y="133" text-anchor="middle">规则 · 目标 · 状态</text>
-			<rect class="tok" x="316" y="146" width="188" height="22" rx="4"/>
-			<text class="t-xs" x="410" y="161" text-anchor="middle">当前证据与近期观察</text>
-			<rect class="tok-muted" x="316" y="174" width="188" height="22" rx="4"/>
-			<text class="t-xs t-m" x="410" y="189" text-anchor="middle">旧阶段摘要与恢复句柄</text>
-			<rect class="card" x="578" y="62" width="208" height="68" rx="8"/>
-			<text class="t-kicker t-br" x="592" y="82">COMPRESS · 压缩</text>
-			<text class="t-s t-b" x="592" y="102">缩短旧轨迹，保留要点</text>
-			<text class="t-xs t-m" x="592" y="119">先清理可重取结果再摘要</text>
-			<rect class="card-soft dash" x="578" y="152" width="208" height="68" rx="8"/>
-			<text class="t-kicker" x="592" y="172">ISOLATE · 隔离</text>
-			<text class="t-s t-b" x="592" y="192">独立分支放进子窗口</text>
-			<text class="t-xs t-m" x="592" y="209">只把精炼结论回传主干</text>
-			<text class="t-xs t-m" x="410" y="244" text-anchor="middle">选型共同判据：信息移出后能否恢复、恢复成本多高、本步是否需要原始细节</text>
+			<text class="t-kicker t-bd" x="24" y="28">STRATEGY A · 每轮替换（删旧插新：看着干净，却击穿后段缓存）</text>
+			<rect class="tok" x="24" y="48" width="160" height="36" rx="5"/>
+			<text class="t-xs t-sb" x="104" y="70" text-anchor="middle">System + Tools + 早期</text>
+			<rect class="r-bd dash" x="190" y="48" width="76" height="36" rx="5"/>
+			<text class="t-xs t-bd t-sb" x="228" y="70" text-anchor="middle">✕ 删旧 S₁</text>
+			<rect class="r-bd-soft dash" x="272" y="48" width="356" height="36" rx="5"/>
+			<text class="t-xs t-bd t-b" x="450" y="70" text-anchor="middle">后续已缓存历史 R（因前部改动全部失效重算）</text>
+			<rect class="r-exec" x="634" y="48" width="82" height="36" rx="5"/>
+			<text class="t-xs t-exec t-sb" x="675" y="70" text-anchor="middle">新状态 S₂</text>
+			<text class="t-xs t-bd t-b" x="734" y="64">增量代价：</text>
+			<text class="t-xs t-mono t-bd" x="734" y="81">(N-1)(1-α)R</text>
+			<path class="ln-bd" d="M272 98H628" opacity="0.6"/>
+			<line class="ln-bd" x1="272" y1="93" x2="272" y2="103" opacity="0.6"/>
+			<line class="ln-bd" x1="628" y1="93" x2="628" y2="103" opacity="0.6"/>
+			<text class="t-xs t-m" x="450" y="116" text-anchor="middle">每次替换都要按高价重算长度 R 的整段前缀</text>
+			<line class="ln-soft dash" x1="24" y1="142" x2="896" y2="142"/>
+			<text class="t-kicker t-ok" x="24" y="170">STRATEGY B · 持久追加（历史只增不改：前段全命中，仅多读极短旧状态）</text>
+			<rect class="r-ok" x="24" y="190" width="160" height="36" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="104" y="212" text-anchor="middle">System + Tools + 早期</text>
+			<rect class="r-ok" x="190" y="190" width="76" height="36" rx="5"/>
+			<text class="t-xs t-ok" x="228" y="212" text-anchor="middle">留 S₁ (S)</text>
+			<rect class="r-ok" x="272" y="190" width="356" height="36" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="450" y="212" text-anchor="middle">后续历史 R · 前缀缓存 100% 命中 ✓</text>
+			<rect class="r-exec" x="634" y="190" width="82" height="36" rx="5"/>
+			<text class="t-xs t-b t-ink" x="675" y="212" text-anchor="middle">追加 S₂</text>
+			<text class="t-xs t-b t-ok" x="734" y="206">增量代价：</text>
+			<text class="t-xs t-mono t-m" x="734" y="223">½ α S N(N-1)</text>
+			<path class="ln-ok" d="M24 240H628"/>
+			<line class="ln-ok" x1="24" y1="235" x2="24" y2="245"/>
+			<line class="ln-ok" x1="628" y1="235" x2="628" y2="245"/>
+			<text class="t-xs t-ok" x="326" y="258" text-anchor="middle">整段前序零重算，仅以低倍率 α（约 0.1）重复读取历史 S</text>
+			<rect class="r-ctx" x="180" y="276" width="560" height="30" rx="15"/>
+			<text class="t-xs t-sb t-ink" x="460" y="295" text-anchor="middle">工程判据：当 ½ α S N &lt; (1 - α) R 时选持久追加；仅当旧状态紧贴末尾（R ≈ 0）才选替换</text>
 		</svg>
 	</div>
-	<figcaption>示意：选择、外置、压缩与隔离分别作用于本轮上下文的不同边界，按无损优先次序组合使用。</figcaption>
+	<figcaption>示意：每轮替换看似整洁，实则反复击穿旧快照之后的整段缓存 R；多轮任务里仅在末尾持久追加（或只追增量变化）往往省出一个数量级。</figcaption>
 </figure>
 
-### 常见失效模式
+设单条状态长 $S$、替换击穿的缓存后缀均长 $R$、共注入 $N$ 次、缓存读价倍率 $\alpha \approx 0.1$ [4]，两者增量成本分别为 $C_{\text{替换}} \approx (N-1)(1-\alpha)R$ 与 $C_{\text{追加}} \approx \frac{1}{2}\alpha S N(N-1)$。以 $S=100, N=10, R=1000$ 为例，追加仅多付折合 $450$ Token，而替换重算高达 $8100$ Token；唯独旧状态本就在最末尾（$R=0$）时替换才更省。
+
+---
+
+## 前缀缓存
+
+因果注意力决定第 $t$ 个 Token 依赖前序全部位置，因此前缀缓存有一条铁律：**从头起逐 Token 严格一致，任一改动之后全段重算** [4][5][6]。生产环境稳住命中率靠四条规则 [3]：
+
+| 命中环节 | 正确做法 | 常见击穿原因 |
+| --- | --- | --- |
+| 前后排布 | 静态指令与工具放最前，时间/检索/状态放尾部 | 开头混入精确到秒的时间戳，每轮首块全失效 |
+| 历史与序列化 | 已发消息只追加不回改；工具表与 JSON 按固定键序序列化 | 中途改写旧消息，或无序 Map 序列化造成字符抖动 |
+| 云接口断点 | 自动缓存型（OpenAI）保前一致；手动型（Claude）在静态尾标 `cache_control` [4][5] | 漏打缓存断点，或断点标在高频变动块之后 |
+| 自托管多机 | 开启 vLLM 等自动前缀缓存 [6]，并按会话 ID 做固定路由 | 轮询把同会话连续请求打到不同 GPU 节点，显存缓存不共享 |
+
+### 工具集切换
+
+中途硬改请求头部的 `tools` 列表会直接击穿整段历史缓存，还会让模型面对「历史里调过、现在消失了」的工具产生困惑 [3]。不破坏缓存的动态工具控制按规模分两种做法：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 364" role="img" aria-labelledby="ce-t-cache ce-d-cache">
+			<title id="ce-t-cache">前缀缓存保护与两种动态工具切换策略对比</title>
+			<desc id="ce-d-cache">三条水平对齐的上下文磁带对比工具切换对前缀缓存的影响：顶部反例展示中途修改头部 tools 列表导致其后整段历史缓存失效重算；中间方案一展示几十个工具场景下头部定义原地不动、命中全部前缀缓存，仅在最右端解码器按命名前缀屏蔽当前不可用工具；底部方案二展示数百个工具场景下头部只放核心工具与 tool_search，按需检索出的新工具定义作为工具返回追加在对话末尾，前序缓存保持完整命中。</desc>
+			<defs>
+				<marker id="ce-ah-c-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-c-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker" x="24" y="28">反例 · 中途硬改头部 tools 列表（缓存全线击穿）</text>
+			<rect class="tok" x="24" y="44" width="110" height="36" rx="5"/>
+			<text class="t-xs t-sb" x="79" y="66" text-anchor="middle">System Prompt</text>
+			<rect class="r-bd" x="140" y="44" width="152" height="36" rx="5"/>
+			<text class="t-xs t-bd t-b" x="216" y="66" text-anchor="middle">改增删 tools 列表 ✕</text>
+			<rect class="r-bd-soft dash" x="298" y="44" width="440" height="36" rx="5"/>
+			<text class="t-xs t-m" x="518" y="66" text-anchor="middle">后续全部对话与观察历史 · 前缀失效，整段重算 Prefill</text>
+			<text class="t-xs t-m" x="756" y="66">成本暴涨 + 困惑</text>
+			<line class="ln-soft dash" x1="24" y1="100" x2="896" y2="100"/>
+			<text class="t-kicker t-br" x="24" y="126">方案一 · 几十个工具：头部定义不动 + 解码层按前缀屏蔽</text>
+			<rect class="r-ok" x="24" y="142" width="110" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="79" y="165" text-anchor="middle">System 命中 ✓</text>
+			<rect class="r-ok" x="140" y="142" width="152" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="216" y="165" text-anchor="middle">全量 tools 原地不动 ✓</text>
+			<rect class="r-ok" x="298" y="142" width="290" height="38" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="443" y="165" text-anchor="middle">完整对话历史 · 前缀缓存命中 ✓</text>
+			<path class="ln-br" d="M594 161H646" marker-end="url(#ce-ah-c-br)"/>
+			<rect class="r-model" x="652" y="132" width="240" height="58" rx="8"/>
+			<text class="t-xs t-b t-ink" x="772" y="153" text-anchor="middle">解码层状态机屏蔽（Logit Mask）</text>
+			<text class="t-xs t-mono t-m" x="772" y="173" text-anchor="middle">放行 browser_* · 屏蔽 shell_*</text>
+			<text class="t-xs t-m" x="24" y="202">注：云 API 不开放解码掩码时，可用 tool_choice 做禁止 / 自动 / 强制指定粗粒度切换</text>
+			<line class="ln-soft dash" x1="24" y1="224" x2="896" y2="224"/>
+			<text class="t-kicker t-br" x="24" y="250">方案二 · 数百个工具：头部极简 + tool_search 延迟加载并追加到末尾</text>
+			<rect class="r-ok" x="24" y="268" width="110" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="79" y="291" text-anchor="middle">System 命中 ✓</text>
+			<rect class="r-ok" x="140" y="268" width="152" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="216" y="291" text-anchor="middle">核心工具 + tool_search ✓</text>
+			<rect class="r-ok" x="298" y="268" width="260" height="38" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="428" y="291" text-anchor="middle">此前历史 · 前缀缓存命中 ✓</text>
+			<path class="ln-br" d="M564 287H604" marker-end="url(#ce-ah-c-br)"/>
+			<rect class="card" x="610" y="268" width="128" height="38" rx="5"/>
+			<text class="t-xs t-mono t-sb" x="674" y="291" text-anchor="middle">search("jira")</text>
+			<path class="ln-br" d="M744 287H768" marker-end="url(#ce-ah-c-br)"/>
+			<rect class="r-exec" x="774" y="262" width="118" height="50" rx="6"/>
+			<text class="t-xs t-b t-ink" x="833" y="283" text-anchor="middle">末尾追加 3 个</text>
+			<text class="t-xs t-mono t-exec" x="833" y="300" text-anchor="middle">jira_* 定义</text>
+			<text class="t-xs t-m" x="24" y="334">新工具不回插第 1 轮头部，而是随工具结果追加到尾部（defer_loading），下轮即可调用且不伤旧缓存</text>
+		</svg>
+	</div>
+	<figcaption>示意：控制工具可用集合绝不回头修改头部声明——中等数量靠解码层按前缀屏蔽，超大规模靠 tool_search 查出后追加到对话尾部。</figcaption>
+</figure>
+
+两套方案分别对应「自托管 / 支持受限解码 + 统一前缀命名（`browser_` / `shell_`）」[3] 与「超大规模工具库 + `defer_loading` 延迟加载」[7]。
+
+> [!NOTE] 前沿延伸：可编辑与可组合的 KV Cache
+> 近期研究尝试通过调整旋转位置编码（RoPE），让不同技能或更正片段的 KV Cache 提前算好并像积木一样拼入上下文以绕开全局重算；在通用推理引擎全面普及前，「静前动后、只增不改」仍是工程底线。
+
+---
+
+## 长任务排障
+
+面对持续膨胀的多轮上下文，所有治理动作归为四种正交操作 [8]，实战严格遵守**先无损、后有损**的顺序（切忌一上来就对整段历史做有损摘要，那会提前丢掉「当时不起眼、十步后致命」的细节 [1]）：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 356" role="img" aria-labelledby="ce-t-ops ce-d-ops">
+			<title id="ce-t-ops">长任务上下文的四种操作机理对比</title>
+			<desc id="ce-d-ops">2×2 对照矩阵展示四种上下文治理操作的具象视觉变化：01 选择通过滤网仅挑出高相关片段进入窗口；02 隔离把高噪音探索拆入独立子窗口并只回传短结论；03 压缩将长历史条折叠成短摘要保留近期原文；04 外置将超大日志落盘为折角文件，窗口内仅留路径指针。</desc>
+			<defs>
+				<marker id="ce-ah-op-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-op-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ce-ah-op-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="434" height="154" rx="10"/>
+			<text class="t-kicker t-obs" x="34" y="38">01</text>
+			<text class="t-s t-b" x="56" y="39">选择（Select）</text>
+			<text class="t-xs t-m" x="434" y="38" text-anchor="end">源头少拉噪音</text>
+			<rect class="tok-muted" x="34" y="56" width="56" height="16" rx="3"/>
+			<rect class="r-ctx-hi" x="34" y="76" width="56" height="16" rx="3"/>
+			<rect class="tok-muted" x="34" y="96" width="56" height="16" rx="3"/>
+			<rect class="r-ctx-hi" x="34" y="116" width="56" height="16" rx="3"/>
+			<path class="ln" d="M96 94H142" marker-end="url(#ce-ah-op-m)"/>
+			<path class="r-obs" d="M148 64L198 78V110L148 124Z"/>
+			<text class="t-xs t-sb t-ink" x="172" y="98" text-anchor="middle">滤网</text>
+			<path class="ln-ok" d="M198 94H250" marker-end="url(#ce-ah-op-ok)"/>
+			<rect class="r-ok" x="256" y="64" width="174" height="60" rx="7"/>
+			<text class="t-xs t-ok" x="268" y="82">主窗口（仅收精选）</text>
+			<rect class="r-ctx-hi" x="268" y="92" width="68" height="20" rx="4"/>
+			<rect class="r-ctx-hi" x="344" y="92" width="72" height="20" rx="4"/>
+			<text class="t-xs t-m" x="34" y="156">按权限与相关性只挑本步真正需要的规则与证据</text>
+			<rect class="zone" x="470" y="16" width="434" height="154" rx="10"/>
+			<text class="t-kicker t-model" x="488" y="38">02</text>
+			<text class="t-s t-b" x="510" y="39">隔离（Isolate）</text>
+			<text class="t-xs t-m" x="888" y="38" text-anchor="end">探索噪音出主窗</text>
+			<rect class="r-model" x="488" y="62" width="146" height="64" rx="7"/>
+			<text class="t-xs t-model t-sb" x="500" y="80">主窗口（保持清爽）</text>
+			<rect class="r-ok" x="500" y="90" width="56" height="22" rx="4"/>
+			<text class="t-xs t-ok" x="528" y="105" text-anchor="middle">结论 A</text>
+			<rect class="r-ok" x="564" y="90" width="56" height="22" rx="4"/>
+			<text class="t-xs t-ok" x="592" y="105" text-anchor="middle">结论 B</text>
+			<path class="ln dash" d="M700 74H640" marker-end="url(#ce-ah-op-m)"/>
+			<path class="ln dash" d="M700 112H640" marker-end="url(#ce-ah-op-m)"/>
+			<rect class="r-ctx dash" x="704" y="54" width="182" height="34" rx="6"/>
+			<text class="t-xs t-m" x="716" y="75">子窗口 A：消化海量原文与试错</text>
+			<rect class="r-ctx dash" x="704" y="96" width="182" height="34" rx="6"/>
+			<text class="t-xs t-m" x="716" y="117">子窗口 B：消化独立检索分支</text>
+			<text class="t-xs t-m" x="488" y="156">子 Agent 独自消化冗长过程，只把提炼结论回传主干</text>
+			<rect class="zone" x="16" y="186" width="434" height="154" rx="10"/>
+			<text class="t-kicker t-ctx" x="34" y="208">03</text>
+			<text class="t-s t-b" x="56" y="209">压缩（Compress）</text>
+			<text class="t-xs t-m" x="434" y="208" text-anchor="end">先清旧正文再摘要</text>
+			<rect class="tok-muted" x="34" y="232" width="110" height="24" rx="4"/>
+			<text class="t-xs t-m" x="89" y="248" text-anchor="middle">旧工具大段正文</text>
+			<rect class="tok-muted" x="148" y="232" width="96" height="24" rx="4"/>
+			<text class="t-xs t-m" x="196" y="248" text-anchor="middle">早期多轮对话</text>
+			<rect class="r-ok" x="248" y="232" width="84" height="24" rx="4"/>
+			<text class="t-xs t-ok" x="290" y="248" text-anchor="middle">近期原文</text>
+			<path class="ln-exec" d="M180 262V278" marker-end="url(#ce-ah-op-exec)"/>
+			<rect class="r-ctx" x="34" y="284" width="116" height="24" rx="4"/>
+			<text class="t-xs t-sb t-ink" x="92" y="300" text-anchor="middle">占位符 + 阶段摘要</text>
+			<rect class="r-ok" x="156" y="284" width="84" height="24" rx="4"/>
+			<text class="t-xs t-ok" x="198" y="300" text-anchor="middle">近期原文</text>
+			<rect class="tok dash" x="246" y="284" width="184" height="24" rx="4"/>
+			<text class="t-xs t-m" x="338" y="300" text-anchor="middle">释放出的窗口余量</text>
+			<text class="t-xs t-m" x="34" y="328">先无损清理可重取工具结果，逼近上限再做有损摘要</text>
+			<rect class="zone" x="470" y="186" width="434" height="154" rx="10"/>
+			<text class="t-kicker t-exec" x="488" y="208">04</text>
+			<text class="t-s t-b" x="510" y="209">外置（Write）</text>
+			<text class="t-xs t-m" x="888" y="208" text-anchor="end">大产物落盘留指针</text>
+			<rect class="r-ctx" x="488" y="238" width="212" height="58" rx="7"/>
+			<text class="t-xs t-m" x="500" y="256">主窗口仅留短指针</text>
+			<rect class="r-ctx-hi" x="500" y="264" width="188" height="22" rx="4"/>
+			<text class="t-xs t-mono t-ctx" x="594" y="279" text-anchor="middle">ptr → ./logs/test.log</text>
+			<path class="ln-exec" d="M700 267H766" marker-end="url(#ce-ah-op-exec)"/>
+			<path class="r-exec" d="M774 234H802L812 244V292H774Z"/>
+			<path class="r-exec-line" d="M802 234V244H812"/>
+			<line class="r-exec-line" x1="782" y1="256" x2="804" y2="256"/>
+			<line class="r-exec-line" x1="782" y1="266" x2="804" y2="266"/>
+			<line class="r-exec-line" x1="782" y1="276" x2="798" y2="276"/>
+			<text class="t-xs t-sb" x="826" y="258">磁盘落盘</text>
+			<text class="t-xs t-m" x="826" y="276">50KB 全量</text>
+			<text class="t-xs t-m" x="826" y="292">按需切片读</text>
+			<text class="t-xs t-m" x="488" y="328">把大日志与中间清单写到窗口外，需要核对时按路径读回</text>
+		</svg>
+	</div>
+	<figcaption>示意：选择、隔离、压缩与外置四类操作对上下文窗口的具象作用方式，实战中遵循先无损、后有损的次序组合。</figcaption>
+</figure>
+
+### 常见失效
 
 当长任务越跑越偏时，第一步永远是**拉出完整轨迹，统计七类内容的 Token 占比**，再用四种标准失效模式做精准归因，而不是盲改提示词 [9]：
 

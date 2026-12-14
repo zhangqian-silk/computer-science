@@ -13,57 +13,75 @@ pageClass: cs-article
 
 ---
 
-## 三层解耦与清理策略
+## 三层解耦
 
 直接在原始消息数组上删改正文，很快就会陷入「删了无法审计回滚、不删超出下轮窗口」的两难。正确结构是把**持久事件日志、带标记的上下文视图、单轮请求载荷**彻底拆成三层：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 278" role="img" aria-labelledby="cmp-t-layers cmp-d-layers">
+		<svg viewBox="0 0 920 320" role="img" aria-labelledby="cmp-t-layers cmp-d-layers">
 			<title id="cmp-t-layers">事件日志、上下文视图与请求载荷的三层解耦</title>
-			<desc id="cmp-d-layers">从左到右依次为只追加的持久事件日志、附加保留与清理标记的上下文视图、按需组装出的单轮请求载荷，以及模型决策与工具执行；执行产生的新事件追加回事件日志，大文件产物通过旁路持久化并用句柄引用。</desc>
+			<desc id="cmp-d-layers">左侧纵向标注三层职责，右侧水平对齐展示同一批事件如何逐层转换：顶层持久事件日志只追加不改写，完整留存大工具输出与写回执；中层带标记上下文视图为各条附加 pinned、cleared 加路径指针等标签而不动原文；底层单轮请求载荷按视图把旧大结果折叠成极短占位符后送入右侧推理执行，新事件再沿右侧虚线追加回顶层日志。</desc>
 			<defs>
 				<marker id="cmp-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="cmp-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cmp-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cmp-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="204" rx="10"/>
-			<text class="t-kicker" x="32" y="38">THREE-LAYER DECOUPLING · 事实保存与单轮可见性分离</text>
-			<path class="ln" d="M196 122L224 122" marker-end="url(#cmp-ah-m)"/>
-			<path class="ln-br" d="M398 122L426 122" marker-end="url(#cmp-ah-br)"/>
-			<path class="ln" d="M600 122L628 122" marker-end="url(#cmp-ah-m)"/>
-			<path class="ln dash" d="M710 182L710 248L114 248L114 186" marker-end="url(#cmp-ah-m)"/>
-			<rect class="card" x="32" y="62" width="164" height="120" rx="8"/>
-			<text class="t-kicker" x="44" y="82">01 · EVENT LOG</text>
-			<text class="t-s t-b" x="44" y="102">持久事件日志</text>
-			<text class="t-xs t-m" x="44" y="124">全量消息与原始观察</text>
-			<text class="t-xs t-m" x="44" y="142">只追加，不就地改写</text>
-			<text class="t-xs t-m" x="44" y="160">审计与回放唯一真相</text>
-			<rect class="card-accent" x="228" y="62" width="170" height="120" rx="8"/>
-			<text class="t-kicker t-br" x="240" y="82">02 · CONTEXT VIEW</text>
-			<text class="t-s t-b t-br" x="240" y="102">带标记上下文视图</text>
-			<text class="t-xs t-m" x="240" y="124">pinned：强制保留</text>
-			<text class="t-xs t-m" x="240" y="142">cleared：正文转占位符</text>
-			<text class="t-xs t-m" x="240" y="160">recovery：绑定恢复句柄</text>
-			<rect class="card" x="430" y="62" width="170" height="120" rx="8"/>
-			<text class="t-kicker" x="442" y="82">03 · PAYLOAD</text>
-			<text class="t-s t-b" x="442" y="102">单轮请求载荷</text>
-			<text class="t-xs t-m" x="442" y="124">按视图临时过滤组装</text>
-			<text class="t-xs t-m" x="442" y="142">大结果仅留结论与指针</text>
-			<text class="t-xs t-m" x="442" y="160">本轮发送后即可丢弃</text>
-			<rect class="card-soft" x="632" y="62" width="156" height="120" rx="8"/>
-			<text class="t-kicker" x="644" y="82">04 · STEP RUN</text>
-			<text class="t-s t-b" x="644" y="102">推理与工具执行</text>
-			<text class="t-xs t-m" x="644" y="124">产出回复或工具调用</text>
-			<text class="t-xs t-m" x="644" y="142">真实环境返回新观察</text>
-			<text class="t-xs t-m" x="644" y="160">大产物先落盘留路径</text>
-			<rect class="lbl-chip" x="278" y="236" width="268" height="24" rx="12"/>
-			<text class="t-xs t-m" x="412" y="252" text-anchor="middle">新事件追加回日志，压缩只作用在上下文视图</text>
+			<text class="t-kicker t-ctx" x="24" y="54">01 · EVENT LOG</text>
+			<text class="t-xs t-m" x="24" y="72">只追加完整真相</text>
+			<path class="r-ctx" d="M126 48V70C126 73 133 75.5 142 75.5C151 75.5 158 73 158 70V48Z"/>
+			<ellipse class="r-ctx-hi" cx="142" cy="48" rx="16" ry="4.8"/>
+			<text class="t-kicker t-exec" x="24" y="148">02 · CONTEXT VIEW</text>
+			<text class="t-xs t-m" x="24" y="166">只改标签不碰原文</text>
+			<text class="t-kicker t-ok" x="24" y="246">03 · PAYLOAD</text>
+			<text class="t-xs t-m" x="24" y="264">临时短载荷发完弃</text>
+			<path class="ln" d="M226 82V128" marker-end="url(#cmp-ah-m)"/>
+			<path class="ln-exec" d="M394 82V128" marker-end="url(#cmp-ah-exec)"/>
+			<path class="ln" d="M566 82V128" marker-end="url(#cmp-ah-m)"/>
+			<path class="ln" d="M684 82V128" marker-end="url(#cmp-ah-m)"/>
+			<path class="ln" d="M226 172V226" marker-end="url(#cmp-ah-m)"/>
+			<path class="ln-exec" d="M394 172C394 200 338 200 338 226" marker-end="url(#cmp-ah-exec)"/>
+			<path class="ln" d="M566 172C566 200 456 200 456 226" marker-end="url(#cmp-ah-m)"/>
+			<path class="ln" d="M684 172C684 200 572 200 572 226" marker-end="url(#cmp-ah-m)"/>
+			<path class="ln-model" d="M740 251H776" marker-end="url(#cmp-ah-mod)"/>
+			<path class="ln dash" d="M840 212V60H742" marker-end="url(#cmp-ah-m)"/>
+			<rect class="r-ctx" x="174" y="42" width="104" height="38" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="226" y="65" text-anchor="middle">e₁ 规则 / 约束</text>
+			<rect class="tok-muted" x="284" y="42" width="220" height="38" rx="5"/>
+			<text class="t-xs t-m" x="394" y="65" text-anchor="middle">e₂ 读大文件（50k Token）</text>
+			<rect class="r-ctx" x="510" y="42" width="112" height="38" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="566" y="65" text-anchor="middle">e₃ 写回执</text>
+			<rect class="r-obs" x="628" y="42" width="108" height="38" rx="5"/>
+			<text class="t-xs t-obs t-sb" x="682" y="65" text-anchor="middle">e₄ 最新观测</text>
+			<rect class="r-ctx" x="174" y="134" width="104" height="36" rx="18"/>
+			<text class="t-xs t-mono t-sb t-ink" x="226" y="156" text-anchor="middle">pinned</text>
+			<rect class="r-exec" x="284" y="134" width="220" height="36" rx="18"/>
+			<text class="t-xs t-mono t-exec t-b" x="394" y="156" text-anchor="middle">cleared + ptr(./log)</text>
+			<rect class="r-ctx" x="510" y="134" width="112" height="36" rx="18"/>
+			<text class="t-xs t-mono t-sb t-ink" x="566" y="156" text-anchor="middle">pinned 事实</text>
+			<rect class="r-ok" x="628" y="134" width="108" height="36" rx="18"/>
+			<text class="t-xs t-mono t-ok t-sb" x="682" y="156" text-anchor="middle">active</text>
+			<rect class="r-ctx" x="174" y="232" width="104" height="38" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="226" y="255" text-anchor="middle">e₁ 原文保留</text>
+			<rect class="r-exec" x="284" y="232" width="108" height="38" rx="5"/>
+			<text class="t-xs t-exec t-b" x="338" y="255" text-anchor="middle">[占位符+路径]</text>
+			<rect class="r-ctx" x="398" y="232" width="116" height="38" rx="5"/>
+			<text class="t-xs t-sb t-ink" x="456" y="255" text-anchor="middle">e₃ 事实保留</text>
+			<rect class="r-obs" x="520" y="232" width="104" height="38" rx="5"/>
+			<text class="t-xs t-obs t-sb" x="572" y="255" text-anchor="middle">e₄ 最新观测</text>
+			<rect class="r-ok dash" x="630" y="232" width="106" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="683" y="255" text-anchor="middle">释放余量</text>
+			<rect class="r-model" x="780" y="216" width="122" height="68" rx="9"/>
+			<text class="t-s t-b t-ink" x="841" y="244" text-anchor="middle">推理与执行</text>
+			<text class="t-xs t-m" x="841" y="264" text-anchor="middle">产出新事件 e₅</text>
+			<text class="t-xs t-m" x="854" y="130">追加回日志</text>
+			<text class="t-xs t-m" x="854" y="148">大产物落盘</text>
 		</svg>
 	</div>
-	<figcaption>示意：事件日志只追加不删改，压缩改变的是旧事实在下一轮请求载荷中的呈现形态。</figcaption>
+	<figcaption>示意：事件日志只追加不改写，压缩只调整视图层标签，使单轮请求载荷里的旧大结果折叠为短占位符并释放窗口余量。</figcaption>
 </figure>
 
-### 可恢复清理与有损摘要
+### 清理与摘要
 
 在视图层动手做减法时，真正属于压缩的核心手段只有两类，二者按损失代价严格分先后：[1][3]
 
@@ -76,7 +94,7 @@ pageClass: cs-article
 
 ---
 
-## 可恢复压缩与内容边界
+## 可恢复压缩
 
 判断一条旧工具结果能不能清出窗口，遵守一条硬原则——**可恢复压缩**：只有当 Agent 之后还能廉价重建这份信息，且移除它不会掩盖已经发生的外部副作用时，才允许把正文换成带结论与路径的占位符 [1][3]。
 
@@ -88,7 +106,7 @@ pageClass: cs-article
 | 子 Agent 回传与后台任务状态 | **不裁剪** | 已经是数万 Token 探索后的浓缩产物，重跑极贵 | 摘要与任务编号，压缩后经附件重注入 |
 | 记忆工具自身写入回执 | 排除清理 | 刚落盘的笔记立刻被清会失去写入确认 | 笔记路径与写入状态 |
 
-### Shell 输出与占位符
+### 命令行输出
 
 **Shell 工具最难处理**，因为它同时横跨四种截然不同的形态：只读探查（`ls`、`git status`）最优先清理；大输出（`npm test`、长日志）最好从源头收窄（`grep` / `head` / 落盘）压根别进上下文；写操作（`mv`、`rm`、`git commit`）必须转为事实凭证留存；长驻进程（`dev server`）只留进程句柄与最新状态，历史日志写文件。
 
@@ -112,7 +130,7 @@ pageClass: cs-article
 
 ---
 
-## 分层压缩流水线
+## 压缩流水线
 
 生产级压缩是一条从零调用到有损重写的五级流水线，每一层都在替下一层减负 [1][3][5]：
 
@@ -131,26 +149,26 @@ pageClass: cs-article
 			<desc id="cmp-d-saw">横轴为会话轮次推进，纵轴为活跃上下文 Token 数。上方三条水平参考线依次为硬窗口上限、全量摘要触发线与批量清理触发线。曲线随工具观察上升，触达清理线时先通过 L2 批量清理小幅回落，继续逼近摘要线时触发 L4 全量摘要大幅回落，形成可控锯齿。</desc>
 			<rect class="zone" x="16" y="16" width="788" height="254" rx="10"/>
 			<text class="t-kicker" x="32" y="38">SAWTOOTH CONTEXT BUDGET · 定性示意（非特定产品实测值）</text>
-			<path class="ln-soft" d="M76 64L776 64" stroke-dasharray="4 4"/>
-			<text class="t-xs t-m" x="772" y="58" text-anchor="end">硬上限 W_eff</text>
-			<path class="ln-br dash" d="M76 96L776 96"/>
-			<text class="t-xs t-br t-sb" x="86" y="88" text-anchor="start">L4 全量摘要线（W_eff − B_out）</text>
-			<path class="ln-soft" d="M76 140L776 140" stroke-dasharray="2 4"/>
-			<text class="t-xs t-m" x="86" y="132" text-anchor="start">L2 批量清理线（攒够 ΔT_min 触发）</text>
+			<path class="ln-bd" d="M76 64L776 64" stroke-dasharray="4 4" opacity="0.7"/>
+			<text class="t-xs t-bd" x="772" y="58" text-anchor="end">硬上限 W_eff</text>
+			<path class="ln-exec dash" d="M76 96L776 96"/>
+			<text class="t-xs t-exec t-sb" x="86" y="88" text-anchor="start">L4 全量摘要线（W_eff − B_out）</text>
+			<path class="ln-ctx" d="M76 140L776 140" stroke-dasharray="2 4"/>
+			<text class="t-xs t-ctx" x="86" y="126" text-anchor="start">L2 批量清理线（攒够 ΔT_min 触发）</text>
 			<path class="ln-soft" d="M76 232L776 232"/>
 			<path class="ln-soft" d="M76 58L76 232"/>
 			<text class="t-xs t-m" x="66" y="68" text-anchor="end">100%</text>
 			<text class="t-xs t-m" x="66" y="144" text-anchor="end">60%</text>
 			<text class="t-xs t-m" x="66" y="236" text-anchor="end">0%</text>
-			<path class="ln-br" d="M84 218 L174 184 L268 140 L288 170 L360 130 L422 96 L444 198 L526 162 L592 140 L612 166 L692 96 L714 194 L768 166"/>
-			<circle class="step-ring" cx="268" cy="140" r="10"/>
-			<text class="step-num" x="268" y="144" text-anchor="middle">L2</text>
-			<circle class="step-ring-br" cx="422" cy="96" r="11"/>
-			<text class="step-num-on" x="422" y="100" text-anchor="middle">L4</text>
-			<circle class="step-ring" cx="592" cy="140" r="10"/>
-			<text class="step-num" x="592" y="144" text-anchor="middle">L2</text>
-			<circle class="step-ring-br" cx="692" cy="96" r="11"/>
-			<text class="step-num-on" x="692" y="100" text-anchor="middle">L4</text>
+			<path class="ln-model" d="M84 218 L174 184 L268 140 L288 170 L360 130 L422 96 L444 198 L526 162 L592 140 L612 166 L692 96 L714 194 L768 166"/>
+			<circle class="r-ctx-hi" cx="268" cy="140" r="10"/>
+			<text class="step-num t-ctx" x="268" y="144" text-anchor="middle">L2</text>
+			<circle class="r-exec" cx="422" cy="96" r="11"/>
+			<text class="step-num t-exec" x="422" y="100" text-anchor="middle">L4</text>
+			<circle class="r-ctx-hi" cx="592" cy="140" r="10"/>
+			<text class="step-num t-ctx" x="592" y="144" text-anchor="middle">L2</text>
+			<circle class="r-exec" cx="692" cy="96" r="11"/>
+			<text class="step-num t-exec" x="692" y="100" text-anchor="middle">L4</text>
 			<text class="t-xs t-m" x="426" y="256" text-anchor="middle">会话轮次推进 → （最近保护窗内保持原文，较早结果先清正文、最后才全量摘要）</text>
 		</svg>
 	</div>
@@ -168,7 +186,7 @@ $$T_{\text{trigger}} = W_{\text{eff}} - B_{\text{out}}$$
 - **三路触发**：达到阈值后的**自动触发**（默认静默完成，不弹窗追问中断任务）、用户发起的**手动带焦点触发**（例如指定本次重点保留某个模块的排查细节），以及单轮突然涌入超大内容、服务端返回 `Prompt Too Long`（HTTP 413）时的**超限紧急兜底**。
 - **两道防失控护栏**：生成摘要期间**禁用工具调用**（防止摘要模型又去调工具引发递归），并配**连续失败熔断器**（连续压缩失败数次即停止自动重试，避免重试风暴耗尽额度）。
 
-### 压缩与缓存权衡
+### 缓存权衡
 
 前缀缓存要求从开头起严格逐字一致，这在压缩时带来一个反直觉的现实：**「轻量中途清理」在缓存账本上一点都不轻。** 删改历史靠前位置的一条 5 万 Token 旧日志，会让排在它**之后**的 30 万 Token 全部缓存失效重算——失效量反而是清理量的数倍。因此决定「何时动手清理」时，通常遵循两条时机策略：[3][6]
 
@@ -184,24 +202,91 @@ $$T_{\text{trigger}} = W_{\text{eff}} - B_{\text{out}}$$
 
 ---
 
-## 摘要与续跑恢复
+## 摘要续跑
 
-同样是做摘要，写法不同对 Token 消耗和关键信息保留率影响极大：
+摘要写法直接决定信息保留率：
 
-- **逐条独立摘要**：把每条旧消息或工具结果各自压缩一遍，容易在不同条目里反复保留同一段背景，去重效率低。
-- **合并摘要**：把多段历史合在一起总结，能去掉跨条目重复，但摘要器不知道任务下一步还要查什么，容易把后面刚巧用得上的线索压掉。
-- **定向摘要（推荐）**：把**当前任务目标和已有进展**一并交给摘要器，要求只保留支撑结论的证据出处、已修改对象以及尚未解决的缺口，能在最高压缩比下保住后续推进所需的关键细节。
+| 摘要策略 | 做法 | 效果与短板 |
+| --- | --- | --- |
+| 逐条独立摘要 | 每条消息或工具结果各自压缩 | 跨条目重复保留相同背景，去重效率低 |
+| 合并摘要 | 多段历史合在一起总结 | 去重较好，但不知道下一步目标，易误压关键线索 |
+| **定向摘要（推荐）** | 传入当前目标与已有进展，只留支撑证据、已改对象与缺口 | 最高压缩比下保住续跑所需的关键细节 |
 
-### 分通道续跑与退化防控
+### 退化防控
 
-做全量压缩时，真正让 Agent 压完还能无缝接着推进的不是一段孤零零的总结，而是**四路互不干扰的信息分通道恢复**：
+全量压缩后能让 Agent 无缝续跑的关键不是一段孤立总结，而是**四路互不干扰的分通道恢复**：
 
-1. **摘要本体**：建议采用「草稿 + 正文」两段式输出——先让模型在 `<analysis>` 块里梳理哪些细节该留、哪些该删，再输出结构化的 `<summary>`；回填上下文时把 `<analysis>` 剥掉，既提高摘要质量又不白占刚腾出的空间。正文需覆盖根目标、改过的文件与关键片段、遇到过的报错与修法、待办与下一步，**用户的原始需求尽量逐字保留**，并附一句「本会话是续跑而非新开」的衔接提示与完整日志文件路径。
-2. **系统提示与根记忆文件**：不塞进摘要正文让模型转述，而是下一轮直接从磁盘重新读取最新规则文件，确保全局硬约束跨压缩永不走样。
-3. **最近活跃文件与调用过的技能**：按预算重新读入最近编辑的少量核心文件，并按固定 Token 预算把已激活技能正文的前部重新挂回上下文（因此技能里的硬约束应写在文件开头）。
-4. **子 Agent 与后台任务状态**：由运行时把运行中的子任务状态以结构化附件直接重新注入，防止主 Agent 压缩后失忆、重复派发同一任务。
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 330" role="img" aria-labelledby="cmp-t-resume cmp-d-resume">
+			<title id="cmp-t-resume">全量压缩后的四路分通道续跑装配</title>
+			<desc id="cmp-d-resume">左侧为逼近上限的旧会话长轨迹，经中间压缩边界切开后，通过四条并行独立通道装配进右侧清爽的新上下文窗口：通道一将定向摘要先在 analysis 草稿块梳理再剥离草稿、仅把结构化 summary 与原需求和日志路径注入；通道二从磁盘直接重读最新系统规则文件而不经摘要转述；通道三按固定预算重挂近期活跃文件与已激活技能开头硬约束；通道四由运行时注入运行中子 Agent 与后台任务状态附件，防止压缩后失忆重复派发。</desc>
+			<defs>
+				<marker id="cmp-ah-r-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cmp-ah-r-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker" x="24" y="28">OLD WINDOW · 满载旧轨迹</text>
+			<text class="t-kicker t-model" x="224" y="28">FOUR PARALLEL CHANNELS · 四路独立重装</text>
+			<text class="t-kicker t-ok" x="896" y="28" text-anchor="end">NEW WINDOW · 清爽续跑</text>
+			<line class="ln-soft dash" x1="196" y1="38" x2="196" y2="306"/>
+			<rect class="tok-muted" x="24" y="54" width="144" height="240" rx="8"/>
+			<rect class="tok" x="38" y="70" width="116" height="24" rx="4"/>
+			<text class="t-xs t-m" x="96" y="86" text-anchor="middle">规则 + 旧历史</text>
+			<rect class="tok" x="38" y="102" width="116" height="36" rx="4"/>
+			<text class="t-xs t-m" x="96" y="124" text-anchor="middle">数十轮工具轨迹</text>
+			<rect class="tok" x="38" y="146" width="116" height="36" rx="4"/>
+			<text class="t-xs t-m" x="96" y="168" text-anchor="middle">报错与排查明细</text>
+			<rect class="r-bd" x="38" y="190" width="116" height="36" rx="4"/>
+			<text class="t-xs t-bd t-sb" x="96" y="212" text-anchor="middle">触达 L4 压缩线</text>
+			<text class="t-xs t-m" x="96" y="274" text-anchor="middle">全文落盘留档</text>
+			<path class="ln-model" d="M168 112C196 112 204 78 228 78" marker-end="url(#cmp-ah-r-mod)"/>
+			<rect class="tok-muted dash" x="234" y="52" width="112" height="46" rx="6"/>
+			<text class="t-xs t-mono t-m" x="290" y="72" text-anchor="middle">&lt;analysis&gt;</text>
+			<text class="t-xs t-m" x="290" y="88" text-anchor="middle">草稿梳理后剥离</text>
+			<path class="ln-model" d="M350 75H384" marker-end="url(#cmp-ah-r-mod)"/>
+			<rect class="r-model" x="390" y="48" width="246" height="54" rx="7"/>
+			<text class="t-xs t-b t-model" x="513" y="70" text-anchor="middle">① 结构化 &lt;summary&gt; 本体</text>
+			<text class="t-xs t-m" x="513" y="89" text-anchor="middle">原需求逐字保留 · 改动/报错 · 日志路径</text>
+			<path class="r-ctx" d="M234 120H256L264 128V162H234Z"/>
+			<path class="ln-soft" d="M256 120V128H264"/>
+			<path class="ln" d="M270 141H384" marker-end="url(#cmp-ah-r-m)"/>
+			<rect class="r-ctx" x="390" y="116" width="246" height="50" rx="7"/>
+			<text class="t-xs t-b t-ink" x="513" y="137" text-anchor="middle">② 系统提示与根规则（磁盘直读）</text>
+			<text class="t-xs t-m" x="513" y="155" text-anchor="middle">绝不经摘要转述 · 硬约束跨压缩不走样</text>
+			<rect class="r-obs" x="234" y="186" width="32" height="38" rx="4"/>
+			<text class="t-xs t-mono t-obs" x="250" y="209" text-anchor="middle">MD</text>
+			<path class="ln" d="M270 205H384" marker-end="url(#cmp-ah-r-m)"/>
+			<rect class="r-obs" x="390" y="180" width="246" height="50" rx="7"/>
+			<text class="t-xs t-b t-ink" x="513" y="201" text-anchor="middle">③ 活跃文件与技能前部重挂</text>
+			<text class="t-xs t-m" x="513" y="219" text-anchor="middle">按固定预算重读 · 技能硬约束须写开头</text>
+			<circle class="r-exec" cx="250" cy="268" r="18"/>
+			<circle class="r-exec-line dash" cx="250" cy="268" r="11" fill="none"/>
+			<path class="ln" d="M272 268H384" marker-end="url(#cmp-ah-r-m)"/>
+			<rect class="r-exec" x="390" y="244" width="246" height="50" rx="7"/>
+			<text class="t-xs t-b t-ink" x="513" y="265" text-anchor="middle">④ 子 Agent 与后台任务附件</text>
+			<text class="t-xs t-m" x="513" y="283" text-anchor="middle">运行时直接注入状态 · 防失忆重复派发</text>
+			<path class="ln-model" d="M642 75C672 75 676 114 704 114" marker-end="url(#cmp-ah-r-mod)"/>
+			<path class="ln" d="M642 141C670 141 676 142 704 142" marker-end="url(#cmp-ah-r-m)"/>
+			<path class="ln" d="M642 205C672 205 676 170 704 170" marker-end="url(#cmp-ah-r-m)"/>
+			<path class="ln" d="M642 269C676 269 678 198 704 198" marker-end="url(#cmp-ah-r-m)"/>
+			<rect class="r-ok" x="710" y="64" width="186" height="220" rx="10"/>
+			<text class="t-xs t-b t-ok" x="803" y="88" text-anchor="middle">续跑新上下文</text>
+			<rect class="r-ctx" x="726" y="100" width="154" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="803" y="116" text-anchor="middle">磁盘最新系统规则</text>
+			<rect class="r-model" x="726" y="130" width="154" height="24" rx="4"/>
+			<text class="t-xs t-model" x="803" y="146" text-anchor="middle">定向 &lt;summary&gt; + 续跑</text>
+			<rect class="r-obs" x="726" y="160" width="154" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="803" y="176" text-anchor="middle">活跃文件 + 技能前部</text>
+			<rect class="r-exec" x="726" y="190" width="154" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="803" y="206" text-anchor="middle">运行中子任务状态</text>
+			<rect class="tok dash" x="726" y="222" width="154" height="46" rx="4"/>
+			<text class="t-xs t-m" x="803" y="249" text-anchor="middle">充裕窗口余量</text>
+		</svg>
+	</div>
+	<figcaption>示意：把规则重读、活跃文件重挂与子任务状态从摘要正文拆离，才能防止多轮压缩后约束走样或重复派活。</figcaption>
+</figure>
 
-关于摘要本身，最后记住两条实战经验：第一，**重要长任务的语义压缩不要图便宜换弱小模型**——弱模型容易丢掉关键条件与例外，且换模型无法复用原模型系统提示的前缀缓存，综合算下来往往不省反亏 [1][6]；第二，**多次压缩后的层叠摘要「体积在涨、分辨率在跌」**——五次压缩后摘要会越滚越粗，因此最终验收或汇总改动时，绝不能凭摘要回忆「我之前改过哪些文件」，必须从 `git diff` 或真实磁盘现场重新核验。
+最后牢记两条防退化底线：第一，**重要任务的语义压缩别图便宜换弱模型**——弱模型易丢边界条件，且换模型无法复用原前缀缓存，综合往往不省反亏 [1][6]；第二，**层叠摘要「体积在涨、分辨率在跌」**——多次压缩后绝不能凭摘要回忆改过什么，最终验收必须从 `git diff` 或真实磁盘重新核验。
 
 ---
 

@@ -2,7 +2,7 @@
 pageClass: cs-article
 ---
 
-# 扩展机制：Hook 与 Middleware
+# 扩展机制
 
 生产界越来越形成一个共识：**Agent = Model + Harness**——模型决定智能上限，而模型之外的那一整套代码、约束与验证反馈回路（Harness）决定你到底能稳定拿到多少表现 [1]。在「Prompt 工程 ⊂ 上下文工程 ⊂ Harness 工程」的演进里，每次 Agent 犯错，最高效的修法不是祈祷下一代模型变聪明，而是走一条**只进不退的固化循环**：把反复踩过的失败模式按强度固化成**文档 → 自定义 Linter 静态检查 → 生命周期钩子 → 带校验工具** [1][2]。
 
@@ -14,65 +14,101 @@ $$\text{Extension} = \bigl(\text{挂载点 } p,\;\; \text{返回值集合 } \mat
 
 ---
 
-## 挂载点与执行规律
+## 挂载点
 
 Hook 沿主循环分布，挂载位置直接决定了它此刻能拿到什么数据，以及能不能挡住真实副作用。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 296" role="img" aria-labelledby="ex-t-hooks ex-d-hooks">
+		<svg viewBox="0 0 920 384" role="img" aria-labelledby="ex-t-hooks ex-d-hooks">
 			<title id="ex-t-hooks">Agent 主循环上的 Hook 挂载点与副作用边界</title>
-			<desc id="ex-d-hooks">上方展示从用户输入、组装上下文、模型请求、工具执行到结果回填与本轮收尾的主循环及各个 Hook 挂载瞬间；下方重点对照工具执行前后的能力分界：工具执行前是唯一能阻止外部副作用的位置，工具执行后副作用已经落地、只能修改回填给模型的观察结果。</desc>
+			<desc id="ex-d-hooks">上半部分展示 Agent 主循环轨道：用户输入人像圆章经上下文磁带与模型双环流向工具执行终端，执行前设品牌色副作用闸门线（PRE-TOOL），执行后设滤网点（POST-TOOL），再经退出前自验证抵达收尾。下半部分左右对照两处钩子的物理机制：左为 PRE-TOOL 三向分流阀门，可在零外部触碰下放行、改写重校验、硬阻断回填或挂起审批；右为 POST-TOOL 输出滤网，磁盘与外网副作用已落地不可撤回，仅对观察结果做脱敏、截断与整形。</desc>
 			<defs>
 				<marker id="ex-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="ex-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ex-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ex-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ex-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="148" rx="10"/>
-			<text class="t-kicker" x="30" y="38">AGENT LOOP · 确定挂载点（圆点为 Hook 触发瞬间）</text>
-			<rect class="zone" x="16" y="182" width="384" height="98" rx="10"/>
-			<text class="t-kicker t-br" x="30" y="204">PRE-TOOL · 工具执行前（唯一防副作用点）</text>
-			<rect class="zone-subtle dash" x="420" y="182" width="384" height="98" rx="10"/>
-			<text class="t-kicker" x="434" y="204">POST-TOOL · 工具执行后（仅可改观察）</text>
-			<path class="ln" d="M122 80L156 80" marker-end="url(#ex-ah-m)"/>
-			<path class="ln" d="M262 80L296 80" marker-end="url(#ex-ah-m)"/>
-			<path class="ln-br" d="M402 80L446 80" marker-end="url(#ex-ah-br)"/>
-			<path class="ln-br" d="M558 80L594 80" marker-end="url(#ex-ah-br)"/>
-			<path class="ln" d="M694 80L724 80" marker-end="url(#ex-ah-m)"/>
-			<path class="ln dash" d="M644 106L644 142L349 142L349 110" marker-end="url(#ex-ah-m)"/>
-			<path class="ln-br dash" d="M424 88L424 164L208 164L208 180"/>
-			<path class="ln dash" d="M576 88L576 164L612 164L612 180"/>
-			<rect class="card" x="28" y="56" width="94" height="48" rx="6"/>
-			<text class="t-s t-b" x="75" y="77" text-anchor="middle">用户输入</text>
-			<text class="t-xs t-m" x="75" y="93" text-anchor="middle">Turn Start</text>
-			<rect class="card" x="160" y="56" width="102" height="48" rx="6"/>
-			<text class="t-s t-b" x="211" y="77" text-anchor="middle">装配上下文</text>
-			<text class="t-xs t-m" x="211" y="93" text-anchor="middle">Prompt / Tools</text>
-			<rect class="card" x="300" y="56" width="102" height="48" rx="6"/>
-			<text class="t-s t-b" x="351" y="77" text-anchor="middle">模型调用</text>
-			<text class="t-xs t-m" x="351" y="93" text-anchor="middle">Model Call</text>
-			<rect class="card-accent" x="450" y="56" width="108" height="48" rx="6"/>
-			<text class="t-s t-b t-br" x="504" y="77" text-anchor="middle">工具执行</text>
-			<text class="t-xs t-br t-sb" x="504" y="93" text-anchor="middle">唯一副作用点</text>
-			<rect class="card" x="598" y="56" width="96" height="48" rx="6"/>
-			<text class="t-s t-b" x="646" y="77" text-anchor="middle">结果回填</text>
-			<text class="t-xs t-m" x="646" y="93" text-anchor="middle">Observation</text>
-			<rect class="card" x="728" y="56" width="64" height="48" rx="6"/>
-			<text class="t-s t-b" x="760" y="77" text-anchor="middle">收尾</text>
-			<text class="t-xs t-m" x="760" y="93" text-anchor="middle">Stop</text>
-			<circle class="step-ring" cx="140" cy="80" r="4.5"/>
-			<circle class="step-ring" cx="280" cy="80" r="4.5"/>
-			<circle class="step-ring-br" cx="424" cy="80" r="5.5"/>
-			<circle class="step-ring-br" cx="576" cy="80" r="5.5"/>
-			<circle class="step-ring" cx="710" cy="80" r="4.5"/>
-			<rect class="lbl-chip" x="406" y="130" width="186" height="22" rx="11"/>
-			<text class="t-xs t-m" x="499" y="145" text-anchor="middle">仍有工具调用则继续下一轮</text>
-			<text class="t-s t-b" x="30" y="232">校验 · 改写参数 · 授权拒绝 · 转人工审批</text>
-			<text class="t-xs t-m" x="30" y="254">拒绝在此真正生效：外部动作未发生，拒绝原因直接回填模型</text>
-			<text class="t-s t-b" x="434" y="232">敏感字段脱敏 · 超长裁剪 · 结构整形 · 追加提醒</text>
-			<text class="t-xs t-m" x="434" y="254">此时磁盘写入与网络请求已落地，拒绝无法撤销已发生的副作用</text>
+			<text class="t-kicker" x="24" y="28">AGENT LOOP · 主循环挂载点（圆点为 Hook 触发点，竖线为副作用边界）</text>
+			<line class="ln-br dash" x1="482" y1="62" x2="482" y2="146"/>
+			<path class="ln" d="M88 86H156" marker-end="url(#ex-ah-m)"/>
+			<path class="ln" d="M262 86H332" marker-end="url(#ex-ah-m)"/>
+			<path class="ln-br" d="M406 86H516" marker-end="url(#ex-ah-br)"/>
+			<path class="ln-br" d="M622 86H716" marker-end="url(#ex-ah-br)"/>
+			<path class="ln" d="M778 86H840" marker-end="url(#ex-ah-m)"/>
+			<path class="ln dash" d="M749 112V168H656M496 168H370V126" marker-end="url(#ex-ah-m)"/>
+			<text class="t-xs t-m" x="576" y="172" text-anchor="middle">仍有工具调用 · 进入下一轮</text>
+			<circle class="r-user" cx="62" cy="86" r="24"/>
+			<g transform="translate(54 78)">
+				<circle class="ico ico-user" cx="8" cy="5" r="3.2"/>
+				<path class="ico ico-user" d="M2.5 14.5C3.2 11.4 5.3 9.8 8 9.8C10.7 9.8 12.8 11.4 13.5 14.5"/>
+			</g>
+			<text class="t-xs t-sb" x="62" y="128" text-anchor="middle">用户输入</text>
+			<rect class="r-ctx" x="162" y="68" width="28" height="36" rx="4"/>
+			<rect class="r-ctx" x="194" y="68" width="28" height="36" rx="4"/>
+			<rect class="r-ctx-hi" x="226" y="68" width="32" height="36" rx="4"/>
+			<text class="t-xs t-sb" x="210" y="128" text-anchor="middle">上下文装配</text>
+			<circle class="r-model" cx="370" cy="86" r="32"/>
+			<circle class="r-model-ring" cx="370" cy="86" r="21"/>
+			<text class="t-s t-b t-ink" x="370" y="90" text-anchor="middle">模型</text>
+			<text class="t-xs t-m" x="370" y="132" text-anchor="middle">生成调用请求</text>
+			<rect class="r-exec" x="522" y="56" width="98" height="60" rx="8"/>
+			<line class="r-exec-line" x1="522" y1="71" x2="620" y2="71"/>
+			<circle class="f-exec" cx="534" cy="63.5" r="2.2"/>
+			<circle class="f-mut" cx="543" cy="63.5" r="2.2"/>
+			<circle class="f-mut" cx="552" cy="63.5" r="2.2"/>
+			<text class="t-s t-b t-ink" x="571" y="91" text-anchor="middle">工具执行</text>
+			<text class="t-xs t-exec" x="571" y="107" text-anchor="middle">唯一副作用点</text>
+			<rect class="r-obs" x="722" y="64" width="54" height="44" rx="7"/>
+			<line class="ln-soft" x1="732" y1="78" x2="766" y2="78"/>
+			<line class="ln-soft" x1="732" y1="88" x2="760" y2="88"/>
+			<line class="ln-soft" x1="732" y1="98" x2="752" y2="98"/>
+			<text class="t-xs t-sb" x="749" y="128" text-anchor="middle">观察回填</text>
+			<circle class="card" cx="868" cy="86" r="22"/>
+			<rect class="f-mut" x="861" y="79" width="14" height="14" rx="2.5"/>
+			<text class="t-xs t-sb" x="868" y="128" text-anchor="middle">收尾 Stop</text>
+			<circle class="step-ring" cx="122" cy="86" r="5"/>
+			<circle class="step-ring" cx="296" cy="86" r="5"/>
+			<circle class="step-ring-br" cx="482" cy="86" r="7.5"/>
+			<text class="t-xs t-b t-br" x="482" y="54" text-anchor="middle">PRE-TOOL</text>
+			<circle class="step-ring-br" cx="668" cy="86" r="7.5"/>
+			<text class="t-xs t-sb" x="668" y="54" text-anchor="middle">POST-TOOL</text>
+			<circle class="step-ring" cx="810" cy="86" r="5"/>
+			<text class="t-xs t-m" x="810" y="68" text-anchor="middle">自验证</text>
+			<path class="ln-br dash" d="M482 146H240V196" marker-end="url(#ex-ah-br)"/>
+			<path class="ln dash" d="M668 94V146H690V196" marker-end="url(#ex-ah-m)"/>
+			<rect class="zone" x="24" y="200" width="424" height="164" rx="12"/>
+			<text class="t-kicker t-br" x="42" y="224">PRE-TOOL 阀门 · 动作未发生（唯一防副作用点）</text>
+			<path class="ln-br" d="M42 292H100" marker-end="url(#ex-ah-br)"/>
+			<polygon class="r-exec" points="140,260 176,292 140,324 104,292"/>
+			<text class="t-xs t-b t-ink" x="140" y="296" text-anchor="middle">闸门</text>
+			<path class="ln-ok" d="M172 282C200 264 214 252 246 252" marker-end="url(#ex-ah-ok)"/>
+			<path class="ln-bd" d="M176 292H246" marker-end="url(#ex-ah-bd)"/>
+			<path class="ln-wn dash" d="M172 302C200 320 214 332 246 332" marker-end="url(#ex-ah-wn)"/>
+			<rect class="r-ok" x="252" y="236" width="180" height="30" rx="6"/>
+			<text class="t-xs t-sb t-ok" x="342" y="255" text-anchor="middle">allow / modify · 改参重校验</text>
+			<rect class="r-bd" x="252" y="277" width="180" height="30" rx="6"/>
+			<text class="t-xs t-b t-bd" x="342" y="296" text-anchor="middle">deny (exit 2) · 零触碰回填原因</text>
+			<rect class="r-wn" x="252" y="318" width="180" height="30" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="342" y="337" text-anchor="middle">suspend · 挂起转人工审批</text>
+			<rect class="zone-subtle dash" x="472" y="200" width="424" height="164" rx="12"/>
+			<text class="t-kicker" x="490" y="224">POST-TOOL 滤网 · 副作用已落地（仅能洗观察）</text>
+			<path class="r-ctx" d="M496 270V308C496 312 512 316 534 316C556 316 572 312 572 308V270Z"/>
+			<ellipse class="r-ctx-hi" cx="534" cy="270" rx="38" ry="8"/>
+			<text class="t-xs t-sb t-ink" x="534" y="298" text-anchor="middle">磁盘 / 外网</text>
+			<text class="t-xs t-m" x="534" y="336" text-anchor="middle">已变更 · 不可撤回</text>
+			<path class="ln" d="M578 292H618" marker-end="url(#ex-ah-m)"/>
+			<path class="r-obs" d="M624 258L716 274V310L624 326Z"/>
+			<text class="t-xs t-b t-ink" x="666" y="289" text-anchor="middle">输出滤网</text>
+			<text class="t-xs t-m" x="666" y="305" text-anchor="middle">脱敏 · 截断</text>
+			<path class="ln" d="M722 292H754" marker-end="url(#ex-ah-m)"/>
+			<rect class="r-ok" x="760" y="264" width="120" height="56" rx="8"/>
+			<text class="t-xs t-b t-ink" x="820" y="288" text-anchor="middle">干净观察结果</text>
+			<text class="t-xs t-m" x="820" y="306" text-anchor="middle">整形 / 追加提醒</text>
 		</svg>
 	</div>
-	<figcaption>示意：工具执行是循环里唯一产生外部副作用的节点；防副作用必须在它之前拦住，之后只能整理回填给模型的观察内容。</figcaption>
+	<figcaption>示意：工具执行是循环里唯一产生外部副作用的节点；PRE-TOOL 是防副作用阀门，POST-TOOL 仅作输出滤网，无法撤回已落地的磁盘或网络变更。</figcaption>
 </figure>
 
 五个常见挂载点里，**实测投入产出比最高的三类 Hook**往往不是花哨的插件，而是：每轮启动前自动探明并注入本地目录/环境的**上下文中间件**、工具执行前后识别重复空转并拉回正轨的**死循环检测**，以及收尾前跑测试/静态检查、不通过就打回继续修的**退出前强制自验证** [1]。另外，像会话启停、压缩前这类**纯通知点**不消费返回值，只做埋点与审计。
@@ -87,7 +123,7 @@ Hook 沿主循环分布，挂载位置直接决定了它此刻能拿到什么数
 
 ---
 
-## 返回值协议与框架流派
+## 返回值协议
 
 一个挂载点的真实权力取决于运行时如何解释它的返回值：
 
@@ -98,7 +134,7 @@ Hook 沿主循环分布，挂载位置直接决定了它此刻能拿到什么数
 | 阻断（`deny`） | 取消原动作，改变控制流 | 权限拦截、路径保护、收尾验收驳回 |
 | 合成（`synthesize`） | 跳过真实执行，直接塞回合成结果 | 缓存命中、降级兜底、测试桩 |
 
-四条协议底线缺一不可：**改写参数后必须重过校验与授权**（审计同时记下原始提议与最终执行值）；**业务拒绝（`deny` 回填原因让模型调整）与处理器抛异常（系统故障）必须分离**；**只读必须由忽略返回值的类型/通道保证**而非文档口头约定；**合成结果必须显式标记**以防模型把降级缓存当成实时执行结果。
+四条协议底线缺一不可：**改写参数后必须重过校验与授权**（审计同时记下原始参数与最终执行值）；**业务拒绝（`deny` 回填原因让模型调整）与处理器抛异常（系统故障）必须分离**；**只读必须由忽略返回值的类型/通道保证**而非文档口头约定；**合成结果必须显式标记**以防模型把降级缓存当成实时执行结果。
 
 各家框架在接口形状上分成两派，背后是「更怕哪种事故」的权衡：[5][6][7][8]
 
@@ -107,64 +143,73 @@ Hook 沿主循环分布，挂载位置直接决定了它此刻能拿到什么数
 
 ---
 
-## 多扩展组合与失败策略
+## 组合模式
 
 同一位置挂多个扩展时，组合形态分为观察者、责任链与洋葱中间件三种（在框架实现里，也可分为顺序返回状态更新的 **Node-style** 与环绕掌握下游调用权的 **Wrap-style** 两族）：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 262" role="img" aria-labelledby="ex-t-chain ex-d-chain">
+		<svg viewBox="0 0 920 318" role="img" aria-labelledby="ex-t-chain ex-d-chain">
 			<title id="ex-t-chain">多扩展的三种组合形态：观察者、责任链与洋葱中间件</title>
-			<desc id="ex-d-chain">分三栏对照多扩展组合模式：左侧观察者扇出并发执行且无返回路径，默认失败跳过；中间责任链按序依次判定，任一拒绝立刻短路；右侧洋葱中间件正序进入、经 next 调用真实目标后逆序返回，可包住重试与缓存。</desc>
+			<desc id="ex-d-chain">三栏各自以几何拓扑直观对照三种扩展组合：左栏观察者由脉冲源并发扇出至审计、指标、追踪三个无回传端点；中栏责任链沿主轴顺序经过三道闸门，第二道命中拒绝即侧向短路返回，第三道未到达；右栏洋葱中间件绘为三层同心圆环，请求弧线依次穿透外环、中环直达核心 target 后逆序折返，同时示意中环缓存命中可直接零调用折返。</desc>
 			<defs>
 				<marker id="ex-ah2-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="ex-ah2-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ex-ah2-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ex-ah2-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="246" height="230" rx="10"/>
-			<text class="t-kicker" x="30" y="38">1. OBSERVER · 观察者</text>
-			<rect class="zone" x="282" y="16" width="246" height="230" rx="10"/>
-			<text class="t-kicker" x="296" y="38">2. CHAIN · 责任链</text>
-			<rect class="zone" x="548" y="16" width="256" height="230" rx="10"/>
-			<text class="t-kicker t-br" x="562" y="38">3. MIDDLEWARE · 洋葱中间件</text>
-			<path class="ln" d="M74 128L108 82" marker-end="url(#ex-ah2-m)"/>
-			<path class="ln" d="M74 128L108 128" marker-end="url(#ex-ah2-m)"/>
-			<path class="ln" d="M74 128L108 174" marker-end="url(#ex-ah2-m)"/>
-			<path class="ln-br" d="M405 84L405 104" marker-end="url(#ex-ah2-br)"/>
-			<path class="ln-br" d="M405 138L405 158" marker-end="url(#ex-ah2-br)"/>
-			<rect class="card" x="28" y="106" width="46" height="44" rx="6"/>
-			<text class="t-xs t-sb" x="51" y="132" text-anchor="middle">事件</text>
-			<rect class="card" x="112" y="64" width="134" height="32" rx="6"/>
-			<text class="t-xs" x="179" y="84" text-anchor="middle">审计记录（并发）</text>
-			<rect class="card" x="112" y="112" width="134" height="32" rx="6"/>
-			<text class="t-xs" x="179" y="132" text-anchor="middle">指标上报（并发）</text>
-			<rect class="card" x="112" y="160" width="134" height="32" rx="6"/>
-			<text class="t-xs" x="179" y="180" text-anchor="middle">调试追踪（并发）</text>
-			<text class="t-xs t-m" x="139" y="226" text-anchor="middle">无返回路径 · 默认 fail-open</text>
-			<rect class="card" x="304" y="54" width="202" height="30" rx="6"/>
-			<text class="t-xs" x="405" y="73" text-anchor="middle">规则 1：路径拒绝检查</text>
-			<rect class="card-accent" x="304" y="108" width="202" height="30" rx="6"/>
-			<text class="t-xs t-br t-sb" x="405" y="127" text-anchor="middle">规则 2：命中 deny 即短路</text>
-			<rect class="card-soft dash" x="304" y="162" width="202" height="30" rx="6"/>
-			<text class="t-xs t-m" x="405" y="181" text-anchor="middle">规则 3：未执行（已截断）</text>
-			<text class="t-xs t-m" x="405" y="226" text-anchor="middle">按序裁决 · 拒绝优先短路</text>
-			<rect class="card-soft" x="560" y="54" width="232" height="146" rx="8"/>
-			<text class="t-xs t-sb" x="676" y="73" text-anchor="middle">外层：限流 / 计时 / 重试</text>
-			<rect class="card" x="574" y="83" width="204" height="106" rx="6"/>
-			<text class="t-xs t-sb" x="676" y="102" text-anchor="middle">内层：缓存 / 脱敏 / 降级</text>
-			<rect class="card-accent" x="622" y="116" width="108" height="58" rx="6"/>
-			<text class="t-s t-b t-br" x="676" y="140" text-anchor="middle">核心 target</text>
-			<text class="t-xs t-m" x="676" y="158" text-anchor="middle">next() 放行</text>
-			<path class="ln-br" d="M604 114L604 170" marker-end="url(#ex-ah2-br)"/>
-			<path class="ln dash" d="M748 172L748 116" marker-end="url(#ex-ah2-m)"/>
-			<text class="t-xs t-br t-sb" x="589" y="148" text-anchor="middle">进</text>
-			<text class="t-xs t-m" x="763" y="148" text-anchor="middle">出</text>
-			<text class="t-xs t-m" x="676" y="226" text-anchor="middle">可调下游 0 / 1 / N 次 · 逆序收口</text>
+			<text class="t-kicker" x="28" y="30">1. OBSERVER · 观察者</text>
+			<text class="t-kicker" x="328" y="30">2. CHAIN · 责任链</text>
+			<text class="t-kicker t-model" x="620" y="30">3. MIDDLEWARE · 洋葱中间件</text>
+			<line class="ln-soft dash" x1="306" y1="22" x2="306" y2="296"/>
+			<line class="ln-soft dash" x1="598" y1="22" x2="598" y2="296"/>
+			<circle class="r-user" cx="62" cy="156" r="24"/>
+			<circle class="ln-soft" cx="62" cy="156" r="32" opacity="0.5"/>
+			<text class="t-xs t-b t-ink" x="62" y="160" text-anchor="middle">事件</text>
+			<path class="ln" d="M90 144C122 126 128 96 158 96" marker-end="url(#ex-ah2-m)"/>
+			<path class="ln" d="M94 156H158" marker-end="url(#ex-ah2-m)"/>
+			<path class="ln" d="M90 168C122 186 128 216 158 216" marker-end="url(#ex-ah2-m)"/>
+			<rect class="r-obs" x="164" y="78" width="116" height="36" rx="18"/>
+			<text class="t-xs t-sb t-ink" x="222" y="100" text-anchor="middle">审计日志</text>
+			<rect class="r-obs" x="164" y="138" width="116" height="36" rx="18"/>
+			<text class="t-xs t-sb t-ink" x="222" y="160" text-anchor="middle">指标上报</text>
+			<rect class="r-obs" x="164" y="198" width="116" height="36" rx="18"/>
+			<text class="t-xs t-sb t-ink" x="222" y="220" text-anchor="middle">调试追踪</text>
+			<text class="t-xs t-m" x="158" y="280" text-anchor="middle">并发扇出 · 无回传 · fail-open</text>
+			<path class="ln" d="M404 54V76" marker-end="url(#ex-ah2-m)"/>
+			<path class="ln" d="M404 114V136" marker-end="url(#ex-ah2-m)"/>
+			<path class="ln-soft dash" d="M404 176V200"/>
+			<rect class="r-ok" x="330" y="80" width="148" height="34" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="394" y="101" text-anchor="middle">① 路径白名单</text>
+			<path class="ico ico-ok" d="M454 97L458 101L466 92"/>
+			<rect class="r-bd" x="330" y="140" width="148" height="36" rx="7"/>
+			<text class="t-xs t-b t-bd" x="394" y="162" text-anchor="middle">② 策略命中 deny</text>
+			<path class="ico ico-bd" d="M456 153L464 161M464 153L456 161"/>
+			<path class="ln-bd" d="M478 158H518V224" marker-end="url(#ex-ah2-bd)"/>
+			<text class="t-xs t-b t-bd" x="546" y="196" text-anchor="middle">立即短路</text>
+			<text class="t-xs t-m" x="546" y="212" text-anchor="middle">返回拒绝</text>
+			<rect class="card-soft dash" x="330" y="204" width="148" height="34" rx="7" opacity="0.65"/>
+			<text class="t-xs t-m" x="404" y="225" text-anchor="middle">③ 后续规则（跳过）</text>
+			<text class="t-xs t-m" x="452" y="280" text-anchor="middle">按序裁决 · 拒绝优先截断</text>
+			<circle class="r-ctx" cx="762" cy="156" r="102"/>
+			<circle class="r-obs" cx="762" cy="156" r="70"/>
+			<circle class="r-model" cx="762" cy="156" r="34"/>
+			<text class="t-xs t-m" x="762" y="74" text-anchor="middle">外环 · 限流 / 计时 / 重试</text>
+			<text class="t-xs t-sb t-ink" x="762" y="106" text-anchor="middle">内环 · 缓存 / 脱敏</text>
+			<text class="t-xs t-b t-model" x="762" y="153" text-anchor="middle">target</text>
+			<text class="t-xs t-model" x="762" y="168" text-anchor="middle">next()</text>
+			<path class="ln-model" d="M622 142H722" marker-end="url(#ex-ah2-mod)"/>
+			<text class="t-xs t-b t-model" x="636" y="132">进</text>
+			<path class="ln dash" d="M726 172H624" marker-end="url(#ex-ah2-m)"/>
+			<text class="t-xs t-m" x="636" y="190">出</text>
+			<path class="ln-soft dash" d="M706 142C696 154 696 160 706 172"/>
+			<text class="t-xs t-m" x="762" y="213" text-anchor="middle">缓存命中可 0 次调核</text>
+			<text class="t-xs t-m" x="762" y="280" text-anchor="middle">正序包入 · 0 / 1 / N 次调用 · 逆序收口</text>
 		</svg>
 	</div>
-	<figcaption>示意：观察者适合无副作用埋点，责任链适合按优先级做互斥裁决，洋葱中间件天然承载重试、缓存和脱敏包装。</figcaption>
+	<figcaption>示意：观察者适合无副作用埋点，责任链适合按优先级做互斥裁决，洋葱中间件天然承载重试、缓存与脱敏包装。</figcaption>
 </figure>
 
-### 策略聚合与失败取向
+### 聚合与失败策略
 
 多 Hook 聚合与故障处置必须显式写进接口约定：
 
@@ -173,7 +218,7 @@ Hook 沿主循环分布，挂载位置直接决定了它此刻能拿到什么数
 
 ---
 
-## 运行隔离与安全审查
+## 运行隔离
 
 | 对比维度 | 进程内函数 / 插件模块 | 每次触发启动的外部进程 |
 | --- | --- | --- |
@@ -183,7 +228,7 @@ Hook 沿主循环分布，挂载位置直接决定了它此刻能拿到什么数
 
 同为外部进程 Hook，为什么有的产品要求对脚本做内容哈希确认、有的直接执行？核心差别在**分发信任假设**：如果默认 Hook 只来自用户个人配置，信任门禁轻；如果允许仓库内嵌 Hook 随 `git clone` 一起落盘，陌生仓库的脚本就是直接的供应链攻击面，必须引入哈希信任确认与沙箱隔离。
 
-### 七问速审清单
+### 七问速审
 
 拿到任何一套陌生的 Agent 扩展机制，按以下**七个问题**五分钟就能摸透它的真实边界：
 

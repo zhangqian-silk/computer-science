@@ -10,52 +10,89 @@ pageClass: cs-article
 
 ---
 
-## 五层架构与调用方向
+## 分层架构
 
 SDK 常把中间几层打包在一起，而资源隔离则横跨运行时与它派生的全部子进程：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 306" role="img" aria-labelledby="ig-t-stack ig-d-stack">
+		<svg viewBox="0 0 920 368" role="img" aria-labelledby="ig-t-stack ig-d-stack">
 			<title id="ig-t-stack">Agent 工程接入的五层职责与三类调用方向</title>
-			<desc id="ig-d-stack">左侧按五层正交职责自上而下排列：模型生成接口、Runtime Harness、应用协议、通信通道以及横跨底层的资源隔离边界；右侧对照三类完全不同的调用方向：宿主与 Agent、Agent 与工具服务、Agent 与子 Agent。</desc>
+			<desc id="ig-d-stack">左侧以架构剖面展示五层正交职责：自上而下依次为模型接口、Runtime Harness、应用协议与通信通道四层，外侧与底侧由第 5 层带锁资源隔离壳包裹运行时及派生子进程；右侧用真实角色物象对照三类调用方向：宿主窗口与 Agent 双环双向接入、Agent 与外部工具服务单向 MCP 扩展、双 Agent 委派但共享底层 3D 圆柱资源。</desc>
 			<defs>
 				<marker id="ig-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="ig-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="492" height="274" rx="10"/>
-			<text class="t-kicker t-br" x="30" y="38">FIVE RESPONSIBILITIES · 五层职责分工</text>
-			<rect class="zone-subtle" x="526" y="16" width="278" height="274" rx="10"/>
-			<text class="t-kicker" x="540" y="38">DIRECTIONS · 三类调用方向</text>
-			<path class="ln-br" d="M494 128L540 94" marker-end="url(#ig-ah-br)"/>
-			<path class="ln" d="M494 172L540 172" marker-end="url(#ig-ah-m)"/>
-			<path class="ln" d="M494 218L540 242" marker-end="url(#ig-ah-m)"/>
-			<rect class="card" x="30" y="50" width="464" height="38" rx="6"/>
-			<text class="t-s t-b" x="44" y="73">1. 模型接口</text>
-			<text class="t-xs t-m" x="150" y="73">接收上下文，产出回复或调用提议（提议本身不产生副作用）</text>
-			<rect class="card-accent" x="30" y="96" width="464" height="38" rx="6"/>
-			<text class="t-s t-b t-br" x="44" y="119">2. Runtime / Harness</text>
-			<text class="t-xs t-m" x="190" y="119">维护执行循环、装配上下文、落权限与预算</text>
-			<rect class="card" x="30" y="142" width="464" height="38" rx="6"/>
-			<text class="t-s t-b" x="44" y="165">3. 应用协议</text>
-			<text class="t-xs t-m" x="150" y="165">定义会话、事件、审批与取消（JSON-RPC / ACP / 原生协议）</text>
-			<rect class="card" x="30" y="188" width="464" height="38" rx="6"/>
-			<text class="t-s t-b" x="44" y="211">4. 通信通道</text>
-			<text class="t-xs t-m" x="150" y="211">搬运字节与分帧（stdio · HTTP/SSE · WebSocket · PTY）</text>
-			<rect class="card-soft dash" x="30" y="234" width="464" height="42" rx="6"/>
-			<text class="t-s t-b" x="44" y="259">5. 资源隔离</text>
-			<text class="t-xs t-m" x="150" y="259">锁定文件、网络、凭据与系统调用（沙箱 · 容器 · microVM）</text>
-			<rect class="card-accent" x="544" y="54" width="244" height="68" rx="6"/>
-			<text class="t-s t-b t-br" x="558" y="76">宿主 ↔ Agent（主接入面）</text>
-			<text class="t-xs t-m" x="558" y="95">提交任务、收流式进展、处理审批</text>
-			<text class="t-xs t-m" x="558" y="111">例：原生 RPC · 远程任务 API · ACP</text>
-			<rect class="card" x="544" y="138" width="244" height="64" rx="6"/>
-			<text class="t-s t-b" x="558" y="160">Agent ↔ 工具服务（能力扩展）</text>
-			<text class="t-xs t-m" x="558" y="179">跨进程发现并调用工具与只读资源</text>
-			<text class="t-xs t-m" x="558" y="194">例：MCP（非编辑器会话协议）</text>
-			<rect class="card" x="544" y="218" width="244" height="58" rx="6"/>
-			<text class="t-s t-b" x="558" y="240">Agent ↔ Agent（任务委派）</text>
-			<text class="t-xs t-m" x="558" y="259">独立上下文 ≠ 隔离共享业务资源</text>
+			<text class="t-kicker t-exec" x="24" y="28">FIVE RESPONSIBILITIES · 四层协议栈 + 横跨包裹的资源隔离边界</text>
+			<text class="t-kicker" x="572" y="28">THREE DIRECTIONS · 三类调用方向</text>
+			<line class="ln-soft dash" x1="546" y1="22" x2="546" y2="346"/>
+			<rect class="zone-subtle dash" x="24" y="106" width="500" height="238" rx="14"/>
+			<g transform="translate(42 314)">
+				<rect class="ico ico-ok" x="2" y="6" width="10" height="8" rx="1.8"/>
+				<path class="ico ico-ok" d="M4.2 6V4.2A2.8 2.8 0 0 1 9.8 4.2V6"/>
+			</g>
+			<text class="t-xs t-b t-ok" x="62" y="325">5. 资源隔离壳</text>
+			<text class="t-xs t-m" x="156" y="325">锁死文件 · 网络 · 凭据 · 子进程（沙箱 · 容器 · microVM）</text>
+			<rect class="r-model" x="42" y="46" width="464" height="46" rx="8"/>
+			<circle class="card" cx="68" cy="69" r="11"/>
+			<text class="step-num t-model" x="68" y="73" text-anchor="middle">1</text>
+			<text class="t-s t-b t-ink" x="92" y="65">模型接口</text>
+			<text class="t-xs t-m" x="92" y="82">接收上下文，产出回复或调用请求（无外部副作用）</text>
+			<rect class="r-exec" x="42" y="122" width="464" height="50" rx="8"/>
+			<circle class="card" cx="68" cy="147" r="11"/>
+			<text class="step-num t-exec" x="68" y="151" text-anchor="middle">2</text>
+			<text class="t-s t-b t-exec" x="92" y="143">Runtime / Harness</text>
+			<text class="t-xs t-m" x="92" y="160">维护执行循环 · 装配上下文 · 落权限审批与预算</text>
+			<rect class="r-ctx" x="42" y="186" width="464" height="48" rx="8"/>
+			<circle class="card" cx="68" cy="210" r="11"/>
+			<text class="step-num t-ctx" x="68" y="214" text-anchor="middle">3</text>
+			<text class="t-s t-b t-ink" x="92" y="206">应用协议</text>
+			<text class="t-xs t-m" x="92" y="223">定义会话 · 事件 · 审批与取消（JSON-RPC / ACP / 原生协议）</text>
+			<rect class="r-obs" x="42" y="248" width="464" height="48" rx="8"/>
+			<circle class="card" cx="68" cy="272" r="11"/>
+			<text class="step-num t-obs" x="68" y="276" text-anchor="middle">4</text>
+			<text class="t-s t-b t-ink" x="92" y="268">通信通道</text>
+			<text class="t-xs t-m" x="92" y="285">搬运字节与分帧（stdio · HTTP/SSE · WebSocket · PTY）</text>
+			<path class="ln-soft" d="M274 92V118" marker-end="url(#ig-ah-m)"/>
+			<path class="ln-soft" d="M274 172V182"/>
+			<path class="ln-soft" d="M274 234V244"/>
+			<rect class="zone" x="572" y="46" width="324" height="90" rx="10"/>
+			<text class="t-xs t-b t-model" x="588" y="68">宿主 ↔ Agent · 主接入面</text>
+			<rect class="r-user" x="590" y="80" width="58" height="38" rx="6"/>
+			<line class="ln-soft" x1="590" y1="91" x2="648" y2="91"/>
+			<text class="t-xs t-sb t-ink" x="619" y="109" text-anchor="middle">宿主</text>
+			<path class="ln-model" d="M654 94H734" marker-end="url(#ig-ah-mod)"/>
+			<path class="ln-model dash" d="M734 106H654" marker-end="url(#ig-ah-mod)"/>
+			<text class="t-xs t-model" x="694" y="88" text-anchor="middle">流式 / 审批</text>
+			<circle class="r-model" cx="764" cy="99" r="20"/>
+			<text class="t-xs t-b t-ink" x="764" y="103" text-anchor="middle">Agent</text>
+			<text class="t-xs t-m" x="840" y="95" text-anchor="middle">ACP / 原生 RPC</text>
+			<text class="t-xs t-m" x="840" y="111" text-anchor="middle">远程任务 API</text>
+			<rect class="zone" x="572" y="150" width="324" height="86" rx="10"/>
+			<text class="t-xs t-b" x="588" y="172">Agent ↔ 工具服务 · 能力扩展</text>
+			<circle class="r-model" cx="614" cy="204" r="19"/>
+			<text class="t-xs t-sb t-ink" x="614" y="208" text-anchor="middle">Agent</text>
+			<path class="ln" d="M638 204H712" marker-end="url(#ig-ah-m)"/>
+			<text class="t-xs t-mono t-b" x="675" y="196" text-anchor="middle">MCP</text>
+			<rect class="r-exec" x="718" y="186" width="66" height="36" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="751" y="208" text-anchor="middle">工具服务</text>
+			<text class="t-xs t-m" x="842" y="200" text-anchor="middle">发现与调用工具</text>
+			<text class="t-xs t-m" x="842" y="216" text-anchor="middle">非会话协议</text>
+			<rect class="zone" x="572" y="250" width="324" height="94" rx="10"/>
+			<text class="t-xs t-b" x="588" y="272">Agent ↔ Agent · 任务委派与共享冲突</text>
+			<circle class="r-model" cx="614" cy="306" r="18"/>
+			<text class="t-xs t-sb t-ink" x="614" y="310" text-anchor="middle">主</text>
+			<path class="ln" d="M636 306H676" marker-end="url(#ig-ah-m)"/>
+			<circle class="r-model" cx="698" cy="306" r="18"/>
+			<text class="t-xs t-sb t-ink" x="698" y="310" text-anchor="middle">子</text>
+			<path class="ln-bd dash" d="M626 322C656 334 734 334 762 320" marker-end="url(#ig-ah-bd)"/>
+			<path class="ln-bd dash" d="M718 306H756" marker-end="url(#ig-ah-bd)"/>
+			<path class="r-bd" d="M764 294V322C764 326 778 329 794 329C810 329 824 326 824 322V294Z"/>
+			<ellipse class="r-bd" cx="794" cy="294" rx="30" ry="6"/>
+			<text class="t-xs t-bd t-sb" x="794" y="316" text-anchor="middle">共享库</text>
+			<text class="t-xs t-m" x="862" y="302" text-anchor="middle">独立窗口</text>
+			<text class="t-xs t-bd t-sb" x="862" y="318" text-anchor="middle">≠ 写隔离</text>
 		</svg>
 	</div>
 	<figcaption>示意：换传输通道不应改变业务语义，换运行时却必须重核工具、审批与恢复边界；接入选型前先分清属于哪条调用方向。</figcaption>
@@ -63,13 +100,13 @@ SDK 常把中间几层打包在一起，而资源隔离则横跨运行时与它�
 
 把方向分清楚能避免最常见的协议错配：**宿主 ↔ Agent** 用原生 RPC、远程任务接口或 **ACP**（Agent Client Protocol，面向编辑器与 Coding Agent 的会话协议）[3]；**Agent ↔ 工具服务** 用 **MCP**（Model Context Protocol）[4]；**Agent ↔ Agent** 则要防范「独立窗口共享同一份外部文件或数据库」引起的并发写冲突。
 
-### Harness 落地原则
+### Harness 原则
 
 在接入具体业务前，还应先用「**任务清晰度 × 验证自动化程度**」把需求落位：软件工程之所以最早跑通自主 Coding Agent，核心在于编译器、类型系统、测试套件和 Git 天然构成了极强的自动验证与回滚基础设施。任何业务接入都应尽量把任务推向「目标明确、可自动验收」象限，守住四条 Harness 工程原则：可执行约束优先于提示词、优先投资自动验证、把自动化校验反馈做成**响应快、通过时安静、失败时精准给出修复指引**，以及同时检查最终结果与执行过程（防止「删掉测试让构建通过」这类作弊）[2][5]。
 
 ---
 
-## 接入方式与选型
+## 接入选型
 
 决定选型的不是接口名字，而是四个硬问题：**能不能接住中途审批、有没有明确的任务终态事件、断线后能不能恢复会话、取消能不能传到底层进程组。**
 
@@ -87,66 +124,83 @@ SDK 常把中间几层打包在一起，而资源隔离则横跨运行时与它�
 
 ---
 
-## 协议与流式容错
+## 流式容错
 
 工程上必须将**单次请求、单个任务、整个会话**拆开编号。若用 **JSON-RPC 2.0** 封装消息，带 `id` 的 `request` 必有响应，不带 `id` 的 `notification` 不回响应，取消只是应用层动作 [6]。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 302" role="img" aria-labelledby="ig-t-life ig-d-life">
+		<svg viewBox="0 0 920 392" role="img" aria-labelledby="ig-t-life ig-d-life">
 			<title id="ig-t-life">宿主会话审批回路与动作执行持久化顺序</title>
-			<desc id="ig-d-life">上半部分展示宿主与 Agent 从初始化协商、建或恢复会话、流式推进任务、双向审批到明确终态的五步生命周期；下半部分强调单次外部动作的提议、授权、执行与记录四步先后关系，并标出执行与落盘之间无法消除的故障窗口，要求恢复时先查真实外部状态。</desc>
+			<desc id="ig-d-life">上半部分以宿主与 Agent 双泳道时序轨道展示初始化握手、建或续会话、连续斜向流式事件、双向参数绑定审批回环与明确终态收口；下半部分以持久化时间轴展示请求校验、授权落库、受限执行产生副作用与持久化回执四步，并在执行与落盘回执之间撕出醒目的故障窗口裂隙，强调崩溃恢复必须先查外部真实状态或走幂等对账。</desc>
 			<defs>
 				<marker id="ig-ah2-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="ig-ah2-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah2-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah2-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah2-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="788" height="120" rx="10"/>
-			<text class="t-kicker" x="30" y="38">SESSION &amp; APPROVAL · 会话、流式进展与审批回路</text>
-			<rect class="zone" x="16" y="152" width="788" height="134" rx="10"/>
-			<text class="t-kicker t-br" x="30" y="174">EXECUTION &amp; DURABILITY · 动作持久化四步与故障窗口</text>
-			<path class="ln" d="M162 84L188 84" marker-end="url(#ig-ah2-m)"/>
-			<path class="ln" d="M318 84L344 84" marker-end="url(#ig-ah2-m)"/>
-			<path class="ln-br" d="M474 84L500 84" marker-end="url(#ig-ah2-br)"/>
-			<path class="ln" d="M636 84L662 84" marker-end="url(#ig-ah2-m)"/>
-			<path class="ln" d="M168 214L194 214" marker-end="url(#ig-ah2-m)"/>
-			<path class="ln-br" d="M342 214L368 214" marker-end="url(#ig-ah2-br)"/>
-			<path class="ln-br dash" d="M518 214L638 214" marker-end="url(#ig-ah2-br)"/>
-			<rect class="card" x="32" y="56" width="130" height="56" rx="6"/>
-			<text class="t-s t-b" x="97" y="79" text-anchor="middle">1. 初始化协商</text>
-			<text class="t-xs t-m" x="97" y="97" text-anchor="middle">版本 · 认证 · 能力</text>
-			<rect class="card" x="192" y="56" width="126" height="56" rx="6"/>
-			<text class="t-s t-b" x="255" y="79" text-anchor="middle">2. 建或续会话</text>
-			<text class="t-xs t-m" x="255" y="97" text-anchor="middle">绑定范围与配置</text>
-			<rect class="card" x="348" y="56" width="126" height="56" rx="6"/>
-			<text class="t-s t-b" x="411" y="79" text-anchor="middle">3. 流式执行</text>
-			<text class="t-xs t-m" x="411" y="97" text-anchor="middle">增量与工具交错到达</text>
-			<rect class="card-accent" x="504" y="56" width="132" height="56" rx="6"/>
-			<text class="t-s t-b t-br" x="570" y="79" text-anchor="middle">4. 双向审批</text>
-			<text class="t-xs t-m" x="570" y="97" text-anchor="middle">绑定具体参数与目标</text>
-			<rect class="card" x="666" y="56" width="122" height="56" rx="6"/>
-			<text class="t-s t-b" x="727" y="79" text-anchor="middle">5. 明确终态</text>
-			<text class="t-xs t-m" x="727" y="97" text-anchor="middle">取消后仍须确认停稳</text>
-			<rect class="card" x="32" y="186" width="136" height="56" rx="6"/>
-			<text class="t-s t-b" x="100" y="209" text-anchor="middle">01 提议与校验</text>
-			<text class="t-xs t-m" x="100" y="227" text-anchor="middle">尚无副作用，可重生成</text>
-			<rect class="card" x="198" y="186" width="144" height="56" rx="6"/>
-			<text class="t-s t-b" x="270" y="209" text-anchor="middle">02 绑定授权并落库</text>
-			<text class="t-xs t-m" x="270" y="227" text-anchor="middle">恢复前重验权限与版本</text>
-			<rect class="card-accent" x="372" y="186" width="146" height="56" rx="6"/>
-			<text class="t-s t-b t-br" x="445" y="209" text-anchor="middle">03 受限环境执行</text>
-			<text class="t-xs t-m" x="445" y="227" text-anchor="middle">产生外部副作用</text>
-			<rect class="card" x="642" y="186" width="146" height="56" rx="6"/>
-			<text class="t-s t-b" x="715" y="209" text-anchor="middle">04 持久化回执</text>
-			<text class="t-xs t-m" x="715" y="227" text-anchor="middle">写入日志与产物索引</text>
-			<rect class="lbl-chip" x="540" y="202" width="76" height="24" rx="12"/>
-			<text class="t-xs t-br t-sb" x="578" y="218" text-anchor="middle">故障窗口</text>
-			<text class="t-xs t-m" x="410" y="272" text-anchor="middle">故障窗内崩溃会导致「动作已发生但本地无回执」→ 恢复时须先查外部真实状态或走幂等对账</text>
+			<text class="t-kicker" x="24" y="28">SESSION &amp; APPROVAL · 宿主与 Agent 双向流式时序</text>
+			<rect class="r-user" x="24" y="48" width="84" height="34" rx="6"/>
+			<text class="t-xs t-b t-ink" x="66" y="69" text-anchor="middle">宿主 Host</text>
+			<circle class="r-model" cx="66" cy="144" r="19"/>
+			<text class="t-xs t-b t-ink" x="66" y="148" text-anchor="middle">Agent</text>
+			<line class="ln-soft" x1="116" y1="65" x2="884" y2="65"/>
+			<line class="ln-soft" x1="116" y1="144" x2="884" y2="144"/>
+			<path class="ln" d="M162 71V136" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln dash" d="M180 138V73" marker-end="url(#ig-ah2-m)"/>
+			<text class="t-xs t-sb" x="171" y="54" text-anchor="middle">① 初始化握手</text>
+			<text class="t-xs t-m" x="171" y="168" text-anchor="middle">版本 · 认证 · 能力</text>
+			<path class="ln" d="M306 71V136" marker-end="url(#ig-ah2-m)"/>
+			<text class="t-xs t-sb" x="306" y="54" text-anchor="middle">② 建 / 续会话</text>
+			<text class="t-xs t-m" x="306" y="168" text-anchor="middle">绑定范围与配置</text>
+			<path class="ln" d="M412 138L438 73" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln" d="M446 138L472 73" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln" d="M480 138L506 73" marker-end="url(#ig-ah2-m)"/>
+			<text class="t-xs t-sb" x="460" y="54" text-anchor="middle">③ 流式增量推送</text>
+			<text class="t-xs t-m" x="460" y="168" text-anchor="middle">文本与工具交错到达</text>
+			<path class="ln-wn" d="M614 138V73" marker-end="url(#ig-ah2-wn)"/>
+			<circle class="r-wn" cx="652" cy="65" r="18"/>
+			<g transform="translate(644 57)">
+				<circle class="ico ico-wn" cx="8" cy="5" r="3"/>
+				<path class="ico ico-wn" d="M2.5 14C3.2 11.2 5.3 9.8 8 9.8C10.7 9.8 12.8 11.2 13.5 14"/>
+			</g>
+			<path class="ln-wn" d="M690 71V136" marker-end="url(#ig-ah2-wn)"/>
+			<text class="t-xs t-b t-wn" x="652" y="38" text-anchor="middle">④ 双向审批（绑定当次参数）</text>
+			<text class="t-xs t-wn" x="652" y="168" text-anchor="middle">挂起等待 · 批准后再执行</text>
+			<circle class="card" cx="834" cy="144" r="12"/>
+			<rect class="f-mut" x="829" y="139" width="10" height="10" rx="1.5"/>
+			<path class="ln" d="M834 128V73" marker-end="url(#ig-ah2-m)"/>
+			<text class="t-xs t-sb" x="834" y="54" text-anchor="middle">⑤ 明确终态</text>
+			<text class="t-xs t-m" x="834" y="172" text-anchor="middle">取消须确认停稳</text>
+			<line class="ln-soft dash" x1="24" y1="192" x2="896" y2="192"/>
+			<text class="t-kicker t-bd" x="24" y="218">EXECUTION &amp; DURABILITY · 单次外部动作持久化顺序与故障窗口</text>
+			<path class="ln" d="M168 272H214" marker-end="url(#ig-ah2-m)"/>
+			<path class="ln-exec" d="M372 272H418" marker-end="url(#ig-ah2-exec)"/>
+			<path class="ln-bd dash" d="M562 272H730" marker-end="url(#ig-ah2-bd)"/>
+			<rect class="r-ctx" x="24" y="242" width="140" height="60" rx="8"/>
+			<text class="t-s t-b t-ink" x="94" y="267" text-anchor="middle">01 请求校验</text>
+			<text class="t-xs t-m" x="94" y="286" text-anchor="middle">无副作用 · 可重生成</text>
+			<rect class="r-obs" x="220" y="242" width="148" height="60" rx="8"/>
+			<text class="t-s t-b t-ink" x="294" y="267" text-anchor="middle">02 授权并落库</text>
+			<text class="t-xs t-m" x="294" y="286" text-anchor="middle">恢复前重验权限版本</text>
+			<rect class="r-exec" x="424" y="242" width="134" height="60" rx="8"/>
+			<text class="t-s t-b t-ink" x="491" y="267" text-anchor="middle">03 受限执行</text>
+			<text class="t-xs t-exec" x="491" y="286" text-anchor="middle">外部副作用落地</text>
+			<rect class="r-bd-soft dash" x="580" y="236" width="134" height="72" rx="10"/>
+			<text class="t-xs t-b t-bd" x="647" y="260" text-anchor="middle">⚡ 故障窗口</text>
+			<text class="t-xs t-m" x="647" y="286" text-anchor="middle">已发生 · 无本地回执</text>
+			<path class="r-ok" d="M742 252V294C742 299 774 303 814 303C854 303 886 299 886 294V252Z"/>
+			<ellipse class="r-ok" cx="814" cy="252" rx="72" ry="10"/>
+			<text class="t-s t-b t-ink" x="814" y="278" text-anchor="middle">04 持久化回执</text>
+			<text class="t-xs t-m" x="814" y="294" text-anchor="middle">日志与产物索引</text>
+			<path class="ln-bd" d="M647 310V344H491V306" marker-end="url(#ig-ah2-bd)"/>
+			<text class="t-xs t-b t-bd" x="569" y="368" text-anchor="middle">崩溃恢复：先查外部真实状态或幂等对账，绝不盲目重跑</text>
 		</svg>
 	</div>
 	<figcaption>示意：审批结果必须绑定当次参数，绝不能授权后静默换参；崩溃恢复先查外部真实状态，不凭本地缺回执盲目重跑。</figcaption>
 </figure>
 
-### 分帧超时与轨迹接管
+### 超时接管
 
 生产流式接入容易在四个细节出错：
 
@@ -159,30 +213,183 @@ SDK 常把中间几层打包在一起，而资源隔离则横跨运行时与它�
 
 ---
 
-## 异步架构与资源隔离
+## 异步隔离
 
-现实任务并非总是「用户问一句、Agent 同步答一句」——等构建跑完、等客户回信、盯价格阈值或处理定时巡检都需要**异步与事件驱动**架构：
+现实任务并非总是「用户问一句、Agent 同步答一句」——等构建跑完、等客户回信、盯价格阈值或处理定时巡检都需要**异步与事件驱动**架构。把 Agent 放进完整的运行环境里看，与外界的全部交互类似分布式 Actor 模型的「收消息 / 发动作」，按方向分成对称两侧：
 
-- **四类事件入口**：内部生命周期 **Hooks**、按时触发的 **Cron** 定时调度、周期唤醒巡检的 **Heartbeat**，以及接收外部回调的 **Webhook / 频道适配器**。
-- **把等待交给运行时，别让模型空转轮询**：后台命令或远端长任务返回句柄后，模型即可结束本轮推理；由运行时按关键词、进展或超时过滤后再唤醒模型，避免每行日志都烧一次推理。
-- **给通用助理配独立虚拟身份**：专属邮箱、账号与受限沙箱工作区把助理的日常操作与用户个人主账号隔开，既便于单独审计和撤销，也能在误操作时控制影响范围。
+- **入站事件（Event / Trigger，外部 → 本 Agent）**：唤醒当前 Agent 的统一输入——人类消息（H2A）、其他 Agent 派活或回报（A2A），以及定时调度（Cron / Heartbeat）、Webhook 回调与后台作业完成；
+- **出站工具（Tool，本 Agent → 外部）**：Agent 在推理循环内主动发起的结构化动作。同一跨主体动作在收发两端天然对称——A 调委派工具给 B，在 A 侧是出站工具，在 B 侧即是入站事件；异步回复、人工审批或定时到点后，又会作为新的入站事件回流唤醒 A。
 
-### 四级执行隔离与防线
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 820 384" role="img" aria-labelledby="ig-t-sym ig-d-sym">
+			<title id="ig-t-sym">事件驱动运行时的入站事件、出站工具与双主体视角对称</title>
+			<desc id="ig-d-sym">上半区展示单个 Agent 主视角的方向边界：左侧为人像圆章、同构 Agent 双环与钟表盘三类入站事件源，经汇聚弧线唤醒中央同心双环的当前 Agent，再分流到右侧 3D 圆柱数据库代表的感知工具、迷你终端窗口代表的执行工具及同构对端圆环代表的协同工具；下半区以面对面双圆与双向对流弧线展示视角对称，同一条跨主体消息在发送方 A 侧是出站 Tool，在接收方 B 侧即为入站 Event，异步回复后沿虚线回流唤醒 A。</desc>
+			<defs>
+				<marker id="ig-ah-sym-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-sym-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-sym-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker" x="36" y="30">INBOUND · 入站事件</text>
+			<text class="t-kicker t-model" x="410" y="30" text-anchor="middle">CURRENT AGENT</text>
+			<text class="t-kicker" x="784" y="30" text-anchor="end">OUTBOUND · 出站工具</text>
+			<line class="ln-soft dash" x1="274" y1="44" x2="274" y2="246"/>
+			<line class="ln-soft dash" x1="546" y1="44" x2="546" y2="246"/>
+			<line class="ln-soft" x1="36" y1="262" x2="784" y2="262"/>
+			<path class="ln" d="M242 76C296 76 296 130 342 130" marker-end="url(#ig-ah-sym-m)"/>
+			<path class="ln-model" d="M242 148L342 148" marker-end="url(#ig-ah-sym-mod)"/>
+			<path class="ln" d="M242 220C296 220 296 166 342 166" marker-end="url(#ig-ah-sym-m)"/>
+			<path class="ln" d="M474 130C522 130 522 76 570 76" marker-end="url(#ig-ah-sym-m)"/>
+			<path class="ln" d="M474 148L568 148" marker-end="url(#ig-ah-sym-m)"/>
+			<path class="ln-obs" d="M474 166C522 166 522 220 572 220" marker-end="url(#ig-ah-sym-obs)"/>
+			<path class="ln-model" d="M128 318Q410 282 688 318" marker-end="url(#ig-ah-sym-mod)"/>
+			<path class="ln dash" d="M692 338Q624 352 562 355"/>
+			<path class="ln dash" d="M258 355Q196 352 132 338" marker-end="url(#ig-ah-sym-m)"/>
+			<circle class="f-mut" cx="292" cy="103" r="3"/>
+			<circle class="f-mut" cx="292" cy="193" r="3"/>
+			<circle class="r-model" cx="292" cy="128" r="9.5"/>
+			<text class="step-num t-model" x="292" y="132" text-anchor="middle">1</text>
+			<circle class="step-ring" cx="520" cy="90" r="9.5"/>
+			<text class="step-num" x="520" y="94" text-anchor="middle">2</text>
+			<circle class="r-user" cx="64" cy="76" r="22"/>
+			<g transform="translate(56 68)">
+				<circle class="ico ico-user" cx="8" cy="5" r="3.4"/>
+				<path class="ico ico-user" d="M2.2 14.8C3 11.4 5.2 9.8 8 9.8C10.8 9.8 13 11.4 13.8 14.8"/>
+			</g>
+			<text class="t-s t-b" x="98" y="72">人类输入</text>
+			<text class="t-xs t-mono t-m" x="160" y="72">H2A</text>
+			<text class="t-xs t-m" x="98" y="91">提问 · 澄清 · 审批回复</text>
+			<circle class="r-model" cx="64" cy="148" r="22"/>
+			<circle class="r-model-ring dash" cx="64" cy="148" r="14"/>
+			<circle class="f-model" cx="64" cy="148" r="3.5"/>
+			<text class="t-s t-b" x="98" y="144">其他 Agent</text>
+			<text class="t-xs t-mono t-m" x="176" y="144">A2A</text>
+			<text class="t-xs t-m" x="98" y="163">上游派活 · 子 Agent 回报</text>
+			<circle class="r-obs" cx="64" cy="220" r="22"/>
+			<circle class="ln-soft" cx="64" cy="220" r="14"/>
+			<path class="ico ico-obs" d="M64 211.5V220L70 223.5"/>
+			<circle class="f-obs" cx="64" cy="208.5" r="1.1"/>
+			<circle class="f-obs" cx="75.5" cy="220" r="1.1"/>
+			<circle class="f-obs" cx="64" cy="231.5" r="1.1"/>
+			<circle class="f-obs" cx="52.5" cy="220" r="1.1"/>
+			<text class="t-s t-b" x="98" y="216">时间与系统</text>
+			<text class="t-xs t-mono t-m" x="176" y="216">EVENT</text>
+			<text class="t-xs t-m" x="98" y="235">定时到点 · Webhook · 完成</text>
+			<circle class="r-model-ring dash" cx="410" cy="148" r="64"/>
+			<circle class="r-model" cx="410" cy="148" r="46"/>
+			<g transform="translate(400 114)">
+				<path class="ico ico-model" d="M17 10A7 7 0 0 0 4.8 4.8"/>
+				<path class="ico ico-model" d="M4.2 2.4V5.4H7.2"/>
+				<path class="ico ico-model" d="M3 10A7 7 0 0 0 15.2 15.2"/>
+				<path class="ico ico-model" d="M15.8 17.6V14.6H12.8"/>
+			</g>
+			<text class="t-b t-ink" x="410" y="154" text-anchor="middle">当前 Agent</text>
+			<text class="t-xs t-m" x="410" y="172" text-anchor="middle">推理 · 决策</text>
+			<text class="t-xs t-m" x="410" y="232" text-anchor="middle">被动唤醒 · 主动调用</text>
+			<path class="r-ctx" d="M582 62V88C582 92.2 590 95.5 600 95.5C610 95.5 618 92.2 618 88V62Z"/>
+			<ellipse class="r-ctx-hi" cx="600" cy="62" rx="18" ry="6.2"/>
+			<path class="ln-soft" d="M582 75C582 79.2 590 82.5 600 82.5C610 82.5 618 79.2 618 75"/>
+			<text class="t-s t-b" x="634" y="72">感知工具</text>
+			<text class="t-xs t-ctx" x="784" y="72" text-anchor="end">读环境</text>
+			<text class="t-xs t-m" x="634" y="91">搜索 · 查库 · 分段读文件</text>
+			<rect class="r-exec" x="576" y="130" width="48" height="36" rx="6"/>
+			<line class="r-exec-line" x1="576" y1="140" x2="624" y2="140"/>
+			<circle class="f-exec" cx="583" cy="135" r="1.4"/>
+			<circle class="f-mut" cx="589" cy="135" r="1.4"/>
+			<circle class="f-mut" cx="595" cy="135" r="1.4"/>
+			<path class="ico ico-exec" d="M584 148.5L589.5 153L584 157.5M593 157.5H603"/>
+			<text class="t-s t-b" x="634" y="144">执行工具</text>
+			<text class="t-xs t-exec" x="784" y="144" text-anchor="end">改环境</text>
+			<text class="t-xs t-m" x="634" y="163">CLI · 写接口 · 注册监听</text>
+			<circle class="r-obs" cx="600" cy="220" r="22"/>
+			<circle class="ln-obs dash" cx="600" cy="220" r="14" opacity="0.5"/>
+			<g transform="translate(592 212)">
+				<path class="ico ico-obs" d="M2.5 5.5H13.5M10.8 3L13.5 5.5L10.8 8"/>
+				<path class="ico" d="M13.5 10.5H2.5M5.2 8L2.5 10.5L5.2 13"/>
+			</g>
+			<text class="t-s t-b" x="634" y="216">协同工具</text>
+			<text class="t-xs t-obs t-sb" x="784" y="216" text-anchor="end">跨主体</text>
+			<text class="t-xs t-m" x="634" y="235">A2A 派活 · A2H 追问审批</text>
+			<text class="t-kicker" x="36" y="282">PERSPECTIVE SYMMETRY · 视角对称：同一个跨主体动作在收发两端互为镜像</text>
+			<circle class="r-model" cx="104" cy="328" r="24"/>
+			<text class="t-b t-model" x="104" y="333" text-anchor="middle">A</text>
+			<text class="t-xs t-m" x="104" y="368" text-anchor="middle">发送方 Agent A</text>
+			<circle class="r-user" cx="716" cy="328" r="24"/>
+			<text class="t-b t-user" x="716" y="333" text-anchor="middle">B</text>
+			<text class="t-xs t-m" x="716" y="368" text-anchor="middle">接收方 Agent B / 人类</text>
+			<path class="r-exec" d="M242 288H410V316H242A6 6 0 0 1 236 310V294A6 6 0 0 1 242 288Z"/>
+			<path class="r-ctx" d="M410 288H578A6 6 0 0 1 584 294V310A6 6 0 0 1 578 316H410Z"/>
+			<text class="t-xs t-exec t-b" x="316" y="306" text-anchor="middle">A 视角：出站 Tool</text>
+			<text class="t-xs t-ctx t-b" x="504" y="306" text-anchor="middle">B 视角：入站 Event</text>
+			<circle class="step-ring" cx="410" cy="302" r="9"/>
+			<text class="t-xs t-b" x="410" y="305.5" text-anchor="middle">=</text>
+			<text class="t-xs t-m" x="410" y="359" text-anchor="middle">B 回复 / 审批 / 定时到点 → 回流为 A 的入站 Event</text>
+		</svg>
+	</div>
+	<figcaption>示意：上区以不同形态区分三类入站事件与三类出站工具，下区展示同一跨主体消息在收发两端的视角对称关系。</figcaption>
+</figure>
 
-执行环境隔离按风险与成本分为四级：
+落地异步运行时抓住两条工程要点：
 
-| 隔离级别 | 框住的对象 | 漏掉的部分与成本 |
-| --- | --- | --- |
-| 单命令沙箱 | 单条受控命令及其有限子进程 | 别的文件工具、Hook 脚本和远端接口得另行看管 |
-| 运行时进程沙箱 | 整个本地运行时及派生子进程 [7] | 管不到外部常驻服务；须查环境变量继承与本地代理逃逸 |
-| 容器 | 挂载目录、进程树与网络命名空间 | 通常与宿主机共享内核；挂宿主目录或控制套接字会击穿隔离 |
-| 虚拟机 / 微虚拟机（microVM） | 独立操作系统内核与完整执行环境 | 仍要管共享目录、凭据与网络出口；镜像与冷启动成本最高 |
+- **把等待交给运行时，别让模型空转轮询**：后台命令或远端长任务返回句柄后模型即结束本轮，由运行时按 Hooks、Cron、Heartbeat、Webhook 或超时过滤后再推入事件唤醒模型，避免每行日志都烧一次推理。
+- **给通用助理配独立虚拟身份**：用专属邮箱、账号与受限沙箱工作区把助理的日常操作与用户主账号隔开，便于独立审计、撤销与控损。
 
-落实隔离还须守住四道防线：文件系统锁死敏感目录并防符号链接替换竞争；模型出口与工具出口分管网络白名单并拦重定向；按任务下发最小短时凭据不继承全量宿主环境；以及警惕**不可信外部数据**在同时具备私有数据访问、外网出口（数据外泄高危组合）与持久记忆时引发的跨会话数据外泄 [8]。前缀排布上保持稳定工具与规则在前、动态历史在后，有利于复用前缀缓存 [9]。
+### 四级隔离
+
+执行环境隔离按边界强度逐级嵌套，成本与防护面同步递增 [7]：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 338" role="img" aria-labelledby="ig-t-iso ig-d-iso">
+			<title id="ig-t-iso">四级执行环境隔离的同心嵌套边界与防线要点</title>
+			<desc id="ig-d-iso">左侧以四层嵌套外壳自内向外展示单命令沙箱、运行时进程沙箱、容器与微虚拟机 microVM 的隔离递进关系；右侧逐层对应标出每一级框住的对象、仍会漏掉的逃逸面以及跨层级必须守住的四道通用防线（目录锁、双网络出口、短时凭据、防数据外泄）。</desc>
+			<defs>
+				<marker id="ig-ah-is-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-is-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ig-ah-is-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-ok" x="24" y="28">ISOLATION SHELLS · 四级逐层包裹边界</text>
+			<text class="t-kicker" x="488" y="28">BOUNDARY &amp; GAPS · 框住 vs 漏掉</text>
+			<rect class="r-ok dash" x="24" y="46" width="424" height="270" rx="14"/>
+			<text class="t-xs t-b t-ok" x="42" y="68">L4 · 虚拟机 / microVM（独立 OS 内核）</text>
+			<rect class="r-obs" x="46" y="84" width="380" height="214" rx="12"/>
+			<text class="t-xs t-b t-obs" x="64" y="106">L3 · 容器（挂载 · 进程树 · 网络命名空间）</text>
+			<rect class="r-ctx" x="68" y="122" width="336" height="158" rx="10"/>
+			<text class="t-xs t-b t-ctx" x="86" y="144">L2 · 运行时进程沙箱（Seatbelt / Landlock）</text>
+			<rect class="r-exec" x="92" y="164" width="288" height="96" rx="8"/>
+			<text class="t-s t-b t-exec" x="236" y="196" text-anchor="middle">L1 · 单命令沙箱</text>
+			<text class="t-xs t-m" x="236" y="218" text-anchor="middle">仅框住单条受控命令及有限子进程</text>
+			<text class="t-xs t-m" x="236" y="238" text-anchor="middle">其余文件工具 / Hook / 远端接口须另管</text>
+			<path class="ln-soft" d="M448 64H482" marker-end="url(#ig-ah-is-m)"/>
+			<path class="ln-soft" d="M426 102H482" marker-end="url(#ig-ah-is-m)"/>
+			<path class="ln-ctx" d="M404 140H482" marker-end="url(#ig-ah-is-ctx)"/>
+			<path class="ln-exec" d="M380 212H482" marker-end="url(#ig-ah-is-exec)"/>
+			<rect class="r-ok" x="488" y="44" width="408" height="44" rx="7"/>
+			<text class="t-xs t-b t-ink" x="502" y="63">L4 microVM · 最强内核隔离</text>
+			<text class="t-xs t-m" x="502" y="79">镜像与冷启动成本最高；仍须管共享卷、凭据与出口</text>
+			<rect class="r-obs" x="488" y="96" width="408" height="44" rx="7"/>
+			<text class="t-xs t-b t-ink" x="502" y="115">L3 容器 · 轻量隔离标准</text>
+			<text class="t-xs t-m" x="502" y="131">与宿主共享内核；挂宿主目录或 docker.sock 即击穿</text>
+			<rect class="r-ctx" x="488" y="148" width="408" height="44" rx="7"/>
+			<text class="t-xs t-b t-ctx" x="502" y="167">L2 进程沙箱 · 本地研发高性价比</text>
+			<text class="t-xs t-m" x="502" y="183">管不到外部常驻服务；须防环境变量继承与本地代理逃逸</text>
+			<rect class="r-exec" x="488" y="200" width="408" height="44" rx="7"/>
+			<text class="t-xs t-b t-ink" x="502" y="219">L1 单命令沙箱 · 最小兜底</text>
+			<text class="t-xs t-m" x="502" y="235">低开销，但覆盖面窄，不能替代全运行时隔离</text>
+			<rect class="r-wn" x="488" y="256" width="408" height="60" rx="8"/>
+			<text class="t-xs t-b t-wn" x="502" y="276">四道跨层级通用防线（任一级均不可省）</text>
+			<text class="t-xs t-m" x="502" y="294">① 锁敏目录防软链替换  ② 模型与工具分管白名单出口</text>
+			<text class="t-xs t-m" x="502" y="309">③ 短时最小凭据不继承宿主 env  ④ 严防外部数据+外网+记忆外泄</text>
+		</svg>
+	</div>
+	<figcaption>示意：隔离级别越往外防护面越广、启动代价越高；任何一级都必须叠加目录、网络出口、短时凭据与防间接注入四道防线。</figcaption>
+</figure>
+
+前缀排布上同样遵守稳定工具与规则前置、动态历史后置以复用前缀缓存 [8][9]。
 
 ---
 
-## 平台化与上线验收
+## 上线验收
 
 单用户低并发时宿主直连本地运行时最简单；进入多端、多租户异步调度阶段，再拆出**接入网关（认证/配额/路由）→ 协议适配与多端审批仲裁层 → 隔离执行单元 → 共享状态与产物存储**。同时把「生成草稿/变更方案」与「正式发送/写入/发布」拆成两道独立授权，对同一业务对象加版本乐观锁或串行锁，防止多会话并发写坏共享资源。在 Agent 高吞吐持续产出的仓库里，还需配套在后台定期运行的**巡检清理任务**，自动扫描过期文档与风格漂移，避免坏模式被后续运行不断复制放大 [5]。
 
