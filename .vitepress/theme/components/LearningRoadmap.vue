@@ -36,15 +36,15 @@ const layers = [
 	},
 	{
 		name: "Agent",
-		label: "范式 · 上下文 · 工具 · 工程接入",
-		question: "如何围绕无状态模型构建上下文供给、工具执行与权限管控闭环？",
+		label: "范式 · 工具与技能 · 上下文与知识 · 工程接入",
+		question: "如何围绕无状态模型构建工具执行、上下文供给与权限管控闭环？",
 		index: "/ai/agent/paradigms",
 		paths: [
-			["执行范式", "/ai/agent/paradigms", "单次生成、多轮、工具调用、工作流、自主 Agent 与多 Agent 协作"],
-			["模型调用接口", "/ai/agent/model", "请求结构、响应分流、流式解析、状态续接与延迟成本边界"],
-			["Prompt 与上下文工程", "/ai/agent/context-engineering", "指令组织、上下文筛选、压缩、记忆与领域知识库"],
-			["工具、Skills 与扩展机制", "/ai/agent/tool-mechanics", "工具调用、渐进式技能加载与扩展治理"],
-			["工程接入", "/ai/agent/integration", "运行时集成、权限审批边界与失败兜底"]
+			["执行范式、接口与 Prompt", "/ai/agent/paradigms", "执行范式演进、模型调用协议、流式响应与 Prompt 工程"],
+			["工具调用与 Skills", "/ai/agent/tool-mechanics", "工具调用闭环、MCP 协议与三级渐进加载技能"],
+			["上下文工程与压缩", "/ai/agent/context-engineering", "窗口装配、动态状态注入、前缀缓存与分层压缩"],
+			["记忆系统与知识库", "/ai/agent/memory", "作用域隔离、双时间轴、混合检索与版本治理"],
+			["扩展机制与工程接入", "/ai/agent/extensions", "Hook/Middleware 管控、沙箱隔离与生产接入"]
 		],
 		check: "能划分模型与宿主程序的职责边界，用外部状态验收完成并在无权限或失败时安全中止。"
 	}

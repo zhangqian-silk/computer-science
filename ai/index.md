@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | **[Model](./model/index.md)** | 对象怎样表示、机制如何组织、架构怎样演进、能力如何评测 | 基础 · 表示 · 机制 · 架构 · 评估 | [进入 Model](./model/index.md) |
 | **[Infra](./infra/mini-transformer-and-kv-cache.md)** | GPU、显存带宽、通信并行与在线调度如何把模型变成可运行系统 | KV Cache · Roofline · 量化分页 · 引擎调度 · 5D 并行 · Triton 算子 | [最小 Decoder 与 KV Cache](./infra/mini-transformer-and-kv-cache.md) |
-| **[Agent](./agent/paradigms.md)** | 如何把模型调用、上下文供给、工具扩展与权限边界组成可执行系统 | 执行范式 · 模型接口 · Prompt · 上下文与记忆 · 工具/Skills/扩展 · 工程接入 | [Agent 执行范式](./agent/paradigms.md) |
+| **[Agent](./agent/paradigms.md)** | 如何把模型调用、工具技能、上下文供给与权限边界组成可执行系统 | 执行范式 · 模型接口 · Prompt · 工具与 Skills · 上下文/压缩/记忆/知识库 · 扩展与工程接入 | [Agent 执行范式](./agent/paradigms.md) |
 
 ---
 
@@ -39,7 +39,7 @@
 
 ### Agent 工程主线（Agent）
 
-[执行范式](./agent/paradigms.md) → [模型调用接口](./agent/model.md) → [Prompt 工程](./agent/prompt-engineering.md) → [上下文工程](./agent/context-engineering.md) → [工具调用机制](./agent/tool-mechanics.md) → [工程接入](./agent/integration.md)
+[执行范式](./agent/paradigms.md) → [模型调用接口](./agent/model.md) → [Prompt 工程](./agent/prompt-engineering.md) → [工具调用机制](./agent/tool-mechanics.md) → [Skills](./agent/skills.md) → [上下文工程](./agent/context-engineering.md) → [上下文压缩](./agent/compression.md) → [记忆系统](./agent/memory.md) → [领域知识库](./agent/knowledge.md) → [扩展机制](./agent/extensions.md) → [工程接入](./agent/integration.md)
 
 把外部证据、语言生成和真实动作拆分为独立接口：检索到文档不代表回答忠实，模型发出工具调用请求也不代表动作已获授权或执行成功。
 
