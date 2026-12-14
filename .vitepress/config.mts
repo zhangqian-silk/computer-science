@@ -269,12 +269,12 @@ function buildAiSidebar(activeLayer: AiLayer | null): DefaultTheme.SidebarItem[]
 				{ text: '执行范式', link: '/ai/agent/paradigms' },
 				{ text: '模型调用接口', link: '/ai/agent/model' },
 				{ text: 'Prompt 工程', link: '/ai/agent/prompt-engineering' },
+				{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
+				{ text: 'Skills', link: '/ai/agent/skills' },
 				{ text: '上下文工程', link: '/ai/agent/context-engineering' },
 				{ text: '上下文压缩', link: '/ai/agent/compression' },
 				{ text: '记忆系统', link: '/ai/agent/memory' },
 				{ text: '领域知识库', link: '/ai/agent/knowledge' },
-				{ text: '工具调用机制', link: '/ai/agent/tool-mechanics' },
-				{ text: 'Skills', link: '/ai/agent/skills' },
 				{ text: '扩展机制', link: '/ai/agent/extensions' },
 				{ text: '工程接入', link: '/ai/agent/integration' }
 			]
