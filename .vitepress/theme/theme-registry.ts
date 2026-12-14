@@ -9,7 +9,14 @@
  *   3. 结束——组件只消费语义 token，无需任何改动。
  */
 
-export type CsThemeId = 'blueprint' | 'ocean' | 'graphite' | 'sunset'
+export type CsThemeId =
+	| 'parchment'
+	| 'pastel'
+	| 'slate'
+	| 'ocean'
+	| 'graphite'
+	| 'sunset'
+	| 'blueprint'
 
 export interface CsTheme {
 	/** 与 styles/themes.css 中的 data-cs-theme 选择器一一对应 */
@@ -31,10 +38,22 @@ export interface CsTheme {
 
 export const csThemes: readonly CsTheme[] = [
 	{
-		id: 'blueprint',
-		label: '蓝图',
-		description: '默认主题，蓝色强调，贴近 VitePress 原生观感',
-		swatch: '#2563eb'
+		id: 'parchment',
+		label: '宣纸',
+		description: '默认主题，暖米宣纸底配矿石多色，温和耐读',
+		swatch: '#b2582c'
+	},
+	{
+		id: 'pastel',
+		label: '粉彩',
+		description: '纯白画布配柔和角色粉彩，架构分层最直观',
+		swatch: '#3d6ba8'
+	},
+	{
+		id: 'slate',
+		label: '冷灰',
+		description: '极浅冷灰与靛紫轻彩，现代开发文档风格',
+		swatch: '#4f5fc2'
 	},
 	{
 		id: 'ocean',
@@ -53,10 +72,16 @@ export const csThemes: readonly CsTheme[] = [
 		label: '暮色',
 		description: '紫色强调，图示与数据系列对比更强',
 		swatch: '#7c3aed'
+	},
+	{
+		id: 'blueprint',
+		label: '蓝图',
+		description: '经典工程蓝强调，贴近 VitePress 原生观感',
+		swatch: '#2563eb'
 	}
 ] as const
 
-export const defaultCsTheme: CsThemeId = 'blueprint'
+export const defaultCsTheme: CsThemeId = 'parchment'
 
 /** localStorage 键名；SSR 内联脚本与运行时共用，改动需同步 */
 export const CS_THEME_STORAGE_KEY = 'cs-theme'

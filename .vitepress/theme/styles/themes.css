@@ -2,111 +2,443 @@
  *
  * 每个主题是一整套语义 token 取值，通过 <html data-cs-theme="..."> 选中。
  * 主题与 VitePress 自带的 light / dark 正交：任一主题都提供浅色（默认）与
- * 深色（.dark）两套取值，因此「主题 × 明暗」共 4 × 2 = 8 种组合都成立。
+ * 深色（.dark）两套取值，因此「主题 × 明暗」共 7 × 2 = 14 种组合都成立。
  *
  * 新增主题的完整步骤：
  *   1. 在本文件按下方模板追加一组 [data-cs-theme='<id>'] 与 .dark[data-cs-theme='<id>']；
  *   2. 在 theme/theme-registry.ts 更新 CsThemeId 与 csThemes，登记 id / 名称 / 预览色；
- *   3. 无需改动任何组件——组件只消费语义 token。
+ *   3. 无需改动任何组件——组件与 SVG 图示只消费语义 token。
  *
- * 每套主题必须提供以下语义 token，缺一项都会回退到 :root 默认值：
+ * 每套主题必须提供以下语义 token，缺一项都会被 scripts/check-design-tokens.mjs 拦截：
  *   品牌：--cs-color-brand / -hover / -active / -soft / -on-brand
  *   表面：--cs-color-bg / -bg-soft / -bg-elevated
  *   文字：--cs-color-text / -text-muted / -text-subtle
  *   描边：--cs-color-border / -border-strong
  *   状态：--cs-color-success|warning|danger|info（各含 -soft）
  *   数据：--cs-series-1..8
+ *   图示：--cs-fig-canvas 与 --cs-fig-{user,ctx,model,exec,obs,ok,bad,warn}-{bg,bd,tx}（含 ctx-hi / bad-soft）
  */
 
 /* ============================================================
- * 主题 A：blueprint（默认）——蓝色主品牌，工程蓝图气质
+ * 主题 1：parchment（宣纸 · 默认）——暖米宣纸底 + 矿石多色
  * ============================================================ */
 :root,
-[data-cs-theme='blueprint'] {
-	--cs-color-brand: var(--cs-blue-600);
-	--cs-color-brand-hover: var(--cs-blue-700);
-	--cs-color-brand-active: var(--cs-blue-800);
-	--cs-color-brand-soft: rgb(37 99 235 / 10%);
+[data-cs-theme='parchment'] {
+	--cs-color-brand: var(--cs-terra-600);
+	--cs-color-brand-hover: var(--cs-terra-700);
+	--cs-color-brand-active: var(--cs-terra-800);
+	--cs-color-brand-soft: rgb(178 88 44 / 11%);
+	--cs-color-on-brand: var(--cs-white);
+
+	--cs-color-bg: var(--cs-warm-50);
+	--cs-color-bg-soft: var(--cs-warm-100);
+	--cs-color-bg-elevated: var(--cs-white);
+
+	--cs-color-text: var(--cs-warm-900);
+	--cs-color-text-muted: var(--cs-warm-600);
+	--cs-color-text-subtle: var(--cs-warm-500);
+
+	--cs-color-border: var(--cs-warm-200);
+	--cs-color-border-strong: var(--cs-warm-300);
+
+	--cs-color-success: #2e7a5a;
+	--cs-color-success-soft: rgb(46 122 90 / 12%);
+	--cs-color-warning: #966c0f;
+	--cs-color-warning-soft: rgb(150 108 15 / 12%);
+	--cs-color-danger: var(--cs-rose-600);
+	--cs-color-danger-soft: rgb(182 36 69 / 11%);
+	--cs-color-info: #4a6f94;
+	--cs-color-info-soft: rgb(74 111 148 / 12%);
+	--cs-color-neutral-soft: rgb(105 98 88 / 12%);
+	--cs-color-shadow: rgb(35 32 28 / 6%);
+
+	--cs-series-1: var(--cs-terra-500);
+	--cs-series-2: #4a6f94;
+	--cs-series-3: #2e7a5a;
+	--cs-series-4: #826eb0;
+	--cs-series-5: #c48c32;
+	--cs-series-6: var(--cs-rose-500);
+	--cs-series-7: #3f8a82;
+	--cs-series-8: var(--cs-warm-500);
+
+	/* 图示多角色语义色（Anthropic 暖纸矿石粉彩） */
+	--cs-fig-canvas: #f7f4ec;
+	--cs-fig-user-bg: #faf1dc;
+	--cs-fig-user-bd: #c59843;
+	--cs-fig-user-tx: #7d5810;
+	--cs-fig-ctx-bg: #ebf1f6;
+	--cs-fig-ctx-hi: #dce7f1;
+	--cs-fig-ctx-bd: #6b8cae;
+	--cs-fig-ctx-tx: #35587a;
+	--cs-fig-model-bg: #f1edf8;
+	--cs-fig-model-bd: #826eb0;
+	--cs-fig-model-tx: #523f82;
+	--cs-fig-exec-bg: #f8eae2;
+	--cs-fig-exec-bd: #c46b45;
+	--cs-fig-exec-tx: #944321;
+	--cs-fig-obs-bg: #e8f3ef;
+	--cs-fig-obs-bd: #4e9078;
+	--cs-fig-obs-tx: #24634e;
+	--cs-fig-ok-bg: #e7f3ec;
+	--cs-fig-ok-bd: #478a6a;
+	--cs-fig-ok-tx: #236143;
+	--cs-fig-bad-bg: #fae9e7;
+	--cs-fig-bad-soft: #fdf4f3;
+	--cs-fig-bad-bd: #c4574f;
+	--cs-fig-bad-tx: #9c332c;
+	--cs-fig-warn-bg: #fbf2dd;
+	--cs-fig-warn-bd: #c48c32;
+	--cs-fig-warn-tx: #7e560f;
+}
+
+.dark,
+.dark[data-cs-theme='parchment'] {
+	--cs-color-brand: var(--cs-terra-400);
+	--cs-color-brand-hover: var(--cs-terra-300);
+	--cs-color-brand-active: var(--cs-terra-500);
+	--cs-color-brand-soft: rgb(230 146 108 / 16%);
+	--cs-color-on-brand: #24130b;
+
+	--cs-color-bg: #1b1917;
+	--cs-color-bg-soft: #23201d;
+	--cs-color-bg-elevated: #2a2622;
+
+	--cs-color-text: rgb(245 240 232 / 90%);
+	--cs-color-text-muted: rgb(228 220 208 / 68%);
+	--cs-color-text-subtle: rgb(220 212 198 / 60%);
+
+	--cs-color-border: #332e29;
+	--cs-color-border-strong: #453f38;
+
+	--cs-color-success: #5eb88e;
+	--cs-color-success-soft: rgb(94 184 142 / 16%);
+	--cs-color-warning: #e0b052;
+	--cs-color-warning-soft: rgb(224 176 82 / 16%);
+	--cs-color-danger: var(--cs-rose-400);
+	--cs-color-danger-soft: rgb(234 104 124 / 16%);
+	--cs-color-info: #85add4;
+	--cs-color-info-soft: rgb(133 173 212 / 16%);
+	--cs-color-neutral-soft: rgb(176 168 156 / 16%);
+	--cs-color-shadow: rgb(0 0 0 / 34%);
+
+	--cs-series-1: var(--cs-terra-400);
+	--cs-series-2: #85add4;
+	--cs-series-3: #5eb88e;
+	--cs-series-4: #a996d9;
+	--cs-series-5: #e0b052;
+	--cs-series-6: var(--cs-rose-400);
+	--cs-series-7: #6bbdb2;
+	--cs-series-8: #a89f93;
+
+	--cs-fig-canvas: #1f1c19;
+	--cs-fig-user-bg: #2e2618;
+	--cs-fig-user-bd: #d4a852;
+	--cs-fig-user-tx: #f0cf86;
+	--cs-fig-ctx-bg: #1d2630;
+	--cs-fig-ctx-hi: #243140;
+	--cs-fig-ctx-bd: #7ca0c4;
+	--cs-fig-ctx-tx: #b2cde8;
+	--cs-fig-model-bg: #262133;
+	--cs-fig-model-bd: #a28fd1;
+	--cs-fig-model-tx: #cfc2f0;
+	--cs-fig-exec-bg: #31211a;
+	--cs-fig-exec-bd: #e08a63;
+	--cs-fig-exec-tx: #f2b79b;
+	--cs-fig-obs-bg: #1a2b25;
+	--cs-fig-obs-bd: #68b096;
+	--cs-fig-obs-tx: #9dd9c3;
+	--cs-fig-ok-bg: #1a2b22;
+	--cs-fig-ok-bd: #62ad88;
+	--cs-fig-ok-tx: #97d9b8;
+	--cs-fig-bad-bg: #321d1c;
+	--cs-fig-bad-soft: #281918;
+	--cs-fig-bad-bd: #df7870;
+	--cs-fig-bad-tx: #f5aba5;
+	--cs-fig-warn-bg: #302616;
+	--cs-fig-warn-bd: #dba648;
+	--cs-fig-warn-tx: #f2cc85;
+}
+
+/* ============================================================
+ * 主题 2：pastel（粉彩）——清爽纯白底 + ByteByteGo 多角色粉彩
+ * ============================================================ */
+[data-cs-theme='pastel'] {
+	--cs-color-brand: var(--cs-steel-600);
+	--cs-color-brand-hover: var(--cs-steel-700);
+	--cs-color-brand-active: var(--cs-steel-800);
+	--cs-color-brand-soft: rgb(61 107 168 / 10%);
 	--cs-color-on-brand: var(--cs-white);
 
 	--cs-color-bg: var(--cs-white);
 	--cs-color-bg-soft: var(--cs-slate-50);
 	--cs-color-bg-elevated: var(--cs-white);
 
-	--cs-color-text: var(--cs-slate-900);
-	--cs-color-text-muted: var(--cs-slate-600);
-	/* 弱化标签仍是普通文字，与正文一样按 4.5:1 检查 */
-	--cs-color-text-subtle: var(--cs-slate-500);
+	--cs-color-text: #1f2937;
+	--cs-color-text-muted: #526071;
+	--cs-color-text-subtle: #627082;
 
-	--cs-color-border: var(--cs-slate-200);
+	--cs-color-border: #e5e7eb;
 	--cs-color-border-strong: var(--cs-slate-300);
 
-	--cs-color-success: var(--cs-green-600);
-	--cs-color-success-soft: rgb(5 150 105 / 12%);
-	--cs-color-warning: var(--cs-amber-600);
-	--cs-color-warning-soft: rgb(217 119 6 / 12%);
-	--cs-color-danger: var(--cs-red-600);
-	--cs-color-danger-soft: rgb(220 38 38 / 12%);
-	--cs-color-info: var(--cs-blue-600);
-	--cs-color-info-soft: rgb(37 99 235 / 12%);
-	--cs-color-neutral-soft: rgb(100 116 139 / 12%);
-	--cs-color-shadow: rgb(15 23 42 / 6%);
+	--cs-color-success: #2a7f5b;
+	--cs-color-success-soft: rgb(42 127 91 / 11%);
+	--cs-color-warning: #a66d10;
+	--cs-color-warning-soft: rgb(166 109 16 / 12%);
+	--cs-color-danger: #c03939;
+	--cs-color-danger-soft: rgb(192 57 57 / 11%);
+	--cs-color-info: var(--cs-steel-600);
+	--cs-color-info-soft: rgb(61 107 168 / 11%);
+	--cs-color-neutral-soft: rgb(98 112 130 / 12%);
+	--cs-color-shadow: rgb(15 23 42 / 5%);
 
-	--cs-series-1: var(--cs-blue-500);
-	--cs-series-2: var(--cs-green-500);
-	--cs-series-3: var(--cs-amber-500);
-	--cs-series-4: var(--cs-red-500);
-	--cs-series-5: var(--cs-violet-500);
-	--cs-series-6: var(--cs-teal-500);
-	--cs-series-7: var(--cs-pink-500);
+	--cs-series-1: var(--cs-steel-500);
+	--cs-series-2: #3d9970;
+	--cs-series-3: #d9833b;
+	--cs-series-4: #d15b5b;
+	--cs-series-5: #886cc4;
+	--cs-series-6: #3c9990;
+	--cs-series-7: #d4a438;
 	--cs-series-8: var(--cs-slate-500);
+
+	/* 图示多角色语义色（ByteByteGo 纯白多角色粉彩） */
+	--cs-fig-canvas: #ffffff;
+	--cs-fig-user-bg: #fef7e0;
+	--cs-fig-user-bd: #d4a438;
+	--cs-fig-user-tx: #7d5a08;
+	--cs-fig-ctx-bg: #eaf3fc;
+	--cs-fig-ctx-hi: #d8e9fa;
+	--cs-fig-ctx-bd: #5e8ec7;
+	--cs-fig-ctx-tx: #2c5b91;
+	--cs-fig-model-bg: #f2ecfc;
+	--cs-fig-model-bd: #886cc4;
+	--cs-fig-model-tx: #563d8e;
+	--cs-fig-exec-bg: #fef0e4;
+	--cs-fig-exec-bd: #d9833b;
+	--cs-fig-exec-tx: #9c4e0e;
+	--cs-fig-obs-bg: #e6f6f4;
+	--cs-fig-obs-bd: #3c9990;
+	--cs-fig-obs-tx: #1c6962;
+	--cs-fig-ok-bg: #e7f7ee;
+	--cs-fig-ok-bd: #3d9970;
+	--cs-fig-ok-tx: #1c6947;
+	--cs-fig-bad-bg: #fdecec;
+	--cs-fig-bad-soft: #fef6f6;
+	--cs-fig-bad-bd: #d15b5b;
+	--cs-fig-bad-tx: #9e2d2d;
+	--cs-fig-warn-bg: #fef5e0;
+	--cs-fig-warn-bd: #d6962a;
+	--cs-fig-warn-tx: #825508;
 }
 
-.dark,
-.dark[data-cs-theme='blueprint'] {
-	--cs-color-brand: var(--cs-blue-400);
-	--cs-color-brand-hover: var(--cs-blue-300);
-	--cs-color-brand-active: var(--cs-blue-500);
-	--cs-color-brand-soft: rgb(96 165 250 / 16%);
-	--cs-color-on-brand: var(--cs-slate-900);
+.dark[data-cs-theme='pastel'] {
+	--cs-color-brand: var(--cs-steel-400);
+	--cs-color-brand-hover: var(--cs-steel-300);
+	--cs-color-brand-active: var(--cs-steel-500);
+	--cs-color-brand-soft: rgb(122 167 224 / 16%);
+	--cs-color-on-brand: #0e1b2e;
 
-	--cs-color-bg: #1b1b1f;
-	--cs-color-bg-soft: #202127;
-	--cs-color-bg-elevated: #252529;
+	--cs-color-bg: #161920;
+	--cs-color-bg-soft: #1d212b;
+	--cs-color-bg-elevated: #242936;
 
-	--cs-color-text: rgb(255 255 245 / 86%);
-	--cs-color-text-muted: rgb(235 235 245 / 60%);
-	--cs-color-text-subtle: rgb(235 235 245 / 56%);
+	--cs-color-text: rgb(236 241 248 / 90%);
+	--cs-color-text-muted: rgb(206 216 232 / 68%);
+	--cs-color-text-subtle: rgb(204 214 232 / 62%);
 
-	--cs-color-border: #2e2e32;
-	--cs-color-border-strong: #3c3f44;
+	--cs-color-border: #2b3140;
+	--cs-color-border-strong: #3b4357;
 
-	--cs-color-success: var(--cs-green-400);
-	--cs-color-success-soft: rgb(52 211 153 / 16%);
-	--cs-color-warning: var(--cs-amber-400);
-	--cs-color-warning-soft: rgb(251 191 36 / 16%);
-	--cs-color-danger: var(--cs-red-400);
-	--cs-color-danger-soft: rgb(248 113 113 / 16%);
-	--cs-color-info: var(--cs-blue-400);
-	--cs-color-info-soft: rgb(96 165 250 / 16%);
+	--cs-color-success: #5bc295;
+	--cs-color-success-soft: rgb(91 194 149 / 16%);
+	--cs-color-warning: #e5b24d;
+	--cs-color-warning-soft: rgb(229 178 77 / 16%);
+	--cs-color-danger: #eb7a7a;
+	--cs-color-danger-soft: rgb(235 122 122 / 16%);
+	--cs-color-info: var(--cs-steel-400);
+	--cs-color-info-soft: rgb(122 167 224 / 16%);
 	--cs-color-neutral-soft: rgb(148 163 184 / 16%);
-	--cs-color-shadow: rgb(0 0 0 / 32%);
+	--cs-color-shadow: rgb(0 0 0 / 34%);
 
-	--cs-series-1: var(--cs-blue-400);
-	--cs-series-2: var(--cs-green-400);
-	--cs-series-3: var(--cs-amber-400);
-	--cs-series-4: var(--cs-red-400);
-	--cs-series-5: var(--cs-violet-400);
-	--cs-series-6: var(--cs-teal-400);
-	--cs-series-7: var(--cs-pink-400);
+	--cs-series-1: var(--cs-steel-400);
+	--cs-series-2: #5bc295;
+	--cs-series-3: #e89b58;
+	--cs-series-4: #eb7a7a;
+	--cs-series-5: #ab92e0;
+	--cs-series-6: #5ec2b8;
+	--cs-series-7: #e5b24d;
 	--cs-series-8: var(--cs-slate-400);
+
+	--cs-fig-canvas: #191d26;
+	--cs-fig-user-bg: #2d2616;
+	--cs-fig-user-bd: #deb349;
+	--cs-fig-user-tx: #f5d887;
+	--cs-fig-ctx-bg: #1b2838;
+	--cs-fig-ctx-hi: #22344a;
+	--cs-fig-ctx-bd: #73a2db;
+	--cs-fig-ctx-tx: #add0f7;
+	--cs-fig-model-bg: #262038;
+	--cs-fig-model-bd: #a68de0;
+	--cs-fig-model-tx: #d3c2f7;
+	--cs-fig-exec-bg: #322317;
+	--cs-fig-exec-bd: #e89b58;
+	--cs-fig-exec-tx: #f7c597;
+	--cs-fig-obs-bg: #172b2a;
+	--cs-fig-obs-bd: #5cc2b7;
+	--cs-fig-obs-tx: #9ae3da;
+	--cs-fig-ok-bg: #182b23;
+	--cs-fig-ok-bd: #5bc295;
+	--cs-fig-ok-tx: #99e3c2;
+	--cs-fig-bad-bg: #331d1f;
+	--cs-fig-bad-soft: #28181a;
+	--cs-fig-bad-bd: #e57a7a;
+	--cs-fig-bad-tx: #f7adad;
+	--cs-fig-warn-bg: #302514;
+	--cs-fig-warn-bd: #e5ae45;
+	--cs-fig-warn-tx: #f7d488;
 }
 
 /* ============================================================
- * 主题 B：ocean——青色主品牌，长阅读下更低刺激
+ * 主题 3：slate（冷灰）——现代冷灰轻彩（Stripe / Cloudflare 风格）
+ * ============================================================ */
+[data-cs-theme='slate'] {
+	--cs-color-brand: var(--cs-indigo-600);
+	--cs-color-brand-hover: var(--cs-indigo-700);
+	--cs-color-brand-active: var(--cs-indigo-800);
+	--cs-color-brand-soft: rgb(79 95 194 / 10%);
+	--cs-color-on-brand: var(--cs-white);
+
+	--cs-color-bg: var(--cs-white);
+	--cs-color-bg-soft: #f7f9fc;
+	--cs-color-bg-elevated: var(--cs-white);
+
+	--cs-color-text: #182230;
+	--cs-color-text-muted: #4e5c6e;
+	--cs-color-text-subtle: #5e6c7e;
+
+	--cs-color-border: #e3e8ef;
+	--cs-color-border-strong: #cdd5e0;
+
+	--cs-color-success: #237d5f;
+	--cs-color-success-soft: rgb(35 125 95 / 10%);
+	--cs-color-warning: #a66a12;
+	--cs-color-warning-soft: rgb(166 106 18 / 11%);
+	--cs-color-danger: #be3550;
+	--cs-color-danger-soft: rgb(190 53 80 / 10%);
+	--cs-color-info: var(--cs-indigo-600);
+	--cs-color-info-soft: rgb(79 95 194 / 10%);
+	--cs-color-neutral-soft: rgb(94 108 126 / 12%);
+	--cs-color-shadow: rgb(24 34 48 / 5%);
+
+	--cs-series-1: var(--cs-indigo-500);
+	--cs-series-2: #2b8a6c;
+	--cs-series-3: #cf7636;
+	--cs-series-4: #cb4d63;
+	--cs-series-5: #2e8b8c;
+	--cs-series-6: #5e79b8;
+	--cs-series-7: #c8963e;
+	--cs-series-8: var(--cs-slate-500);
+
+	/* 图示多角色语义色（Stripe / Cloudflare 极浅轻彩） */
+	--cs-fig-canvas: #f7f9fc;
+	--cs-fig-user-bg: #ffffff;
+	--cs-fig-user-bd: #c8963e;
+	--cs-fig-user-tx: #7a5610;
+	--cs-fig-ctx-bg: #f3f6fb;
+	--cs-fig-ctx-hi: #e8eef9;
+	--cs-fig-ctx-bd: #5e79b8;
+	--cs-fig-ctx-tx: #334d8c;
+	--cs-fig-model-bg: #f4f3fc;
+	--cs-fig-model-bd: #6963c6;
+	--cs-fig-model-tx: #423c99;
+	--cs-fig-exec-bg: #fdf5ef;
+	--cs-fig-exec-bd: #cf7636;
+	--cs-fig-exec-tx: #964a12;
+	--cs-fig-obs-bg: #eff8f8;
+	--cs-fig-obs-bd: #2e8b8c;
+	--cs-fig-obs-tx: #176364;
+	--cs-fig-ok-bg: #eef8f4;
+	--cs-fig-ok-bd: #2b8a6c;
+	--cs-fig-ok-tx: #17634b;
+	--cs-fig-bad-bg: #fcf0f2;
+	--cs-fig-bad-soft: #fef7f8;
+	--cs-fig-bad-bd: #cb4d63;
+	--cs-fig-bad-tx: #99263c;
+	--cs-fig-warn-bg: #fdf6eb;
+	--cs-fig-warn-bd: #cc8929;
+	--cs-fig-warn-tx: #7d4f0c;
+}
+
+.dark[data-cs-theme='slate'] {
+	--cs-color-brand: var(--cs-indigo-400);
+	--cs-color-brand-hover: var(--cs-indigo-300);
+	--cs-color-brand-active: var(--cs-indigo-500);
+	--cs-color-brand-soft: rgb(140 155 242 / 16%);
+	--cs-color-on-brand: #121633;
+
+	--cs-color-bg: #131720;
+	--cs-color-bg-soft: #191f2c;
+	--cs-color-bg-elevated: #202737;
+
+	--cs-color-text: rgb(235 240 248 / 90%);
+	--cs-color-text-muted: rgb(206 216 232 / 68%);
+	--cs-color-text-subtle: rgb(204 214 232 / 63%);
+
+	--cs-color-border: #262f40;
+	--cs-color-border-strong: #364156;
+
+	--cs-color-success: #52bd99;
+	--cs-color-success-soft: rgb(82 189 153 / 16%);
+	--cs-color-warning: #e5ad4d;
+	--cs-color-warning-soft: rgb(229 173 77 / 16%);
+	--cs-color-danger: #eb758d;
+	--cs-color-danger-soft: rgb(235 117 141 / 16%);
+	--cs-color-info: var(--cs-indigo-400);
+	--cs-color-info-soft: rgb(140 155 242 / 16%);
+	--cs-color-neutral-soft: rgb(148 163 184 / 16%);
+	--cs-color-shadow: rgb(0 0 0 / 36%);
+
+	--cs-series-1: var(--cs-indigo-400);
+	--cs-series-2: #52bd99;
+	--cs-series-3: #e39558;
+	--cs-series-4: #eb758d;
+	--cs-series-5: #57babd;
+	--cs-series-6: #68b5eb;
+	--cs-series-7: #e5ad4d;
+	--cs-series-8: var(--cs-slate-400);
+
+	--cs-fig-canvas: #161b26;
+	--cs-fig-user-bg: #262318;
+	--cs-fig-user-bd: #d6a64f;
+	--cs-fig-user-tx: #f0cf88;
+	--cs-fig-ctx-bg: #1a2334;
+	--cs-fig-ctx-hi: #212e45;
+	--cs-fig-ctx-bd: #7d99db;
+	--cs-fig-ctx-tx: #b5c8f5;
+	--cs-fig-model-bg: #222138;
+	--cs-fig-model-bd: #8f89e8;
+	--cs-fig-model-tx: #c6c2fa;
+	--cs-fig-exec-bg: #2f2219;
+	--cs-fig-exec-bd: #e39558;
+	--cs-fig-exec-tx: #f5c095;
+	--cs-fig-obs-bg: #16292b;
+	--cs-fig-obs-bd: #57babd;
+	--cs-fig-obs-tx: #97dfe0;
+	--cs-fig-ok-bg: #162a24;
+	--cs-fig-ok-bd: #52bd99;
+	--cs-fig-ok-tx: #94e0c5;
+	--cs-fig-bad-bg: #311c22;
+	--cs-fig-bad-soft: #26171c;
+	--cs-fig-bad-bd: #e37188;
+	--cs-fig-bad-tx: #f7a8b8;
+	--cs-fig-warn-bg: #2e2416;
+	--cs-fig-warn-bd: #e0a74a;
+	--cs-fig-warn-tx: #f5ce87;
+}
+
+/* ============================================================
+ * 主题 4：ocean（深海）——青色主品牌，长阅读下更低刺激
  * ============================================================ */
 [data-cs-theme='ocean'] {
-	/* teal-600 上白字仅 3.74:1；加深到 teal-700 使反色文字达到 AA */
 	--cs-color-brand: var(--cs-teal-700);
 	--cs-color-brand-hover: var(--cs-teal-800);
 	--cs-color-brand-active: var(--cs-teal-800);
@@ -135,7 +467,6 @@
 	--cs-color-neutral-soft: rgb(70 98 108 / 12%);
 	--cs-color-shadow: rgb(15 23 42 / 6%);
 
-	/* 青与绿色相相近，因此把绿排到后位，保证前几个系列色两两易辨 */
 	--cs-series-1: var(--cs-teal-500);
 	--cs-series-2: var(--cs-amber-500);
 	--cs-series-3: var(--cs-blue-500);
@@ -144,10 +475,37 @@
 	--cs-series-6: var(--cs-green-500);
 	--cs-series-7: var(--cs-pink-500);
 	--cs-series-8: var(--cs-slate-500);
+
+	--cs-fig-canvas: #f2f8f8;
+	--cs-fig-user-bg: #fdf6e3;
+	--cs-fig-user-bd: #c79634;
+	--cs-fig-user-tx: #7a570e;
+	--cs-fig-ctx-bg: #e8f3f7;
+	--cs-fig-ctx-hi: #d6eaf2;
+	--cs-fig-ctx-bd: #3d87a1;
+	--cs-fig-ctx-tx: #1f5c73;
+	--cs-fig-model-bg: #efeefc;
+	--cs-fig-model-bd: #7668ba;
+	--cs-fig-model-tx: #483b87;
+	--cs-fig-exec-bg: #fbf0e5;
+	--cs-fig-exec-bd: #cf7a38;
+	--cs-fig-exec-tx: #944b12;
+	--cs-fig-obs-bg: #e4f5f2;
+	--cs-fig-obs-bd: #258f84;
+	--cs-fig-obs-tx: #126159;
+	--cs-fig-ok-bg: #e6f5ed;
+	--cs-fig-ok-bd: #2c8c64;
+	--cs-fig-ok-tx: #186344;
+	--cs-fig-bad-bg: #fcebeb;
+	--cs-fig-bad-soft: #fef5f5;
+	--cs-fig-bad-bd: #c95151;
+	--cs-fig-bad-tx: #962929;
+	--cs-fig-warn-bg: #fcf3de;
+	--cs-fig-warn-bd: #cc8d26;
+	--cs-fig-warn-tx: #7d520b;
 }
 
 .dark[data-cs-theme='ocean'] {
-	/* 品牌青与成功绿色相相近，故提亮品牌、压深成功色以拉开差异 */
 	--cs-color-brand: var(--cs-teal-300);
 	--cs-color-brand-hover: var(--cs-teal-200);
 	--cs-color-brand-active: var(--cs-teal-400);
@@ -184,14 +542,40 @@
 	--cs-series-6: var(--cs-green-400);
 	--cs-series-7: var(--cs-pink-400);
 	--cs-series-8: var(--cs-slate-400);
+
+	--cs-fig-canvas: #132026;
+	--cs-fig-user-bg: #292416;
+	--cs-fig-user-bd: #d6a94b;
+	--cs-fig-user-tx: #f0d188;
+	--cs-fig-ctx-bg: #152a33;
+	--cs-fig-ctx-hi: #1b3642;
+	--cs-fig-ctx-bd: #5caac7;
+	--cs-fig-ctx-tx: #9ed5eb;
+	--cs-fig-model-bg: #222136;
+	--cs-fig-model-bd: #988cd9;
+	--cs-fig-model-tx: #cac2f5;
+	--cs-fig-exec-bg: #2d2219;
+	--cs-fig-exec-bd: #e09255;
+	--cs-fig-exec-tx: #f5be93;
+	--cs-fig-obs-bg: #132c2b;
+	--cs-fig-obs-bd: #4ec4b8;
+	--cs-fig-obs-tx: #92e6dd;
+	--cs-fig-ok-bg: #142b23;
+	--cs-fig-ok-bd: #4ec290;
+	--cs-fig-ok-tx: #92e3be;
+	--cs-fig-bad-bg: #301c1f;
+	--cs-fig-bad-soft: #26171a;
+	--cs-fig-bad-bd: #e07272;
+	--cs-fig-bad-tx: #f5a9a9;
+	--cs-fig-warn-bg: #2d2415;
+	--cs-fig-warn-bd: #dea743;
+	--cs-fig-warn-tx: #f5ce84;
 }
 
 /* ============================================================
- * 主题 C：graphite——中性灰底与灰色强调
+ * 主题 5：graphite（石墨）——中性灰底与灰色强调，低饱和印刷感
  * ============================================================ */
 [data-cs-theme='graphite'] {
-	/* 品牌色须与 --cs-color-success 明显区分，否则「激活」与「通过」两种
-	   语义在同一组件里会被误读；这里用中性深灰承担强调色，也更贴合石墨定位。 */
 	--cs-color-brand: var(--cs-slate-700);
 	--cs-color-brand-hover: var(--cs-slate-800);
 	--cs-color-brand-active: var(--cs-slate-900);
@@ -228,10 +612,38 @@
 	--cs-series-6: var(--cs-teal-600);
 	--cs-series-7: var(--cs-violet-600);
 	--cs-series-8: var(--cs-slate-400);
+
+	/* 石墨主题下图标偏克制低饱和墨色分层 */
+	--cs-fig-canvas: #f8fafc;
+	--cs-fig-user-bg: #f8f5ec;
+	--cs-fig-user-bd: #9e8145;
+	--cs-fig-user-tx: #66501e;
+	--cs-fig-ctx-bg: #eef2f6;
+	--cs-fig-ctx-hi: #e1e8f0;
+	--cs-fig-ctx-bd: #60758f;
+	--cs-fig-ctx-tx: #344963;
+	--cs-fig-model-bg: #f2f1f7;
+	--cs-fig-model-bd: #706996;
+	--cs-fig-model-tx: #47406e;
+	--cs-fig-exec-bg: #f7f0eb;
+	--cs-fig-exec-bd: #9e6a4a;
+	--cs-fig-exec-tx: #734326;
+	--cs-fig-obs-bg: #ecf4f2;
+	--cs-fig-obs-bd: #4a8279;
+	--cs-fig-obs-tx: #255951;
+	--cs-fig-ok-bg: #ebf4ef;
+	--cs-fig-ok-bd: #418061;
+	--cs-fig-ok-tx: #1f5c3e;
+	--cs-fig-bad-bg: #f8ecec;
+	--cs-fig-bad-soft: #fcf5f5;
+	--cs-fig-bad-bd: #a85252;
+	--cs-fig-bad-tx: #822b2b;
+	--cs-fig-warn-bg: #f8f2e6;
+	--cs-fig-warn-bd: #a37b36;
+	--cs-fig-warn-tx: #6e4e15;
 }
 
 .dark[data-cs-theme='graphite'] {
-	/* 与浅色同理：品牌色保持中性，让位给绿色的「成功」语义 */
 	--cs-color-brand: var(--cs-slate-300);
 	--cs-color-brand-hover: var(--cs-slate-200);
 	--cs-color-brand-active: var(--cs-slate-400);
@@ -268,10 +680,38 @@
 	--cs-series-6: var(--cs-teal-400);
 	--cs-series-7: var(--cs-violet-400);
 	--cs-series-8: var(--cs-slate-500);
+
+	--cs-fig-canvas: #1b1d21;
+	--cs-fig-user-bg: #29251b;
+	--cs-fig-user-bd: #bda064;
+	--cs-fig-user-tx: #e3cc98;
+	--cs-fig-ctx-bg: #20262e;
+	--cs-fig-ctx-hi: #27303b;
+	--cs-fig-ctx-bd: #859cb8;
+	--cs-fig-ctx-tx: #bccde0;
+	--cs-fig-model-bg: #252430;
+	--cs-fig-model-bd: #9790bd;
+	--cs-fig-model-tx: #c7c2e3;
+	--cs-fig-exec-bg: #2c231e;
+	--cs-fig-exec-bd: #bd8b6c;
+	--cs-fig-exec-tx: #e3bda6;
+	--cs-fig-obs-bg: #1c2927;
+	--cs-fig-obs-bd: #6ea89f;
+	--cs-fig-obs-tx: #a5d6ce;
+	--cs-fig-ok-bg: #1c2922;
+	--cs-fig-ok-bd: #68a686;
+	--cs-fig-ok-tx: #a1d4b9;
+	--cs-fig-bad-bg: #2e1f1f;
+	--cs-fig-bad-soft: #251a1a;
+	--cs-fig-bad-bd: #c97979;
+	--cs-fig-bad-tx: #ebb0b0;
+	--cs-fig-warn-bg: #2b241a;
+	--cs-fig-warn-bd: #c49b56;
+	--cs-fig-warn-tx: #e8c990;
 }
 
 /* ============================================================
- * 主题 D：sunset——紫色主品牌，暖色状态色
+ * 主题 6：sunset（暮色）——紫色主品牌，暖色状态色
  * ============================================================ */
 [data-cs-theme='sunset'] {
 	--cs-color-brand: var(--cs-violet-600);
@@ -310,6 +750,34 @@
 	--cs-series-6: var(--cs-teal-500);
 	--cs-series-7: var(--cs-green-500);
 	--cs-series-8: var(--cs-slate-500);
+
+	--cs-fig-canvas: #faf7fd;
+	--cs-fig-user-bg: #fef6e4;
+	--cs-fig-user-bd: #cc9435;
+	--cs-fig-user-tx: #7d540d;
+	--cs-fig-ctx-bg: #eef2fc;
+	--cs-fig-ctx-hi: #e0e8fa;
+	--cs-fig-ctx-bd: #5e78c2;
+	--cs-fig-ctx-tx: #324a91;
+	--cs-fig-model-bg: #f3ecfe;
+	--cs-fig-model-bd: #8258cc;
+	--cs-fig-model-tx: #532c99;
+	--cs-fig-exec-bg: #fdf0e8;
+	--cs-fig-exec-bd: #d47342;
+	--cs-fig-exec-tx: #994318;
+	--cs-fig-obs-bg: #eaf7f5;
+	--cs-fig-obs-bd: #349188;
+	--cs-fig-obs-tx: #19665e;
+	--cs-fig-ok-bg: #eaf7f0;
+	--cs-fig-ok-bd: #349166;
+	--cs-fig-ok-tx: #186642;
+	--cs-fig-bad-bg: #fcecf0;
+	--cs-fig-bad-soft: #fef6f8;
+	--cs-fig-bad-bd: #cc4d6b;
+	--cs-fig-bad-tx: #992441;
+	--cs-fig-warn-bg: #fdf4e0;
+	--cs-fig-warn-bd: #cf8c27;
+	--cs-fig-warn-tx: #80510a;
 }
 
 .dark[data-cs-theme='sunset'] {
@@ -349,16 +817,183 @@
 	--cs-series-6: var(--cs-teal-400);
 	--cs-series-7: var(--cs-green-400);
 	--cs-series-8: var(--cs-slate-400);
+
+	--cs-fig-canvas: #1b1726;
+	--cs-fig-user-bg: #2c2419;
+	--cs-fig-user-bd: #dba84b;
+	--cs-fig-user-tx: #f5d18c;
+	--cs-fig-ctx-bg: #1c2238;
+	--cs-fig-ctx-hi: #242c47;
+	--cs-fig-ctx-bd: #7f9be0;
+	--cs-fig-ctx-tx: #b5c9fa;
+	--cs-fig-model-bg: #271f3d;
+	--cs-fig-model-bd: #a986eb;
+	--cs-fig-model-tx: #d6c0fc;
+	--cs-fig-exec-bg: #32211b;
+	--cs-fig-exec-bd: #e59063;
+	--cs-fig-exec-tx: #f7bf9e;
+	--cs-fig-obs-bg: #172b2a;
+	--cs-fig-obs-bd: #57bdb3;
+	--cs-fig-obs-tx: #97e3db;
+	--cs-fig-ok-bg: #182b23;
+	--cs-fig-ok-bd: #57bd8e;
+	--cs-fig-ok-tx: #97e3be;
+	--cs-fig-bad-bg: #331c24;
+	--cs-fig-bad-soft: #28171d;
+	--cs-fig-bad-bd: #e5718f;
+	--cs-fig-bad-tx: #f7a8bc;
+	--cs-fig-warn-bg: #302417;
+	--cs-fig-warn-bd: #e0a346;
+	--cs-fig-warn-tx: #f5cc87;
+}
+
+/* ============================================================
+ * 主题 7：blueprint（蓝图）——经典蓝色主品牌，VitePress 原生观感
+ * ============================================================ */
+[data-cs-theme='blueprint'] {
+	--cs-color-brand: var(--cs-blue-600);
+	--cs-color-brand-hover: var(--cs-blue-700);
+	--cs-color-brand-active: var(--cs-blue-800);
+	--cs-color-brand-soft: rgb(37 99 235 / 10%);
+	--cs-color-on-brand: var(--cs-white);
+
+	--cs-color-bg: var(--cs-white);
+	--cs-color-bg-soft: var(--cs-slate-50);
+	--cs-color-bg-elevated: var(--cs-white);
+
+	--cs-color-text: var(--cs-slate-900);
+	--cs-color-text-muted: var(--cs-slate-600);
+	--cs-color-text-subtle: var(--cs-slate-500);
+
+	--cs-color-border: var(--cs-slate-200);
+	--cs-color-border-strong: var(--cs-slate-300);
+
+	--cs-color-success: var(--cs-green-600);
+	--cs-color-success-soft: rgb(5 150 105 / 12%);
+	--cs-color-warning: var(--cs-amber-600);
+	--cs-color-warning-soft: rgb(217 119 6 / 12%);
+	--cs-color-danger: var(--cs-red-600);
+	--cs-color-danger-soft: rgb(220 38 38 / 12%);
+	--cs-color-info: var(--cs-blue-600);
+	--cs-color-info-soft: rgb(37 99 235 / 12%);
+	--cs-color-neutral-soft: rgb(100 116 139 / 12%);
+	--cs-color-shadow: rgb(15 23 42 / 6%);
+
+	--cs-series-1: var(--cs-blue-500);
+	--cs-series-2: var(--cs-green-500);
+	--cs-series-3: var(--cs-amber-500);
+	--cs-series-4: var(--cs-red-500);
+	--cs-series-5: var(--cs-violet-500);
+	--cs-series-6: var(--cs-teal-500);
+	--cs-series-7: var(--cs-pink-500);
+	--cs-series-8: var(--cs-slate-500);
+
+	--cs-fig-canvas: #f8fafc;
+	--cs-fig-user-bg: #fef7e0;
+	--cs-fig-user-bd: #d4a135;
+	--cs-fig-user-tx: #7d5908;
+	--cs-fig-ctx-bg: #eaf2fd;
+	--cs-fig-ctx-hi: #d8e7fb;
+	--cs-fig-ctx-bd: #4e80d6;
+	--cs-fig-ctx-tx: #224f9e;
+	--cs-fig-model-bg: #f1ecfd;
+	--cs-fig-model-bd: #7f63cc;
+	--cs-fig-model-tx: #4e3496;
+	--cs-fig-exec-bg: #fef0e4;
+	--cs-fig-exec-bd: #d67e36;
+	--cs-fig-exec-tx: #994b0c;
+	--cs-fig-obs-bg: #e7f6f5;
+	--cs-fig-obs-bd: #2e948c;
+	--cs-fig-obs-tx: #166660;
+	--cs-fig-ok-bg: #e7f7ef;
+	--cs-fig-ok-bd: #2e9468;
+	--cs-fig-ok-tx: #166643;
+	--cs-fig-bad-bg: #fdecec;
+	--cs-fig-bad-soft: #fef6f6;
+	--cs-fig-bad-bd: #cf5151;
+	--cs-fig-bad-tx: #992626;
+	--cs-fig-warn-bg: #fef5e0;
+	--cs-fig-warn-bd: #d49226;
+	--cs-fig-warn-tx: #805208;
+}
+
+.dark[data-cs-theme='blueprint'] {
+	--cs-color-brand: var(--cs-blue-400);
+	--cs-color-brand-hover: var(--cs-blue-300);
+	--cs-color-brand-active: var(--cs-blue-500);
+	--cs-color-brand-soft: rgb(96 165 250 / 16%);
+	--cs-color-on-brand: var(--cs-slate-900);
+
+	--cs-color-bg: #1b1b1f;
+	--cs-color-bg-soft: #202127;
+	--cs-color-bg-elevated: #252529;
+
+	--cs-color-text: rgb(255 255 245 / 86%);
+	--cs-color-text-muted: rgb(235 235 245 / 60%);
+	--cs-color-text-subtle: rgb(235 235 245 / 56%);
+
+	--cs-color-border: #2e2e32;
+	--cs-color-border-strong: #3c3f44;
+
+	--cs-color-success: var(--cs-green-400);
+	--cs-color-success-soft: rgb(52 211 153 / 16%);
+	--cs-color-warning: var(--cs-amber-400);
+	--cs-color-warning-soft: rgb(251 191 36 / 16%);
+	--cs-color-danger: var(--cs-red-400);
+	--cs-color-danger-soft: rgb(248 113 113 / 16%);
+	--cs-color-info: var(--cs-blue-400);
+	--cs-color-info-soft: rgb(96 165 250 / 16%);
+	--cs-color-neutral-soft: rgb(148 163 184 / 16%);
+	--cs-color-shadow: rgb(0 0 0 / 32%);
+
+	--cs-series-1: var(--cs-blue-400);
+	--cs-series-2: var(--cs-green-400);
+	--cs-series-3: var(--cs-amber-400);
+	--cs-series-4: var(--cs-red-400);
+	--cs-series-5: var(--cs-violet-400);
+	--cs-series-6: var(--cs-teal-400);
+	--cs-series-7: var(--cs-pink-400);
+	--cs-series-8: var(--cs-slate-400);
+
+	--cs-fig-canvas: #1f2026;
+	--cs-fig-user-bg: #2e2618;
+	--cs-fig-user-bd: #deb148;
+	--cs-fig-user-tx: #f5d68a;
+	--cs-fig-ctx-bg: #1c2638;
+	--cs-fig-ctx-hi: #23324a;
+	--cs-fig-ctx-bd: #6ea0f0;
+	--cs-fig-ctx-tx: #accbfc;
+	--cs-fig-model-bg: #272138;
+	--cs-fig-model-bd: #a28ae8;
+	--cs-fig-model-tx: #d0c0fa;
+	--cs-fig-exec-bg: #322318;
+	--cs-fig-exec-bd: #e59858;
+	--cs-fig-exec-tx: #f7c497;
+	--cs-fig-obs-bg: #182b2a;
+	--cs-fig-obs-bd: #56bfb7;
+	--cs-fig-obs-tx: #96e3dc;
+	--cs-fig-ok-bg: #182b22;
+	--cs-fig-ok-bd: #56bf91;
+	--cs-fig-ok-tx: #96e3bf;
+	--cs-fig-bad-bg: #331e1f;
+	--cs-fig-bad-soft: #281819;
+	--cs-fig-bad-bd: #e57575;
+	--cs-fig-bad-tx: #f7abab;
+	--cs-fig-warn-bg: #302516;
+	--cs-fig-warn-bd: #e3ab44;
+	--cs-fig-warn-tx: #f5d187;
 }
 
 /* ============================================================
  * 桥接层：语义 token → VitePress 内置变量
  *
  * VitePress 默认主题的导航、侧栏、正文、代码块都读 --vp-* 变量。
- * 在此把 --cs-* 单向映射到 --vp-*，站点外壳即随主题切换，
- * 无需覆盖 VitePress 的任何组件样式。
+ * 在此把 --cs-* 单向映射到 --vp-*，使全部 7 套主题 × 浅/深色统一接管整站外壳，
+ * 无需针对具体主题写特判覆盖。
  * ============================================================ */
-:root {
+:root,
+.dark,
+html[data-cs-theme] {
 	--vp-c-brand-1: var(--cs-color-brand);
 	--vp-c-brand-2: var(--cs-color-brand-hover);
 	--vp-c-brand-3: var(--cs-color-brand-active);
@@ -371,13 +1006,7 @@
 	--vp-c-danger-1: var(--cs-color-danger);
 	--vp-c-danger-soft: var(--cs-color-danger-soft);
 	--vp-c-default-soft: var(--cs-color-neutral-soft);
-}
 
-/* 非默认主题额外接管背景与文字，让整站外壳（而不仅是组件）跟随主题。
-   blueprint 沿用 VitePress 原生取值，避免与官方浅/深色配色产生细微偏差。 */
-[data-cs-theme='ocean'],
-[data-cs-theme='graphite'],
-[data-cs-theme='sunset'] {
 	--vp-c-bg: var(--cs-color-bg);
 	--vp-c-bg-alt: var(--cs-color-bg-soft);
 	--vp-c-bg-soft: var(--cs-color-bg-soft);
@@ -391,23 +1020,22 @@
 }
 
 /* ============================================================
- * 结构图（SVG 图示）token
+ * 结构图（SVG 图示）兼容 token
  *
- * Agent 笔记里的 SVG 用 --diagram-* 着色。此处从语义 token 派生，
- * 使导入图示自动跟随任意主题，无需为每个主题另写一套调色板。
+ * 历史 SVG 使用 --diagram-* 着色；从语义 token 派生，自动跟随任意主题。
  * ============================================================ */
 :root {
 	--diagram-bg: var(--cs-color-bg);
 	--diagram-host: var(--cs-color-bg-soft);
-	--diagram-model: var(--cs-color-info-soft);
-	--diagram-model-stroke: var(--cs-color-info);
-	--diagram-tool: var(--cs-color-warning-soft);
-	--diagram-tool-stroke: var(--cs-color-warning);
+	--diagram-model: var(--cs-fig-model-bg);
+	--diagram-model-stroke: var(--cs-fig-model-bd);
+	--diagram-tool: var(--cs-fig-exec-bg);
+	--diagram-tool-stroke: var(--cs-fig-exec-bd);
 	--diagram-ink: var(--cs-color-text);
 	--diagram-muted: var(--cs-color-text-muted);
 	--diagram-edge: var(--cs-color-text-subtle);
 	--diagram-stroke: var(--cs-color-border-strong);
 	--diagram-line: var(--cs-color-border);
-	--diagram-active: var(--cs-color-success);
-	--diagram-active-fill: var(--cs-color-success-soft);
+	--diagram-active: var(--cs-fig-ok-bd);
+	--diagram-active-fill: var(--cs-fig-ok-bg);
 }

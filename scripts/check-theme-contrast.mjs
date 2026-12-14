@@ -45,7 +45,24 @@ const CHECKS = [
 	['成功色/次级底', '--cs-color-success', '--cs-color-bg-soft', 3.0],
 	['警告色/底', '--cs-color-warning', '--cs-color-bg', 3.0],
 	['失败色/底', '--cs-color-danger', '--cs-color-bg', 3.0],
-	['信息色/底', '--cs-color-info', '--cs-color-bg', 3.0]
+	['信息色/底', '--cs-color-info', '--cs-color-bg', 3.0],
+	['图角色·用户字/底', '--cs-fig-user-tx', '--cs-fig-user-bg', 4.5],
+	['图角色·上下文字/底', '--cs-fig-ctx-tx', '--cs-fig-ctx-bg', 4.5],
+	['图角色·上下文字/高亮底', '--cs-fig-ctx-tx', '--cs-fig-ctx-hi', 4.5],
+	['图角色·模型字/底', '--cs-fig-model-tx', '--cs-fig-model-bg', 4.5],
+	['图角色·执行字/底', '--cs-fig-exec-tx', '--cs-fig-exec-bg', 4.5],
+	['图角色·观察字/底', '--cs-fig-obs-tx', '--cs-fig-obs-bg', 4.5],
+	['图角色·放行字/底', '--cs-fig-ok-tx', '--cs-fig-ok-bg', 4.5],
+	['图角色·阻断字/底', '--cs-fig-bad-tx', '--cs-fig-bad-bg', 4.5],
+	['图角色·警告字/底', '--cs-fig-warn-tx', '--cs-fig-warn-bg', 4.5],
+	['图正文/用户底', '--cs-color-text', '--cs-fig-user-bg', 4.5],
+	['图正文/上下文高亮底', '--cs-color-text', '--cs-fig-ctx-hi', 4.5],
+	['图正文/模型底', '--cs-color-text', '--cs-fig-model-bg', 4.5],
+	['图正文/执行底', '--cs-color-text', '--cs-fig-exec-bg', 4.5],
+	['图正文/观察底', '--cs-color-text', '--cs-fig-obs-bg', 4.5],
+	['图正文/放行底', '--cs-color-text', '--cs-fig-ok-bg', 4.5],
+	['图正文/阻断底', '--cs-color-text', '--cs-fig-bad-bg', 4.5],
+	['图正文/警告底', '--cs-color-text', '--cs-fig-warn-bg', 4.5]
 ]
 
 const MIN_SERIES_DELTA_E = 15

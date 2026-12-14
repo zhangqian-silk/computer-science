@@ -56,7 +56,34 @@ const REQUIRED_TOKENS = [
 	'--cs-color-info-soft',
 	'--cs-color-neutral-soft',
 	'--cs-color-shadow',
-	...Array.from({ length: 8 }, (_, index) => `--cs-series-${index + 1}`)
+	...Array.from({ length: 8 }, (_, index) => `--cs-series-${index + 1}`),
+	'--cs-fig-canvas',
+	'--cs-fig-user-bg',
+	'--cs-fig-user-bd',
+	'--cs-fig-user-tx',
+	'--cs-fig-ctx-bg',
+	'--cs-fig-ctx-hi',
+	'--cs-fig-ctx-bd',
+	'--cs-fig-ctx-tx',
+	'--cs-fig-model-bg',
+	'--cs-fig-model-bd',
+	'--cs-fig-model-tx',
+	'--cs-fig-exec-bg',
+	'--cs-fig-exec-bd',
+	'--cs-fig-exec-tx',
+	'--cs-fig-obs-bg',
+	'--cs-fig-obs-bd',
+	'--cs-fig-obs-tx',
+	'--cs-fig-ok-bg',
+	'--cs-fig-ok-bd',
+	'--cs-fig-ok-tx',
+	'--cs-fig-bad-bg',
+	'--cs-fig-bad-soft',
+	'--cs-fig-bad-bd',
+	'--cs-fig-bad-tx',
+	'--cs-fig-warn-bg',
+	'--cs-fig-warn-bd',
+	'--cs-fig-warn-tx'
 ]
 
 const NAMED_COLORS = [
@@ -160,7 +187,7 @@ for (const file of scanTargets) {
 		}
 
 		// 原始色板变量只允许 themes.css 引用
-		const primitive = line.match(/--cs-(?:slate|blue|teal|green|violet|amber|red|pink|white|black)-?\w*/g)
+		const primitive = line.match(/--cs-(?:slate|warm|terra|steel|indigo|blue|teal|green|violet|amber|red|rose|pink|white|black)-?\w*/g)
 
 		if (primitive && !isThemesFile) {
 			record(file, lineNumber, '越层引用色板', `直接引用 ${[...new Set(primitive)].join(' ')}，应改用语义 token`)
@@ -173,6 +200,7 @@ const themesSource = readFileSync(themesFile, 'utf8')
 const registrySource = readFileSync(registryFile, 'utf8')
 const paletteSource = readFileSync(paletteFile, 'utf8')
 const registeredThemes = [...registrySource.matchAll(/^\t\tid:\s*'([\w-]+)'/gm)].map((match) => match[1])
+const defaultThemeId = registrySource.match(/export const defaultCsTheme(?::\s*\w+)?\s*=\s*'([\w-]+)'/)?.[1] ?? registeredThemes[0]
 
 if (registeredThemes.length === 0) {
 	record(registryFile, 0, '注册表解析失败', '未能从 theme-registry.ts 解析出任何主题 id')
@@ -206,8 +234,8 @@ for (const themeId of registeredThemes) {
 	const darkPattern = new RegExp(`\\.dark\\[data-cs-theme='${themeId}'\\][^{}]*\\{([^{}]*)\\}`)
 	const darkText = themesSource.match(darkPattern)?.[1] ?? ''
 
-	// blueprint 与 .dark 合并声明，需要把裸 .dark 块也算进去
-	const darkFallback = themeId === 'blueprint'
+	// 默认主题与 .dark 合并声明，需要把裸 .dark 块也算进去
+	const darkFallback = themeId === defaultThemeId
 		? (themesSource.match(/(?:^|\n)\.dark,[^{}]*\{([^{}]*)\}/)?.[1] ?? '')
 		: ''
 
