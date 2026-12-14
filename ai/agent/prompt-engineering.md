@@ -27,7 +27,7 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 
 ---
 
-## 文本分类与拼装方式
+## 文本分类
 
 按在输入序列 $x$ 中起的作用不同，人工写给模型看的文本可以分为四类，每类的写作目标和检查重点各不相同：
 
@@ -47,43 +47,45 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 			<desc id="pe-d-input">左侧为拼成单次输入序列的五类文本，包括行为规则、能力说明、按需载入的操作步骤、任务指令和运行时待处理材料；中间为固定权重模型按条件分布生成；右侧分流为文本或结构化回复以及工具调用请求，工具执行后的返回值回流写入下一轮待处理材料。</desc>
 			<defs>
 				<marker id="pe-ah-in-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="pe-ah-in-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-in-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-in-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-in-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="16" width="296" height="238" rx="10"/>
-			<text class="t-kicker" x="32" y="38">INPUT ASSEMBLY · 输入序列 x</text>
+			<text class="t-kicker t-ctx" x="32" y="38">INPUT ASSEMBLY · 输入序列 x</text>
 			<rect class="zone-subtle dash" x="572" y="16" width="232" height="238" rx="10"/>
 			<text class="t-kicker" x="588" y="38">OUTPUT · 响应分流</text>
-			<path class="ln-br" d="M312 136L364 136" marker-end="url(#pe-ah-in-br)"/>
-			<circle class="step-ring-br" cx="338" cy="116" r="9.5"/>
-			<text class="step-num-on" x="338" y="120" text-anchor="middle">1</text>
-			<path class="ln" d="M528 116C554 116 554 92 582 92" marker-end="url(#pe-ah-in-m)"/>
-			<path class="ln-br" d="M528 156C554 156 554 180 582 180" marker-end="url(#pe-ah-in-br)"/>
+			<path class="ln-model" d="M312 136L364 136" marker-end="url(#pe-ah-in-mod)"/>
+			<circle class="r-model" cx="338" cy="116" r="9.5"/>
+			<text class="step-num t-model" x="338" y="120" text-anchor="middle">1</text>
+			<path class="ln-ok" d="M528 116C554 116 554 92 582 92" marker-end="url(#pe-ah-in-ok)"/>
+			<path class="ln-exec" d="M528 156C554 156 554 180 582 180" marker-end="url(#pe-ah-in-exec)"/>
 			<path class="ln dash" d="M688 208L688 276L164 276L164 244" marker-end="url(#pe-ah-in-m)"/>
-			<rect class="card" x="30" y="48" width="268" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="69">行为规则</text>
+			<rect class="r-ctx" x="30" y="48" width="268" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="69">行为规则</text>
 			<text class="t-xs t-m" x="286" y="69" text-anchor="end">system · memory · 常驻</text>
-			<rect class="card" x="30" y="88" width="268" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="109">能力说明</text>
+			<rect class="r-ctx" x="30" y="88" width="268" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="109">能力说明</text>
 			<text class="t-xs t-m" x="286" y="109" text-anchor="end">tool · skill 元数据 · 常驻</text>
-			<rect class="card-soft dash" x="30" y="128" width="268" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="149">操作步骤</text>
+			<rect class="r-obs dash" x="30" y="128" width="268" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="149">操作步骤</text>
 			<text class="t-xs t-m" x="286" y="149" text-anchor="end">skill 正文 · 触发后载入</text>
-			<rect class="card" x="30" y="168" width="268" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="189">任务指令</text>
+			<rect class="r-user" x="30" y="168" width="268" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="189">任务指令</text>
 			<text class="t-xs t-m" x="286" y="189" text-anchor="end">目标 · 限制 · 示例 · 格式</text>
-			<rect class="card-soft dash" x="30" y="208" width="268" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="229">待处理材料</text>
+			<rect class="r-ctx-hi dash" x="30" y="208" width="268" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="229">待处理材料</text>
 			<text class="t-xs t-m" x="286" y="229" text-anchor="end">文档 · 历史 · 工具返回</text>
-			<rect class="card-accent" x="368" y="72" width="160" height="128" rx="10"/>
-			<text class="t-kicker t-br" x="448" y="96" text-anchor="middle">FIXED WEIGHTS θ</text>
-			<text class="t-b" x="448" y="122" text-anchor="middle">条件生成模型</text>
+			<rect class="r-model" x="368" y="72" width="160" height="128" rx="10"/>
+			<text class="t-kicker t-model" x="448" y="96" text-anchor="middle">FIXED WEIGHTS θ</text>
+			<text class="t-b t-ink" x="448" y="122" text-anchor="middle">条件生成模型</text>
 			<text class="t-math t-s" x="448" y="148" text-anchor="middle">y ~ P<tspan class="t-m" dy="3" font-size="9.5">θ</tspan><tspan dy="-3">(y | x)</tspan></text>
 			<text class="t-xs t-m" x="448" y="176" text-anchor="middle">调整输入文本塑造输出分布</text>
-			<rect class="card" x="586" y="64" width="204" height="56" rx="6"/>
-			<text class="t-s t-b" x="688" y="88" text-anchor="middle">文本 / 结构化回复</text>
+			<rect class="r-ok" x="586" y="64" width="204" height="56" rx="6"/>
+			<text class="t-s t-b t-ok" x="688" y="88" text-anchor="middle">文本 / 结构化回复</text>
 			<text class="t-xs t-m" x="688" y="106" text-anchor="middle">直接展示或交下游解析</text>
-			<rect class="card" x="586" y="152" width="204" height="56" rx="6"/>
-			<text class="t-s t-b" x="688" y="176" text-anchor="middle">工具调用请求</text>
+			<rect class="r-exec" x="586" y="152" width="204" height="56" rx="6"/>
+			<text class="t-s t-b t-exec" x="688" y="176" text-anchor="middle">工具调用请求</text>
 			<text class="t-xs t-m" x="688" y="194" text-anchor="middle">交宿主权限检查并执行</text>
 			<rect class="lbl-chip" x="314" y="264" width="248" height="24" rx="12"/>
 			<text class="t-xs t-m" x="438" y="280" text-anchor="middle">执行结果回流，作为下一轮待处理材料</text>
@@ -94,7 +96,7 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 
 ---
 
-## 任务指令的构成与写法
+## 任务指令
 
 写好一段任务指令，本质是把含糊的地方说死，不让模型靠猜测补全你的真实意图。线上常见的凭空编造和格式飘忽，大多能直接追查到下面七个要素里的某一项没写清：
 
@@ -122,7 +124,7 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 	<div class="cs-spec__row"><span class="cs-spec__tag">输入隔离</span><p class="cs-spec__body"><code>&lt;report period="2025-Q2"&gt;</code>{报告正文}<code>&lt;/report&gt;</code></p></div>
 </div>
 
-### 结构分块与长材料排布
+### 结构分块
 
 有清晰分块的输入通常比一整段散文更稳定，工程上常用两种标记区分层次和范围：[1][2]
 
@@ -138,55 +140,34 @@ $$x = \big[\, x_{\text{rule}} \,\|\, x_{\text{cap}} \,\|\, x_{\text{step}} \,\|\
 - **同一份长文档、反复提不同问题**：把不变的长文档放在前面，变化的具体问题和指令放在末尾。这样不仅让指令紧贴生成起点、不容易被大段前置材料稀释注意力，[2] 每次换新问题时前面整段长文档的 KV Cache 也能直接命中，只需要重算末尾很短的新问题。
 - **同一套任务模板、批处理多份不同文档**：不变的是系统规则与少样本示例，变化的是每份新文档；此时应把固定指令与示例放在最前面（如 `system` 消息），每次将新文档接在后面，才能复用指令前缀缓存。
 
-### 写清交付标准与原因
+### 交付标准
 
-要求写得笼统，模型只能按训练数据里的“常见平均做法”自由发挥。把完整度、受众和交付形态写透，通常比来回追问省事得多：
+要求写得笼统，模型只能按训练数据里的「常见平均做法」自由发挥。把**完整度、受众与量化口径**写透，并**优先正面说明「希望怎么写」+ 交代原因**（而非堆砌「不要……」孤立禁令），遇到没写进规则的边角情况模型也能做出一致判断 [2]：
 
 <div class="cs-pair">
-	<div class="is-bad"><span class="cs-pair__tag">模糊写法</span><p>创建一个分析看板</p><p class="cs-pair__why">没说期望做到什么程度，模型容易只给一个演示原型，不知道要配哪些交互和数据维度。</p></div>
-	<div class="is-good"><span class="cs-pair__tag">明确写法</span><p>创建一个分析看板，覆盖筛选、时间范围切换和明细下钻这些核心交互，不要停在占位原型，按可以直接使用的完整功能来实现。</p><p class="cs-pair__why">直接把功能范围和交付标准说透，消除完整度上的歧义。</p></div>
+	<div class="is-bad"><span class="cs-pair__tag">模糊写法</span><p>创建一个分析看板</p><p class="cs-pair__why">没说期望做到什么程度，模型容易只给占位原型，漏掉核心交互与数据维度。</p></div>
+	<div class="is-good"><span class="cs-pair__tag">明确写法</span><p>创建一个可直接使用的分析看板，覆盖筛选、时间范围切换和明细下钻交互，不要停在占位原型。</p><p class="cs-pair__why">直接把功能范围和交付完整度说透，一次交付免来回追问。</p></div>
 </div>
 
 <div class="cs-pair">
-	<div class="is-bad"><span class="cs-pair__tag">笼统写法</span><p>给我做一份地中海饮食的餐食计划</p><p class="cs-pair__why">少了人群、热量、偏好和输出粒度，出来的东西往往没法直接用。</p></div>
-	<div class="is-good"><span class="cs-pair__tag">具体写法</span><p>为糖尿病前期管理设计一份地中海饮食计划：每日 1800 千卡，侧重低升糖食物；列出早、午、晚餐和一份加餐，并附完整营养成分拆解。</p><p class="cs-pair__why">受众、量化指标、偏好和输出结构都齐了，一次就能交付。</p></div>
+	<div class="is-bad"><span class="cs-pair__tag">孤立禁令</span><p>永远不要用项目符号</p><p class="cs-pair__why">只堵住一种字面写法，遇到编号列表或表格时模型失去判断依据。</p></div>
+	<div class="is-good"><span class="cs-pair__tag">正面 + 原因</span><p>请用连贯的自然段落回复，不要用项目符号——这段文字会交给语音合成朗读，清单排版念出来生硬且打断语流。</p><p class="cs-pair__why">交代下游用途（语音朗读），模型自然会避开同类不合适排版。</p></div>
 </div>
 
-写行为和风格要求时，**优先正面说明「希望怎么写」并交代原因，而不是靠「不要……」一条条打补丁。**[2] 孤立的禁令只管得住字面那一种写法；把背后的原因说清楚，遇到没写进规则的边角情况，模型也能做出一致的判断：
+### 少样本与留白
 
-<div class="cs-pair">
-	<div class="is-bad"><span class="cs-pair__tag">孤立禁令</span><p>永远不要用项目符号</p><p class="cs-pair__why">只堵住一种字面写法，遇到「编号列表或表格算不算」这类边缘情况就没了判断依据。</p></div>
-	<div class="is-good"><span class="cs-pair__tag">正面 + 原因</span><p>请用连贯的自然段落回复，不要用项目符号。这段文字后面会交给语音合成引擎朗读，清单式排版念出来生硬，还会打断语流。</p><p class="cs-pair__why">交代了下游用途（语音朗读），模型自然会避开省略号、生硬列表等同类不合适的排版。</p></div>
-</div>
-
-在产品化 Agent 里，用户的长期偏好不必每次手动重填，可以由记忆模块查出来再拼进输入；内容来源从人手写变成了程序注入，上面的写法原则依然一样。
-
-### 用少样本示例定标准
-
-当格式、语气或隐含的业务口径很难靠几句抽象规则讲清时，放进几组少样本（Few-Shot）输入输出对照，往往比堆叠长篇解释管用得多。[1][2] 从条件概率来看，示例相当于把期望结果的真实样子直接摆在前缀里，让后续生成自然沿着同一套结构和口径往下走。
-
-挑示例守住两条底线：先放一个贴近真实数据的样本，效果还飘再补（一般 3 到 5 个就能覆盖大多数边界）；[2] **示例里的每一处细节都会被模型当成范本模仿并放大**，一旦示例本身和文字要求打架，输出就会在两套标准之间摇摆。
-
-需要补多个示例时，按测试用例的思路覆盖「正例、近似反例、信息缺失」三类情况，避免模型只学到一种死格式。还是用财务报告抽取来举例：
+- **少样本示例（Few-Shot）**：格式、语气或隐含口径难用规则讲清时，先放 1 个贴近真实数据的范例，不够稳再按测试用例思路补齐到 3–5 个（覆盖「正例 / 近似反例 / 信息缺失」）[1][2]；**示例里的每处细节都会被放大模仿**，绝不能和文字规则打架。
+- **显式留白退路**：模型默认倾向把话说圆；明说「数据不足直说不要猜」并约定 `null` 或状态枚举占位，就能大幅压低强行编造的幻觉。
 
 | 用例类型 | 输入片段 | 期望输出 | 检验重点 |
 | --- | --- | --- | --- |
-| 正例 | 营业收入 12 亿元，净利润率 8%，同比增长 5% | `{"revenue": "12 亿元", "profit_margin": "8%", "growth_rate": "5%"}` | 三项指标都有时完整提取，并保留单位 |
+| 正例 | 营业收入 12 亿元，净利润率 8%，同比增长 5% | `{"revenue": "12 亿元", "profit_margin": "8%", "growth_rate": "5%"}` | 指标齐全时完整提取并保留单位 |
 | 近似反例 | 营业收入 8 亿元，毛利率 9% | `{"revenue": "8 亿元", "profit_margin": null, "growth_rate": null}` | 毛利率不是净利润率，不能拿相近指标顶替 |
-| 信息缺失 | 本季度经营平稳，各项业务稳步推进。 | `{"revenue": null, "profit_margin": null, "growth_rate": null}` | 原文没有数字就全部留空，不自己补全 |
-
-### 允许表达不确定，减少凭空编造
-
-自回归模型在训练时一直被鼓励给出流畅、完整的答复。如果在输入里只提要求、不留拒绝作答的口子，碰上信息残缺的材料，模型为了把话说圆，往往会顺着上下文编出看起来挺合理的数字或结论。
-
-给模型留一条合法退路的成本只有一句话，却能把“硬编”和“留空”的天平拨正：
-
-- **在文字里明说允许不知道**：直接要求「只根据给定材料回答；数据不够得出结论时直说，不要猜测」。
-- **在结构里约定占位值**：把缺失信息映射成 `null` 或专门的状态枚举，下游代码直接按确定分支走，不用再去猜一段模棱两可的话到底算不算有数。
+| 信息缺失 | 本季度经营平稳，各项业务稳步推进。 | `{"revenue": null, "profit_margin": null, "growth_rate": null}` | 原文无数字即填 `null`，不编造补全 |
 
 ---
 
-## Tool 与 Skill 的描述
+## 能力描述
 
 给模型接上外部工具（Tool）和领域技能（Skill）之后，能力说明本身就是一类特殊的 Prompt。它不直接决定最终回复怎么写，而是决定**模型能不能在一堆候选能力里选对对象、填对参数**。范围写太宽，无关任务会频繁误触发；范围写太窄，真正该用的时候又会被漏掉。
 
@@ -198,47 +179,61 @@ $$T_{\text{tools}} = \sum_{i=1}^{M} T_i, \qquad T_{\text{skills}} = \sum_{i=1}^{
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 272" role="img" aria-labelledby="pe-t-load pe-d-load">
+		<svg viewBox="0 0 920 318" role="img" aria-labelledby="pe-t-load pe-d-load">
 			<title id="pe-t-load">Tool 全量常驻与 Skill 三级渐进加载对比</title>
-			<desc id="pe-d-load">上方展示 Tool 的名称、描述和参数 Schema 每轮请求全量常驻上下文，由模型选工具并填参数，再由宿主执行产生副作用。下方展示 Skill 的三级渐进加载：仅元数据常驻，是否匹配任务完全取决于 description；命中后才载入正文并按需读取脚本与参考资料，未命中则只保留元数据开销。</desc>
+			<desc id="pe-d-load">上下对比两种能力载入方式的 Token 体量与展开机理：上方 Tool 用连续长段 Token 磁带表示全部 M 个工具的完整名称、描述与 Schema 每轮全量占在上下文前缀，经模型双环选参后交宿主执行；下方 Skill 平时仅常驻极短轻量的元数据卡，由菱形门控判断 description 是否匹配当前任务，未命中直接滑过零额外开销，命中后才逐级展开 SKILL.md 正文与按需读取脚本参考资料。</desc>
 			<defs>
 				<marker id="pe-ah-ld-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="pe-ah-ld-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-ld-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-ld-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="14" width="788" height="104" rx="10"/>
-			<text class="t-kicker" x="32" y="36">TOOL · 定义全量常驻（Σ Tᵢ 每轮占前缀）</text>
-			<rect class="card" x="32" y="48" width="236" height="54" rx="6"/>
-			<text class="t-s t-b" x="150" y="70" text-anchor="middle">name + description + Schema</text>
-			<text class="t-xs t-m" x="150" y="88" text-anchor="middle">每次请求全部进入上下文</text>
-			<path class="ln" d="M268 75L304 75" marker-end="url(#pe-ah-ld-m)"/>
-			<rect class="card" x="308" y="48" width="204" height="54" rx="6"/>
-			<text class="t-s t-b" x="410" y="70" text-anchor="middle">模型选工具并填参数</text>
-			<text class="t-xs t-m" x="410" y="88" text-anchor="middle">依据描述与参数枚举约束</text>
-			<path class="ln" d="M512 75L548 75" marker-end="url(#pe-ah-ld-m)"/>
-			<rect class="card-soft" x="552" y="48" width="236" height="54" rx="6"/>
-			<text class="t-s t-b" x="670" y="70" text-anchor="middle">宿主校验并执行</text>
-			<text class="t-xs t-m" x="670" y="88" text-anchor="middle">外部副作用仅在这一步发生</text>
-			<rect class="zone" x="16" y="132" width="788" height="126" rx="10"/>
-			<text class="t-kicker" x="32" y="154">SKILL · 三级渐进加载（按需展开正文与资源）</text>
-			<rect class="card" x="32" y="166" width="168" height="54" rx="6"/>
-			<text class="t-s t-b" x="116" y="188" text-anchor="middle">① 元数据常驻</text>
-			<text class="t-xs t-m" x="116" y="206" text-anchor="middle">仅 name + description</text>
-			<path class="ln-br" d="M200 193L232 193" marker-end="url(#pe-ah-ld-br)"/>
-			<rect class="card-accent" x="236" y="166" width="152" height="54" rx="6"/>
-			<text class="t-s t-b t-br" x="312" y="188" text-anchor="middle">匹配当前任务？</text>
-			<text class="t-xs t-m" x="312" y="206" text-anchor="middle">是否加载取决于描述</text>
-			<path class="ln-br" d="M388 193L442 193" marker-end="url(#pe-ah-ld-br)"/>
-			<rect class="lbl-chip" x="401" y="181" width="26" height="22" rx="11"/>
-			<text class="t-xs t-b t-br" x="414" y="196" text-anchor="middle">是</text>
-			<rect class="card" x="446" y="166" width="156" height="54" rx="6"/>
-			<text class="t-s t-b" x="524" y="188" text-anchor="middle">② 载入 SKILL.md</text>
-			<text class="t-xs t-m" x="524" y="206" text-anchor="middle">加载完整操作步骤</text>
-			<path class="ln" d="M602 193L628 193" marker-end="url(#pe-ah-ld-m)"/>
-			<rect class="card-soft dash" x="632" y="166" width="156" height="54" rx="6"/>
-			<text class="t-s t-b" x="710" y="188" text-anchor="middle">③ 读脚本与参考</text>
-			<text class="t-xs t-m" x="710" y="206" text-anchor="middle">正文显式引用时读取</text>
-			<path class="ln dash" d="M312 220L312 240L440 240"/>
-			<text class="t-xs t-m" x="448" y="244">否：不载入正文与脚本，仅留元数据开销</text>
+			<text class="t-kicker" x="24" y="28">TOOL · 全量常驻（Σ Tᵢ 每轮整条占在前缀里）</text>
+			<rect class="r-ctx" x="24" y="46" width="98" height="44" rx="5"/>
+			<text class="t-xs t-mono t-b t-ink" x="73" y="65" text-anchor="middle">Tool 1</text>
+			<text class="t-xs t-m" x="73" y="81" text-anchor="middle">desc+Schema</text>
+			<rect class="r-ctx" x="128" y="46" width="98" height="44" rx="5"/>
+			<text class="t-xs t-mono t-b t-ink" x="177" y="65" text-anchor="middle">Tool 2</text>
+			<text class="t-xs t-m" x="177" y="81" text-anchor="middle">desc+Schema</text>
+			<rect class="r-ctx" x="232" y="46" width="98" height="44" rx="5"/>
+			<text class="t-xs t-mono t-b t-ink" x="281" y="65" text-anchor="middle">Tool 3</text>
+			<text class="t-xs t-m" x="281" y="81" text-anchor="middle">desc+Schema</text>
+			<rect class="tok-muted dash" x="336" y="46" width="76" height="44" rx="5"/>
+			<text class="t-xs t-mono t-m" x="374" y="72" text-anchor="middle">… Tool M</text>
+			<text class="t-xs t-m" x="218" y="109" text-anchor="middle">工具增多后前缀持续膨胀，相近工具易干扰</text>
+			<path class="ln" d="M420 68H486" marker-end="url(#pe-ah-ld-m)"/>
+			<circle class="r-model" cx="534" cy="68" r="38"/>
+			<text class="t-xs t-b t-ink" x="534" y="64" text-anchor="middle">模型选参</text>
+			<text class="t-xs t-m" x="534" y="80" text-anchor="middle">依 Schema</text>
+			<path class="ln" d="M578 68H664" marker-end="url(#pe-ah-ld-m)"/>
+			<rect class="r-exec" x="670" y="44" width="222" height="48" rx="8"/>
+			<text class="t-s t-b t-ink" x="781" y="65" text-anchor="middle">宿主校验并执行</text>
+			<text class="t-xs t-exec" x="781" y="83" text-anchor="middle">外部副作用仅在此发生</text>
+			<line class="ln-soft dash" x1="24" y1="132" x2="896" y2="132"/>
+			<text class="t-kicker t-ok" x="24" y="158">SKILL · 三级渐进加载（平时极轻，命中再逐级拉抽屉）</text>
+			<rect class="r-ctx-hi" x="24" y="188" width="44" height="40" rx="5"/>
+			<text class="t-xs t-mono t-ctx t-b" x="46" y="212" text-anchor="middle">S₁</text>
+			<rect class="r-ctx" x="72" y="188" width="44" height="40" rx="5"/>
+			<text class="t-xs t-mono" x="94" y="212" text-anchor="middle">S₂</text>
+			<rect class="r-ctx" x="120" y="188" width="44" height="40" rx="5"/>
+			<text class="t-xs t-mono" x="142" y="212" text-anchor="middle">…Sₖ</text>
+			<text class="t-xs t-sb" x="94" y="248" text-anchor="middle">① 元数据常驻</text>
+			<text class="t-xs t-m" x="94" y="264" text-anchor="middle">仅 name+desc (~100 tok)</text>
+			<path class="ln-obs" d="M172 208H246" marker-end="url(#pe-ah-ld-obs)"/>
+			<polygon class="r-obs" points="310,170 368,208 310,246 252,208"/>
+			<text class="t-xs t-b t-obs" x="310" y="205" text-anchor="middle">描述匹配</text>
+			<text class="t-xs t-m" x="310" y="220" text-anchor="middle">当前任务？</text>
+			<path class="ln-ok" d="M372 208H474" marker-end="url(#pe-ah-ld-ok)"/>
+			<text class="t-xs t-b t-ok" x="422" y="198" text-anchor="middle">命中 ✓</text>
+			<path class="ln dash" d="M310 250V288H434" marker-end="url(#pe-ah-ld-m)"/>
+			<text class="t-xs t-m" x="444" y="292">未命中：不载入正文与脚本，零额外前缀占用</text>
+			<path class="r-ok" d="M480 176H654L668 190V242H480Z"/>
+			<path class="ln-soft" d="M654 176V190H668"/>
+			<text class="t-s t-b t-ok" x="570" y="205" text-anchor="middle">② 载入 SKILL.md</text>
+			<text class="t-xs t-m" x="570" y="224" text-anchor="middle">按需展开完整操作步骤</text>
+			<path class="ln" d="M674 208H726" marker-end="url(#pe-ah-ld-m)"/>
+			<rect class="r-exec dash" x="732" y="176" width="160" height="66" rx="8"/>
+			<text class="t-s t-b t-ink" x="812" y="205" text-anchor="middle">③ 脚本与参考</text>
+			<text class="t-xs t-m" x="812" y="224" text-anchor="middle">正文显式引用时才读</text>
 		</svg>
 	</div>
 	<figcaption>示意：Tool 的描述决定怎么调用和填参数；Skill 的 description 是按需加载的唯一闸口，决定正文和脚本会不会进入上下文。</figcaption>
@@ -252,7 +247,7 @@ $$T_{\text{tools}} = \sum_{i=1}^{M} T_i, \qquad T_{\text{skills}} = \sum_{i=1}^{
 | 区分重点 | 在操作对象、粒度和命名空间上跟其他工具划清界线 | 跟相近技能和模型自带能力划清边界，直接给反例 |
 | 写得不好的后果 | 填错参数、反复重试，或者误触带外部副作用的动作 | 漏触发（该用没加载）或误触发（无关任务白占窗口） |
 
-### Tool 描述：边界、参数与副作用
+### Tool 描述
 
 一条清楚的工具描述，需要把操作对象、触发时机、前置条件、返回含义和使用限制交代明白。结合 OpenAI 与 Anthropic 的官方文档，还有四点工程上很实用：[4][5]
 
@@ -283,7 +278,7 @@ Anthropic 文档用 `get_stock_price` 给出的正反对比，很直观地展示
 
 回到财务报告的例子，`read_report(report_id)` 的描述只要写清「按完整报告编号读取正文和版本号；找不到时返回 `not_found`」就够了；至于「上下文里已经有正文就直接抽，只给编号时再去读」，那是当次任务的指令，应该写在任务 Prompt 里，而不是塞进工具描述。
 
-### Skill 描述：触发条件与排除边界
+### Skill 描述
 
 按 Agent Skills 规范，技能的 `description` 必须同时写明「做什么」和「什么时候用」，上限 1024 字符；Anthropic 的实践指南还建议用第三人称，避开「Helps with documents」这种泛泛而谈的写法。[3][9]
 
@@ -318,18 +313,18 @@ Anthropic 文档用 `get_stock_price` 给出的正反对比，很直观地展示
 
 ---
 
-## 控制输出格式：从软引导到硬约束
+## 输出格式控制
 
-把模型接进下游代码时，最常见的要求是稳定输出合法且字段齐全的 JSON。手头能用的手段按**作用阶段与约束粒度**分为三类——其中解码层硬约束又分通用 JSON 语法和专属 Schema 两档：
+让模型稳定吐出合法且字段齐全的 JSON，按作用阶段与约束强度分为四档：
 
-| 手段 | 作用阶段与机制 | 做法 | 保证强度与局限 |
+| 手段 | 作用阶段 | 保证强度 | 适用定位 |
 | --- | --- | --- | --- |
-| 输入层软引导 | 请求发送前（提示词引导） | 少样本示例、末尾预填（Prefill） | 只提高符合格式的概率；拦不住结尾多写废话，且新接口正在弃用预填 |
-| JSON 模式（JSON Mode） | 解码采样期（通用 JSON 文法掩码） | 开启 `json_object` 模式，同时在提示词里写明 JSON 与期望字段 | 保证输出能被 JSON 解析器读通，但不管字段改名、漏字段或值类型错 [12] |
-| 严格结构化输出（Strict Structured Outputs） | 解码采样期（专属 Schema 文法掩码） | 传入业务 JSON Schema，编译为专属状态机或文法逐 Token 掩码 | 逐 Token 锁死字段名、必填项、层级与值类型，但仍不验证事实真假 [12] |
-| 代码层兜底容错 | 拿到响应后（宿主代码补救） | 剥掉代码块围栏、修补小语法错、限次重整理 | 接口不支持受限解码时的事后补救，会增加解析复杂度和重试延迟 |
+| 输入层软引导 | 请求前（示例 / 预填） | 概率提升 | 所有接口通用，但拦不住结尾废话 |
+| JSON 模式（`json_object`） | 采样期（通用 JSON 文法） | 保证语法合法 | 仅保解析通过，不管改键名、漏字段或错类型 [12] |
+| 严格结构化输出（`strict: true`） | 采样期（专属 Schema 文法） | 逐 Token 锁死 Schema | **默认首选**：锁字段名、必填项与类型，仍不验事实真假 [12] |
+| 代码层兜底容错 | 响应后（围栏剥离 / 限次重整） | 事后补救 | 不支持受限解码的旧模型或第三方网关 |
 
-### 输入层软引导：示例与预填
+### 软引导
 
 示例写在系统提示词或当次用户消息里，所有接口通用，但只是软约束。早期的 API 还常配合**预填（Prefill）**——在请求末尾塞一条只有 `{` 的 `assistant` 消息：
 
@@ -344,7 +339,7 @@ messages = [
 
 但预填只锁得住开头，锁不住结尾：模型写完闭合的 `}` 以后，还是可能顺手多补一句「以上就是提取结果」，让下游解析直接报错。另外，各大接口对预填的支持也在收紧——按 Anthropic 官方文档（2026-10-08 核对），Claude 4.6 及之后的模型已经不再支持末尾 `assistant` 预填并会返回 `400`，官方建议改用结构化输出、工具加枚举，或者在系统指令里直接说明不要加前言。[2]
 
-### 解码层硬约束：JSON 模式与严格结构化输出
+### 硬约束
 
 JSON 模式和严格结构化输出（如 OpenAI 的 `json_schema` 配合 `strict: true`，或推理引擎里的引导解码）把格式保证从「靠文字叮嘱」下沉到了解码器里，底层采用的是同一套**受限解码**（Constrained Decoding）机制。[12]
 
@@ -363,23 +358,23 @@ $$\tilde{z}_i^{(t)} = \begin{cases} z_i^{(t)}, & i \in \mathcal{V}_{\text{valid}
 			<title id="pe-t-mask">受限解码的词表掩码与概率重归一化</title>
 			<desc id="pe-d-mask">上半部分展示模型在生成 profit_margin 字段值时的原始 logits 分布，其中非法的数字 5 得分最高；经文法状态机掩码将所有非法 Token 的 logit 置为负无穷后，下半部分只在合法的引号和 n 两个 Token 上重新执行 softmax 归一化并采样。</desc>
 			<defs>
-				<marker id="pe-ah-mk-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-mk-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<text class="t-s t-m" x="20" y="24">解析状态：Schema 要求 profit_margin 的值为 string 或 null</text>
-			<rect class="bar-p-hi" x="560" y="13" width="12" height="12" rx="2"/>
-			<text class="t-xs t-m" x="578" y="23">合法子集 V_valid</text>
-			<rect class="bar-p" x="688" y="13" width="12" height="12" rx="2"/>
+			<rect class="f-ok" x="560" y="13" width="12" height="12" rx="2"/>
+			<text class="t-xs t-ok" x="578" y="23">合法子集 V_valid</text>
+			<rect class="f-bd" x="688" y="13" width="12" height="12" rx="2" opacity="0.65"/>
 			<text class="t-xs t-m" x="706" y="23">非法 Token</text>
 			<rect class="zone" x="16" y="38" width="788" height="126" rx="10"/>
 			<text class="t-kicker" x="32" y="60">① MODEL LOGITS · 模型前向原始打分 zᵢ</text>
 			<rect class="zone" x="16" y="222" width="788" height="126" rx="10"/>
-			<text class="t-kicker" x="32" y="244">③ MASKED SAMPLING · 掩码重归一化后的采样分布 P_masked</text>
-			<rect class="bar-p-hi" x="128" y="84" width="44" height="50" rx="2"/>
-			<text class="t-mono t-b" x="150" y="152" text-anchor="middle">"</text>
-			<rect class="bar-p-hi" x="236" y="106" width="44" height="28" rx="2"/>
-			<text class="t-mono t-b" x="258" y="152" text-anchor="middle">n</text>
-			<rect class="bar-p" x="344" y="68" width="44" height="66" rx="2"/>
-			<text class="t-mono t-b" x="366" y="152" text-anchor="middle">5</text>
+			<text class="t-kicker t-ok" x="32" y="244">③ MASKED SAMPLING · 掩码重归一化后的采样分布 P_masked</text>
+			<rect class="f-ok" x="128" y="84" width="44" height="50" rx="2"/>
+			<text class="t-mono t-b t-ok" x="150" y="152" text-anchor="middle">"</text>
+			<rect class="f-ok" x="236" y="106" width="44" height="28" rx="2"/>
+			<text class="t-mono t-b t-ok" x="258" y="152" text-anchor="middle">n</text>
+			<rect class="f-bd" x="344" y="68" width="44" height="66" rx="2" opacity="0.65"/>
+			<text class="t-mono t-b t-bd" x="366" y="152" text-anchor="middle">5</text>
 			<rect class="bar-p" x="452" y="118" width="44" height="16" rx="2"/>
 			<text class="t-mono t-b" x="474" y="152" text-anchor="middle">{</text>
 			<rect class="bar-p" x="560" y="122" width="44" height="12" rx="2"/>
@@ -387,15 +382,15 @@ $$\tilde{z}_i^{(t)} = \begin{cases} z_i^{(t)}, & i \in \mathcal{V}_{\text{valid}
 			<rect class="bar-p" x="668" y="96" width="44" height="38" rx="2"/>
 			<text class="t-mono t-b" x="690" y="152" text-anchor="middle">以</text>
 			<path class="ln-soft" d="M92 134L748 134"/>
-			<path class="ln-br" d="M410 164L410 218" marker-end="url(#pe-ah-mk-br)"/>
-			<rect class="lbl-chip" x="210" y="179" width="400" height="24" rx="12"/>
-			<text class="t-xs t-b t-br" x="410" y="195" text-anchor="middle">② 文法掩码：非法 Token z̃ᵢ = −∞，仅在 V_valid 内重算 softmax</text>
-			<rect class="bar-p-hi" x="128" y="256" width="44" height="62" rx="2"/>
-			<text class="t-mono t-b" x="150" y="336" text-anchor="middle">"</text>
-			<rect class="bar-p-hi" x="236" y="300" width="44" height="18" rx="2"/>
-			<text class="t-mono t-b" x="258" y="336" text-anchor="middle">n</text>
-			<rect class="bar-p" x="344" y="314" width="44" height="4" rx="1.5" opacity="0.45"/>
-			<text class="t-xs t-m" x="366" y="306" text-anchor="middle">−∞ → 0</text>
+			<path class="ln-model" d="M410 164L410 218" marker-end="url(#pe-ah-mk-mod)"/>
+			<rect class="r-model" x="210" y="179" width="400" height="24" rx="12"/>
+			<text class="t-xs t-b t-model" x="410" y="195" text-anchor="middle">② 文法掩码：非法 Token z̃ᵢ = −∞，仅在 V_valid 内重算 softmax</text>
+			<rect class="f-ok" x="128" y="256" width="44" height="62" rx="2"/>
+			<text class="t-mono t-b t-ok" x="150" y="336" text-anchor="middle">"</text>
+			<rect class="f-ok" x="236" y="300" width="44" height="18" rx="2"/>
+			<text class="t-mono t-b t-ok" x="258" y="336" text-anchor="middle">n</text>
+			<rect class="f-bd" x="344" y="314" width="44" height="4" rx="1.5" opacity="0.45"/>
+			<text class="t-xs t-bd" x="366" y="306" text-anchor="middle">−∞ → 0</text>
 			<text class="t-mono t-m" x="366" y="336" text-anchor="middle">5</text>
 			<rect class="bar-p" x="452" y="314" width="44" height="4" rx="1.5" opacity="0.45"/>
 			<text class="t-xs t-m" x="474" y="306" text-anchor="middle">−∞ → 0</text>
@@ -429,7 +424,7 @@ $$\tilde{z}_i^{(t)} = \begin{cases} z_i^{(t)}, & i \in \mathcal{V}_{\text{valid}
 
 **Schema 管的是输出形状，不管事实真假。** 哪怕 JSON 解析零报错，模型依然可能在合法的字符串位置填进算错的数字或原文没写的指标；事实对不对，还得靠原文对照、业务校验和退路设计来把关。
 
-### 代码层兜底容错
+### 代码兜底
 
 碰上不支持受限解码的旧模型或第三方网关，宿主代码可以按代价从低到高准备三级兜底：
 
@@ -439,11 +434,11 @@ $$\tilde{z}_i^{(t)} = \begin{cases} z_i^{(t)}, & i \in \mathcal{V}_{\text{valid}
 
 ---
 
-## 推理引导与流程拆分
+## 推理拆分
 
 当任务从单份提取升级为「拉取两期财报、对齐单位再算环比变化」，光把输出格式写死就不够了。这里其实是两件经常被混在一起的事：**引导推理**管模型怎么把复杂思考摊成中间步骤，**拆分流程**管多步执行的控制权放在提示词文本里，还是放在确定性的代码里。
 
-### 引导推理：把单步计算展开成中间步骤
+### 引导推理
 
 让模型直接吐答案时，它必须在单次前向网络的固定深度内同时做完理解、换算和定结论。思维链（CoT）的核心做法，是把原本直出的 $P_\theta(a \mid q)$ 展开成带中间推理过程 $r$ 的边际分布：[13]
 
@@ -458,58 +453,59 @@ $$P_\theta(a \mid q) = \sum_{r} P_\theta(a \mid q, r)\, P_\theta(r \mid q)$$
 			<desc id="pe-d-reason">三列对称展示思维链、自洽性与思维树的计算结构：思维链为单一路径顺序展开；自洽性并行采样多条推理路径并对结果做多数投票；思维树每步展开多个候选并评估剪枝，走不通时回溯。</desc>
 			<defs>
 				<marker id="pe-ah-rs-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="pe-ah-rs-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-rs-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-rs-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="16" width="252" height="264" rx="10"/>
-			<text class="t-kicker" x="32" y="38">01 · CHAIN-OF-THOUGHT</text>
+			<text class="t-kicker t-model" x="32" y="38">01 · CHAIN-OF-THOUGHT</text>
 			<text class="t-s t-b" x="32" y="58">思维链（CoT）</text>
-			<rect class="card" x="72" y="76" width="140" height="30" rx="6"/>
-			<text class="t-xs t-b" x="142" y="95" text-anchor="middle">输入问题 q</text>
+			<rect class="r-user" x="72" y="76" width="140" height="30" rx="6"/>
+			<text class="t-xs t-b t-ink" x="142" y="95" text-anchor="middle">输入问题 q</text>
 			<path class="ln" d="M142 106L142 122" marker-end="url(#pe-ah-rs-m)"/>
-			<rect class="card-accent" x="56" y="124" width="172" height="44" rx="6"/>
-			<text class="t-xs t-b t-br" x="142" y="143" text-anchor="middle">显式中间步骤 r₁ → r₂</text>
+			<rect class="r-model" x="56" y="124" width="172" height="44" rx="6"/>
+			<text class="t-xs t-b t-model" x="142" y="143" text-anchor="middle">显式中间步骤 r₁ → r₂</text>
 			<text class="t-xs t-m" x="142" y="159" text-anchor="middle">线性分摊前向计算</text>
-			<path class="ln-br" d="M142 168L142 186" marker-end="url(#pe-ah-rs-br)"/>
-			<rect class="card" x="72" y="190" width="140" height="30" rx="6"/>
-			<text class="t-xs t-b" x="142" y="209" text-anchor="middle">最终答案 a</text>
+			<path class="ln-model" d="M142 168L142 186" marker-end="url(#pe-ah-rs-mod)"/>
+			<rect class="r-ok" x="72" y="190" width="140" height="30" rx="6"/>
+			<text class="t-xs t-b t-ok" x="142" y="209" text-anchor="middle">最终答案 a</text>
 			<text class="t-xs t-m" x="142" y="246" text-anchor="middle">单路径 · 1 次调用</text>
 			<text class="t-xs t-m" x="142" y="264" text-anchor="middle">代价：输出长度增加 |r|</text>
 			<rect class="zone" x="284" y="16" width="252" height="264" rx="10"/>
-			<text class="t-kicker" x="300" y="38">02 · SELF-CONSISTENCY</text>
+			<text class="t-kicker t-ctx" x="300" y="38">02 · SELF-CONSISTENCY</text>
 			<text class="t-s t-b" x="300" y="58">自洽性（多路采样投票）</text>
-			<rect class="card" x="300" y="132" width="44" height="32" rx="6"/>
-			<text class="t-xs t-b" x="322" y="152" text-anchor="middle">q</text>
+			<rect class="r-user" x="300" y="132" width="44" height="32" rx="6"/>
+			<text class="t-xs t-b t-ink" x="322" y="152" text-anchor="middle">q</text>
 			<path class="ln" d="M344 142C356 142 356 96 368 96" marker-end="url(#pe-ah-rs-m)"/>
 			<path class="ln" d="M344 148L368 148" marker-end="url(#pe-ah-rs-m)"/>
 			<path class="ln" d="M344 154C356 154 356 200 368 200" marker-end="url(#pe-ah-rs-m)"/>
-			<rect class="card" x="372" y="80" width="76" height="32" rx="6"/>
-			<text class="t-xs" x="410" y="100" text-anchor="middle">路径 1 → 18</text>
-			<rect class="card" x="372" y="132" width="76" height="32" rx="6"/>
-			<text class="t-xs" x="410" y="152" text-anchor="middle">路径 2 → 18</text>
-			<rect class="card-soft dash" x="372" y="184" width="76" height="32" rx="6"/>
+			<rect class="r-ctx" x="372" y="80" width="76" height="32" rx="6"/>
+			<text class="t-xs t-ink" x="410" y="100" text-anchor="middle">路径 1 → 18</text>
+			<rect class="r-ctx" x="372" y="132" width="76" height="32" rx="6"/>
+			<text class="t-xs t-ink" x="410" y="152" text-anchor="middle">路径 2 → 18</text>
+			<rect class="r-bd-soft dash" x="372" y="184" width="76" height="32" rx="6"/>
 			<text class="t-xs t-m" x="410" y="204" text-anchor="middle">路径 3 → 26</text>
-			<path class="ln-br" d="M448 96C458 96 458 136 468 136" marker-end="url(#pe-ah-rs-br)"/>
-			<path class="ln-br" d="M448 148L468 148" marker-end="url(#pe-ah-rs-br)"/>
+			<path class="ln-ok" d="M448 96C458 96 458 136 468 136" marker-end="url(#pe-ah-rs-ok)"/>
+			<path class="ln-ok" d="M448 148L468 148" marker-end="url(#pe-ah-rs-ok)"/>
 			<path class="ln" d="M448 200C458 200 458 160 468 160" marker-end="url(#pe-ah-rs-m)"/>
-			<rect class="card-accent" x="472" y="114" width="52" height="68" rx="6"/>
-			<text class="t-xs t-b t-br" x="498" y="143" text-anchor="middle">投票</text>
-			<text class="t-xs t-b" x="498" y="162" text-anchor="middle">18</text>
+			<rect class="r-ok" x="472" y="114" width="52" height="68" rx="6"/>
+			<text class="t-xs t-b t-ok" x="498" y="143" text-anchor="middle">投票</text>
+			<text class="t-xs t-b t-ink" x="498" y="162" text-anchor="middle">18</text>
 			<text class="t-xs t-m" x="410" y="246" text-anchor="middle">独立采样 N 路取多数</text>
 			<text class="t-xs t-m" x="410" y="264" text-anchor="middle">代价：调用与输出按 O(N) 放大</text>
 			<rect class="zone" x="552" y="16" width="252" height="264" rx="10"/>
-			<text class="t-kicker" x="568" y="38">03 · TREE OF THOUGHTS</text>
+			<text class="t-kicker t-obs" x="568" y="38">03 · TREE OF THOUGHTS</text>
 			<text class="t-s t-b" x="568" y="58">思维树（ToT）</text>
-			<rect class="card" x="568" y="128" width="40" height="32" rx="6"/>
-			<text class="t-xs t-b" x="588" y="148" text-anchor="middle">q</text>
-			<path class="ln-br" d="M608 138C620 138 620 98 632 98" marker-end="url(#pe-ah-rs-br)"/>
+			<rect class="r-user" x="568" y="128" width="40" height="32" rx="6"/>
+			<text class="t-xs t-b t-ink" x="588" y="148" text-anchor="middle">q</text>
+			<path class="ln-ok" d="M608 138C620 138 620 98 632 98" marker-end="url(#pe-ah-rs-ok)"/>
 			<path class="ln" d="M608 150C620 150 620 184 632 184" marker-end="url(#pe-ah-rs-m)"/>
-			<rect class="card-accent" x="636" y="82" width="66" height="32" rx="6"/>
-			<text class="t-xs t-b t-br" x="669" y="102" text-anchor="middle">分支 A 高</text>
-			<rect class="card-soft dash" x="636" y="168" width="66" height="32" rx="6"/>
-			<text class="t-xs t-m" x="669" y="188" text-anchor="middle">分支 B 剪</text>
-			<path class="ln-br" d="M702 98L724 98" marker-end="url(#pe-ah-rs-br)"/>
-			<rect class="card" x="728" y="82" width="62" height="32" rx="6"/>
-			<text class="t-xs t-b" x="759" y="102" text-anchor="middle">展开 → a</text>
+			<rect class="r-ok" x="636" y="82" width="66" height="32" rx="6"/>
+			<text class="t-xs t-b t-ok" x="669" y="102" text-anchor="middle">分支 A 高</text>
+			<rect class="r-bd-soft dash" x="636" y="168" width="66" height="32" rx="6"/>
+			<text class="t-xs t-bd" x="669" y="188" text-anchor="middle">分支 B 剪</text>
+			<path class="ln-ok" d="M702 98L724 98" marker-end="url(#pe-ah-rs-ok)"/>
+			<rect class="r-model" x="728" y="82" width="62" height="32" rx="6"/>
+			<text class="t-xs t-b t-ink" x="759" y="102" text-anchor="middle">展开 → a</text>
 			<path class="ln dash" d="M669 200L669 218L588 218L588 164" marker-end="url(#pe-ah-rs-m)"/>
 			<rect class="lbl-chip" x="596" y="207" width="66" height="20" rx="10"/>
 			<text class="t-xs t-m" x="629" y="221" text-anchor="middle">回溯换枝</text>
@@ -535,7 +531,7 @@ $$P_{\text{maj}}(N) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k}\, p^{k}(1-p)^{
 
 只要 $p > 0.5$，$P_{\text{maj}}(N)$ 就会随 $N$ 增大严格逼近 $1$，这是多路投票能稳步提准的根本原因；反过来，如果提示词本身有系统性误导导致 $p < 0.5$，盲目加大 $N$ 不光白花 $N$ 倍开销，还会把错误答案投得更稳。
 
-### 拆分流程：把控制权交给提示词还是代码
+### 流程拆分
 
 推理决定模型“怎么想”，流程拆分决定“按什么顺序做、哪一步由代码把关”。按控制权从模型向宿主代码一步步转移，常见有三种做法：
 
@@ -551,7 +547,7 @@ $$P_{\text{maj}}(N) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k}\, p^{k}(1-p)^{
 
 ---
 
-## 提示注入与权限防线
+## 提示注入防线
 
 提示注入（Prompt Injection）的根子在大语言模型的统一输入机制上：系统指令和外部待处理材料最后会拼进同一条 Token 序列里一起算注意力，攻击者就趁机诱导模型把低信任数据当成高优先级指令去执行。[18]
 
@@ -568,72 +564,75 @@ OWASP 在 2025 版大模型十大风险里把提示注入排在首位（LLM01）
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 304" role="img" aria-labelledby="pe-t-inject pe-d-inject">
+		<svg viewBox="0 0 920 356" role="img" aria-labelledby="pe-t-inject pe-d-inject">
 			<title id="pe-t-inject">提示注入路径与防线边界</title>
-			<desc id="pe-d-inject">左侧为不可信输入域，包含直接注入的用户输入与间接注入的外部内容；中间为提示与模型域，输入校验、结构隔离与提示加固只降低攻击成功率；右侧为宿主运行时硬防线域，包含输出过滤校验、最小权限与高危审批拦截以及真实外部工具，工具返回值回流到左侧形成闭环。</desc>
+			<desc id="pe-d-inject">以纵深防线剖面展示提示注入的成因与五层防御强弱：左侧用户输入（直接注入）与外部文档网页（间接注入）两股不可信来流汇入同一条混合序列；中间经过输入清洗、结构隔离与提示加固等虚线多孔软滤网，只降概率但仍有漏网注入穿透进入模型双环；右侧立起宿主运行时硬防线——先经输出过滤，再撞上品牌色实线双层硬墙（最小权限盾与高危人工审批），最后才触达真实外部环境，外部工具返回值沿底弧回流至外部材料区再次构成间接注入路径。</desc>
 			<defs>
 				<marker id="pe-ah-ij-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="pe-ah-ij-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-ij-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-ij-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone-subtle dash" x="16" y="16" width="184" height="222" rx="10"/>
-			<text class="t-kicker" x="30" y="38">UNTRUSTED INPUT</text>
-			<rect class="zone" x="234" y="16" width="248" height="222" rx="10"/>
-			<text class="t-kicker" x="248" y="38">MODEL DOMAIN · 降概率缓解</text>
-			<rect class="zone" x="520" y="16" width="284" height="222" rx="10"/>
-			<text class="t-kicker" x="536" y="38">HOST RUNTIME · 代码硬防线</text>
-			<path class="ln" d="M186 72L246 72" marker-end="url(#pe-ah-ij-m)"/>
-			<path class="ln" d="M186 174L204 174Q212 174 212 166L212 80Q212 72 220 72"/>
-			<path class="ln" d="M358 94L358 108" marker-end="url(#pe-ah-ij-m)"/>
-			<path class="ln" d="M358 160L358 174" marker-end="url(#pe-ah-ij-m)"/>
-			<path class="ln-br" d="M466 200L494 200Q501 200 501 193L501 79Q501 72 508 72L534 72" marker-end="url(#pe-ah-ij-br)"/>
-			<path class="ln-br" d="M662 94L662 108" marker-end="url(#pe-ah-ij-br)"/>
-			<path class="ln-br" d="M662 160L662 174" marker-end="url(#pe-ah-ij-br)"/>
-			<path class="ln dash" d="M662 222L662 268L108 268L108 202" marker-end="url(#pe-ah-ij-m)"/>
-			<rect class="card-soft" x="30" y="50" width="156" height="48" rx="6"/>
-			<text class="t-s t-b" x="108" y="72" text-anchor="middle">用户输入</text>
-			<text class="t-xs t-m" x="108" y="88" text-anchor="middle">直接注入来源</text>
-			<rect class="card-soft" x="30" y="150" width="156" height="48" rx="6"/>
-			<text class="t-s t-b" x="108" y="172" text-anchor="middle">外部文档 / 网页</text>
-			<text class="t-xs t-m" x="108" y="188" text-anchor="middle">间接注入来源</text>
-			<rect class="card" x="250" y="50" width="216" height="44" rx="6"/>
-			<text class="t-s t-b" x="358" y="70" text-anchor="middle">① 输入校验与清洗</text>
-			<text class="t-xs t-m" x="358" y="85" text-anchor="middle">规则过滤已知覆盖模式</text>
-			<rect class="card-soft dash" x="250" y="112" width="216" height="48" rx="6"/>
-			<text class="t-s t-b" x="358" y="133" text-anchor="middle">② 结构隔离 + ③ 提示加固</text>
-			<text class="t-xs t-m" x="358" y="149" text-anchor="middle">靠模型遵从 · 只降成功率</text>
-			<rect class="card" x="250" y="178" width="216" height="44" rx="6"/>
-			<text class="t-s t-b" x="358" y="198" text-anchor="middle">模型前向推理</text>
-			<text class="t-xs t-m" x="358" y="213" text-anchor="middle">产出文本或工具调用请求</text>
-			<rect class="card" x="538" y="50" width="248" height="44" rx="6"/>
-			<text class="t-s t-b" x="662" y="70" text-anchor="middle">④ 输出过滤与一致性校验</text>
-			<text class="t-xs t-m" x="662" y="85" text-anchor="middle">拦截格式异常与敏感泄露</text>
-			<rect class="card-accent" x="538" y="112" width="248" height="48" rx="6"/>
-			<text class="t-s t-b t-br" x="662" y="133" text-anchor="middle">⑤ 最小权限与高危审批</text>
-			<text class="t-xs t-m" x="662" y="149" text-anchor="middle">不依赖识破攻击 · 锁死损害上限</text>
-			<rect class="card" x="538" y="178" width="248" height="44" rx="6"/>
-			<text class="t-s t-b" x="662" y="198" text-anchor="middle">真实工具与外部环境</text>
-			<text class="t-xs t-m" x="662" y="213" text-anchor="middle">读写文件 · 调用外部服务</text>
-			<rect class="lbl-chip" x="266" y="256" width="288" height="24" rx="12"/>
-			<text class="t-xs t-m" x="410" y="272" text-anchor="middle">工具返回值带来源标签回流，构成间接注入路径</text>
-			<text class="t-xs t-m" x="410" y="298" text-anchor="middle">实线卡片由代码与运行环境强制执行 · 虚线卡片依赖模型自觉遵从</text>
+			<text class="t-kicker t-bd" x="24" y="28">UNTRUSTED INPUT · 不可信入口</text>
+			<text class="t-kicker t-wn" x="234" y="28">MODEL DOMAIN · 软滤网（降概率）</text>
+			<text class="t-kicker t-ok" x="570" y="28">HOST RUNTIME · 代码硬墙（锁上限）</text>
+			<circle class="r-user" cx="76" cy="96" r="22"/>
+			<g transform="translate(68 88)">
+				<circle class="ico ico-user" cx="8" cy="5" r="3.2"/>
+				<path class="ico ico-user" d="M2.5 14.5C3.2 11.4 5.3 9.8 8 9.8C10.7 9.8 12.8 11.4 13.5 14.5"/>
+			</g>
+			<text class="t-xs t-sb" x="76" y="136" text-anchor="middle">用户输入</text>
+			<text class="t-xs t-m" x="76" y="152" text-anchor="middle">直接注入来源</text>
+			<path class="r-bd-soft" d="M56 196H86L98 208V248H56Z"/>
+			<path class="ln-soft" d="M86 196V208H98"/>
+			<line class="ln-soft" x1="64" y1="220" x2="90" y2="220"/>
+			<line class="ln-soft" x1="64" y1="231" x2="86" y2="231"/>
+			<text class="t-xs t-sb" x="76" y="268" text-anchor="middle">外部文档 / 网页</text>
+			<text class="t-xs t-bd" x="76" y="284" text-anchor="middle">间接注入来源</text>
+			<path class="ln" d="M104 96C152 96 156 158 204 158"/>
+			<path class="ln-bd" d="M104 222C152 222 156 174 204 174"/>
+			<path class="ln" d="M204 166H412" marker-end="url(#pe-ah-ij-m)"/>
+			<rect class="r-wn dash" x="236" y="76" width="54" height="176" rx="10"/>
+			<text class="t-xs t-sb t-wn" x="263" y="102" text-anchor="middle">①</text>
+			<text class="t-xs t-ink" x="263" y="122" text-anchor="middle">输入</text>
+			<text class="t-xs t-ink" x="263" y="138" text-anchor="middle">清洗</text>
+			<text class="t-xs t-m" x="263" y="218" text-anchor="middle">可绕过</text>
+			<rect class="r-wn dash" x="316" y="76" width="66" height="176" rx="10"/>
+			<text class="t-xs t-sb t-wn" x="349" y="102" text-anchor="middle">② ③</text>
+			<text class="t-xs t-ink" x="349" y="122" text-anchor="middle">标签隔离</text>
+			<text class="t-xs t-ink" x="349" y="138" text-anchor="middle">提示加固</text>
+			<text class="t-xs t-m" x="349" y="218" text-anchor="middle">靠自觉</text>
+			<circle class="r-model" cx="464" cy="166" r="44"/>
+			<circle class="r-model-ring" cx="464" cy="166" r="32"/>
+			<text class="t-s t-b t-ink" x="464" y="162" text-anchor="middle">模型推理</text>
+			<text class="t-xs t-m" x="464" y="179" text-anchor="middle">指令数据混算</text>
+			<path class="ln" d="M512 166H566" marker-end="url(#pe-ah-ij-m)"/>
+			<rect class="r-obs" x="572" y="96" width="64" height="140" rx="10"/>
+			<text class="t-xs t-b t-obs" x="604" y="124" text-anchor="middle">④</text>
+			<text class="t-xs t-sb t-ink" x="604" y="146" text-anchor="middle">输出</text>
+			<text class="t-xs t-sb t-ink" x="604" y="162" text-anchor="middle">过滤</text>
+			<text class="t-xs t-m" x="604" y="206" text-anchor="middle">防泄露</text>
+			<path class="ln-ok" d="M642 166H674" marker-end="url(#pe-ah-ij-ok)"/>
+			<rect class="r-ok" x="680" y="64" width="102" height="204" rx="12"/>
+			<path class="card" d="M731 82L751 90V105C751 117 742 125 731 129C720 125 711 117 711 105V90Z"/>
+			<path class="ico ico-ok" d="M725 106L729 110L738 101"/>
+			<text class="t-xs t-b t-ok" x="731" y="152" text-anchor="middle">⑤ 硬防线</text>
+			<text class="t-xs t-sb t-ink" x="731" y="174" text-anchor="middle">最小权限</text>
+			<text class="t-xs t-sb t-ink" x="731" y="192" text-anchor="middle">高危审批</text>
+			<text class="t-xs t-m" x="731" y="232" text-anchor="middle">不靠识破攻击</text>
+			<text class="t-xs t-ok" x="731" y="248" text-anchor="middle">锁死损害上限</text>
+			<path class="ln-ok" d="M788 166H818" marker-end="url(#pe-ah-ij-ok)"/>
+			<path class="r-exec" d="M824 146V186C824 191 840 195 860 195C880 195 896 191 896 186V146Z"/>
+			<ellipse class="r-exec" cx="860" cy="146" rx="36" ry="8"/>
+			<text class="t-xs t-b t-ink" x="860" y="176" text-anchor="middle">真实环境</text>
+			<text class="t-xs t-m" x="860" y="216" text-anchor="middle">文件 · 外网</text>
+			<path class="ln-bd dash" d="M860 226V324H594M342 324H76V294" marker-end="url(#pe-ah-ij-bd)"/>
+			<text class="t-xs t-bd" x="468" y="328" text-anchor="middle">工具返回值带来源回流，再次构成间接注入面</text>
 		</svg>
 	</div>
-	<figcaption>示意：五层防线在数据流上的位置。真正的硬底线落在宿主侧的最小权限与高危审批，而不是提示词措辞。</figcaption>
+	<figcaption>示意：左侧虚线滤网只压低攻击成功率，右侧宿主最小权限与高危审批才是确定性硬墙；外部返回值回流又会形成新的间接注入面。</figcaption>
 </figure>
 
-把这五层按谁来执行、实际能拦住什么摆在一起，强弱一目了然：
-
-| 防御层 | 执行方 | 具体做法 | 实际效力与局限 |
-| --- | --- | --- | --- |
-| 输入校验 | 宿主代码 | 过滤明显的覆盖指令和异常控制字符 | 能拦住已知套路，换种自然语言说法还是容易绕过 |
-| 结构隔离 | 模型遵从 | 用成对标签包住外部材料，标清来源和不可信属性 | 减少指令与数据混淆，但属于概率性缓解 |
-| 提示加固 | 模型遵从 | 明写拒绝越权、改角色和套取系统指令；长上下文时首尾重申底线 | 只能压低攻击成功率，不能当安全兜底 |
-| 输出过滤 | 宿主代码 | 校验输出格式与业务一致性，工具返回写回上下文前先清洗 | 拦住明显的越权回复与部分回流污染，仍受限于规则覆盖面 |
-| 权限隔离 | 运行环境 | 按最小权限开放工具和数据范围，破坏性动作必须人工审批 | **确定性硬防线**：不指望模型或规则「看穿」攻击，直接封死损害范围 |
-
-**所有写在 Prompt 里的隔离和加固都只能压低攻击成功率，唯独宿主侧的最小权限与审批门禁才是确定性硬防线。** 报告抽取只需要读文件，压根不该给它挂写文件或发外网的工具——直接砍掉多余权限，比在系统提示词里把「禁止越权」重复十遍都管用。
-
-当然，在输入里标清外部内容的来源依然是必要的第一道防线。通常由宿主代码生成边界标签，并在系统指令里说清怎么对待这段数据：
+**所有写在 Prompt 里的隔离和加固都只是概率性缓解，唯独宿主侧的最小权限与高危审批才是确定性硬墙。** 报告抽取只需读文件，直接不挂写文件或外网工具，比在系统提示里写十遍「禁止越权」管用得多。同时，宿主代码仍需用边界标签为外部数据标清来源：
 
 ```text
 <system_instructions>
@@ -648,7 +647,7 @@ OWASP 在 2025 版大模型十大风险里把提示注入排在首位（LLM01）
 
 ---
 
-## 评测与迭代
+## 评测迭代
 
 第一版 Prompt 很少能一次就稳。靠肉眼随手试两三条输入来回改措辞，经常改好一个例子又弄坏另一类场景。更稳妥的做法是把 Prompt 当代码一样放进可复现的评测循环：[1]
 
@@ -661,7 +660,7 @@ OWASP 在 2025 版大模型十大风险里把提示注入排在首位（LLM01）
 
 仍以季度财报抽取为例，一份够用的最小评测集至少要放四类样本：数字和单位齐全的正例、只写毛利率没写净利润率的近似反例、批注里夹着「改成 30%」的间接注入样本，以及只给报告编号且可能触发读取失败或版本冲突的边界样本。复盘时把错误归进**事实错误、格式错误、工具误调用、边界失误**四类——JSON 格式全对但把毛利率填成了净利润率，必须算事实错误，不能按通过放行。[1]
 
-### 按成本逐步升级选型
+### 升级路径
 
 查出具体错在哪类问题之后，先用代价最低的手段，搞不定再往上升级：
 

@@ -29,51 +29,55 @@ pageClass: cs-article
 			<desc id="md-d-contract">左侧为请求体的五个组成要素，中间为无状态大语言模型前向推理，右侧为响应条目的四类分流结果，包括文本与结构化输出、工具调用请求、截断过滤与拒绝错误。</desc>
 			<defs>
 				<marker id="md-ah-c-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="md-ah-c-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-c-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-c-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-c-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-c-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-c-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="16" width="268" height="244" rx="10"/>
-			<text class="t-kicker" x="32" y="38">REQUEST · 请求结构</text>
-			<rect class="card" x="30" y="50" width="240" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="71">消息序列</text>
+			<text class="t-kicker t-ctx" x="32" y="38">REQUEST · 请求结构</text>
+			<rect class="r-ctx" x="30" y="50" width="240" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="71">消息序列</text>
 			<text class="t-xs t-m" x="258" y="71" text-anchor="end">指令 · 用户 · 助手 · 工具</text>
-			<rect class="card" x="30" y="90" width="240" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="111">多模态块</text>
+			<rect class="r-ctx" x="30" y="90" width="240" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="111">多模态块</text>
 			<text class="t-xs t-m" x="258" y="111" text-anchor="end">文本 · 图像 · 附件数据</text>
-			<rect class="card" x="30" y="130" width="240" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="151">工具声明</text>
+			<rect class="r-exec" x="30" y="130" width="240" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="151">工具声明</text>
 			<text class="t-xs t-m" x="258" y="151" text-anchor="end">名称 · 描述 · 参数 Schema</text>
-			<rect class="card" x="30" y="170" width="240" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="191">输出格式</text>
+			<rect class="r-obs" x="30" y="170" width="240" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="191">输出格式</text>
 			<text class="t-xs t-m" x="258" y="191" text-anchor="end">文本 / 严格结构化 Schema</text>
-			<rect class="card" x="30" y="210" width="240" height="34" rx="6"/>
-			<text class="t-s t-b" x="42" y="231">生成控制</text>
+			<rect class="r-model" x="30" y="210" width="240" height="34" rx="6"/>
+			<text class="t-s t-b t-ink" x="42" y="231">生成控制</text>
 			<text class="t-xs t-m" x="258" y="231" text-anchor="end">预算 · 采样 · 停止条件</text>
-			<path class="ln-br" d="M284 138L326 138" marker-end="url(#md-ah-c-br)"/>
-			<circle class="step-ring-br" cx="305" cy="118" r="9.5"/>
-			<text class="step-num-on" x="305" y="122" text-anchor="middle">1</text>
-			<rect class="card-accent" x="330" y="72" width="160" height="132" rx="10"/>
-			<text class="t-kicker t-br" x="410" y="96" text-anchor="middle">STATELESS API</text>
-			<text class="t-b" x="410" y="122" text-anchor="middle">LLM 前向推理</text>
+			<path class="ln-model" d="M284 138L326 138" marker-end="url(#md-ah-c-mod)"/>
+			<circle class="r-model" cx="305" cy="118" r="9.5"/>
+			<text class="step-num t-model" x="305" y="122" text-anchor="middle">1</text>
+			<rect class="r-model" x="330" y="72" width="160" height="132" rx="10"/>
+			<text class="t-kicker t-model" x="410" y="96" text-anchor="middle">STATELESS API</text>
+			<text class="t-b t-ink" x="410" y="122" text-anchor="middle">LLM 前向推理</text>
 			<text class="t-math t-s" x="410" y="148" text-anchor="middle">y ~ P<tspan class="t-m" dy="3" font-size="9.5">θ</tspan><tspan dy="-3">(y | x)</tspan></text>
 			<text class="t-xs t-m" x="410" y="176" text-anchor="middle">仅读取当次输入</text>
 			<text class="t-xs t-m" x="410" y="192" text-anchor="middle">不更新权重 · 不触发副作用</text>
-			<path class="ln" d="M490 112C514 112 514 68 542 68" marker-end="url(#md-ah-c-m)"/>
-			<path class="ln-br" d="M490 130C516 130 516 122 542 122" marker-end="url(#md-ah-c-br)"/>
-			<path class="ln" d="M490 148C516 148 516 176 542 176" marker-end="url(#md-ah-c-m)"/>
-			<path class="ln dash" d="M490 166C514 166 514 230 542 230" marker-end="url(#md-ah-c-m)"/>
+			<path class="ln-ok" d="M490 112C514 112 514 68 542 68" marker-end="url(#md-ah-c-ok)"/>
+			<path class="ln-exec" d="M490 130C516 130 516 122 542 122" marker-end="url(#md-ah-c-exec)"/>
+			<path class="ln-wn" d="M490 148C516 148 516 176 542 176" marker-end="url(#md-ah-c-wn)"/>
+			<path class="ln-bd dash" d="M490 166C514 166 514 230 542 230" marker-end="url(#md-ah-c-bd)"/>
 			<rect class="zone-subtle dash" x="530" y="16" width="274" height="244" rx="10"/>
 			<text class="t-kicker" x="546" y="38">RESPONSE DISPATCH · 响应分流</text>
-			<rect class="card" x="546" y="48" width="244" height="40" rx="6"/>
-			<text class="t-s t-b" x="558" y="66">文本 / 结构化输出</text>
+			<rect class="r-ok" x="546" y="48" width="244" height="40" rx="6"/>
+			<text class="t-s t-b t-ok" x="558" y="66">文本 / 结构化输出</text>
 			<text class="t-xs t-m" x="558" y="81">解析校验后返回，不自动证明事实真实</text>
-			<rect class="card-accent" x="546" y="100" width="244" height="44" rx="6"/>
-			<text class="t-s t-b t-br" x="558" y="118">工具调用请求（tool_call）</text>
+			<rect class="r-exec" x="546" y="100" width="244" height="44" rx="6"/>
+			<text class="t-s t-b t-exec" x="558" y="118">工具调用请求（tool_call）</text>
 			<text class="t-xs t-m" x="558" y="135">交宿主校验、授权并执行，结果回填</text>
-			<rect class="card-soft" x="546" y="156" width="244" height="40" rx="6"/>
-			<text class="t-s t-b" x="558" y="174">截断 / 过滤（incomplete）</text>
+			<rect class="r-wn" x="546" y="156" width="244" height="40" rx="6"/>
+			<text class="t-s t-b t-wn" x="558" y="174">截断 / 过滤（incomplete）</text>
 			<text class="t-xs t-m" x="558" y="189">触达上限或策略拦截，不得视作完成</text>
-			<rect class="card-soft" x="546" y="208" width="244" height="40" rx="6"/>
-			<text class="t-s t-b" x="558" y="226">拒绝 / 传输层报错</text>
+			<rect class="r-bd" x="546" y="208" width="244" height="40" rx="6"/>
+			<text class="t-s t-b t-bd" x="558" y="226">拒绝 / 传输层报错</text>
 			<text class="t-xs t-m" x="558" y="241">显式走失败与重试判定分支</text>
 			<text class="t-xs t-m" x="410" y="282" text-anchor="middle">模型调用只完成条件映射 · 权限控制、外部执行与结果验收始终留在宿主侧</text>
 		</svg>
@@ -81,7 +85,7 @@ pageClass: cs-article
 	<figcaption>示意：模型调用的请求结构与响应分流边界。一次响应可能同时包含多类条目，应用须先校验结束状态，再按条目类型分派处理。</figcaption>
 </figure>
 
-### 消息角色与指令层级
+### 消息角色
 
 按信任来源与职责，消息列表在主流协议中通常划分四类角色：[1]
 
@@ -94,7 +98,7 @@ pageClass: cs-article
 
 多模态输入同样遵守显式提交原则。图片或文档只有在完成编码上传、或提供服务端可拉取的引用后才会进入模型视野；仅在消息文本里写入本地路径字符串，模型无从读取对应文件。连续追问涉及前序图片时，也必须确保该图像块或足够支撑判断的观测仍保留在当次输入中。
 
-### 工具参数与输出格式两份 Schema
+### 两类 Schema
 
 请求中常常同时出现两份 JSON Schema，二者各自约束不同阶段的行为，不能混为一谈：[1][2]
 
@@ -105,7 +109,7 @@ pageClass: cs-article
 
 ---
 
-## 响应语义与流式输出
+## 响应输出
 
 拿到响应后，应用不能直接读取首个文本字段了事。传输层错误（超时、限流、网络中断）与模型层结束状态分属不同故障域；即使 HTTP 请求成功，响应内部仍可能同时包含推理条目、自然语言文本与多个并发工具调用，且必须先核验终止原因（`finish_reason` / `stop_reason`）：
 
@@ -118,7 +122,7 @@ pageClass: cs-article
 
 截断状态在工程中最容易被漏检。被 `max_tokens` 拦腰截断的文本有时恰好停在句号附近，表面看似完整，实则丢失了后半段关键结论，若放行进入下游流水线会引发隐蔽错误。
 
-### 流式响应的处理要点
+### 流式处理
 
 非流式调用等待整段响应生成完毕后一次性返回；流式调用则通过 SSE（服务端推送事件）等通道持续推送增量事件。流式输出改善了交互体验，但也把组装与状态判定的责任前移到了客户端：[3][4]
 
@@ -129,49 +133,51 @@ pageClass: cs-article
 			<desc id="md-d-stream">左侧展示按序到达的 SSE 增量事件流并标注首可见正文时间 TTFT 与总耗时；中间展示客户端按条目 ID 汇集文本与工具参数碎片；右侧展示终止状态门禁，正常结束才允许反序列化并进入执行，截断或断连则阻断半成品。</desc>
 			<defs>
 				<marker id="md-ah-s-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="md-ah-s-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-s-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-s-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-s-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="16" width="248" height="206" rx="10"/>
 			<text class="t-kicker" x="32" y="38">SSE EVENT STREAM · 增量事件流</text>
 			<rect class="tok" x="30" y="50" width="220" height="26" rx="4"/>
 			<text class="t-xs t-mono" x="40" y="67">e1: response.created</text>
-			<rect class="tok-hi" x="30" y="82" width="220" height="26" rx="4"/>
-			<text class="t-xs t-mono t-br" x="40" y="99">e2: text_delta  (TTFT)</text>
+			<rect class="r-obs" x="30" y="82" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono t-obs" x="40" y="99">e2: text_delta  (TTFT)</text>
 			<rect class="tok" x="30" y="114" width="220" height="26" rx="4"/>
 			<text class="t-xs t-mono" x="40" y="131">e3: args_delta  '{"id":'</text>
 			<rect class="tok" x="30" y="146" width="220" height="26" rx="4"/>
 			<text class="t-xs t-mono" x="40" y="163">e4: args_delta  '"ORD-8"}'</text>
-			<rect class="tok-hi" x="30" y="178" width="220" height="26" rx="4"/>
-			<text class="t-xs t-mono t-br" x="40" y="195">e5: done (stop_reason)</text>
-			<path class="ln-br" d="M264 119L302 119" marker-end="url(#md-ah-s-br)"/>
-			<circle class="step-ring-br" cx="283" cy="100" r="9"/>
-			<text class="step-num-on" x="283" y="104" text-anchor="middle">1</text>
-			<rect class="card" x="306" y="34" width="186" height="170" rx="8"/>
-			<text class="t-kicker" x="320" y="55">CLIENT BUFFER</text>
-			<text class="t-b" x="320" y="75">按条目 ID 汇集缓冲</text>
-			<rect class="card-soft" x="320" y="90" width="158" height="44" rx="6"/>
+			<rect class="r-ok" x="30" y="178" width="220" height="26" rx="4"/>
+			<text class="t-xs t-mono t-ok" x="40" y="195">e5: done (stop_reason)</text>
+			<path class="ln-ctx" d="M264 119L302 119" marker-end="url(#md-ah-s-ctx)"/>
+			<circle class="r-ctx-hi" cx="283" cy="100" r="9"/>
+			<text class="step-num t-ctx" x="283" y="104" text-anchor="middle">1</text>
+			<rect class="r-ctx" x="306" y="34" width="186" height="170" rx="8"/>
+			<text class="t-kicker t-ctx" x="320" y="55">CLIENT BUFFER</text>
+			<text class="t-b t-ink" x="320" y="75">按条目 ID 汇集缓冲</text>
+			<rect class="card" x="320" y="90" width="158" height="44" rx="6"/>
 			<text class="t-xs t-sb" x="330" y="108">文本缓冲（即时渲染）</text>
 			<text class="t-xs t-m" x="330" y="124">边收边显不等于完整结束</text>
-			<rect class="card-soft" x="320" y="144" width="158" height="46" rx="6"/>
+			<rect class="card" x="320" y="144" width="158" height="46" rx="6"/>
 			<text class="t-xs t-sb" x="330" y="162">参数 / JSON 缓冲</text>
 			<text class="t-xs t-m" x="330" y="178">片段阶段不解析、不执行</text>
-			<path class="ln-br" d="M492 119L530 119" marker-end="url(#md-ah-s-br)"/>
-			<circle class="step-ring-br" cx="511" cy="100" r="9"/>
-			<text class="step-num-on" x="511" y="104" text-anchor="middle">2</text>
-			<rect class="card-accent" x="534" y="54" width="106" height="130" rx="10"/>
-			<text class="t-kicker t-br" x="587" y="80" text-anchor="middle">GATE</text>
-			<text class="t-b" x="587" y="104" text-anchor="middle">终止门禁</text>
+			<path class="ln-ctx" d="M492 119L530 119" marker-end="url(#md-ah-s-ctx)"/>
+			<circle class="r-ctx-hi" cx="511" cy="100" r="9"/>
+			<text class="step-num t-ctx" x="511" y="104" text-anchor="middle">2</text>
+			<rect class="r-model" x="534" y="54" width="106" height="130" rx="10"/>
+			<text class="t-kicker t-model" x="587" y="80" text-anchor="middle">GATE</text>
+			<text class="t-b t-ink" x="587" y="104" text-anchor="middle">终止门禁</text>
 			<text class="t-xs t-m" x="587" y="128" text-anchor="middle">核验完成信号</text>
 			<text class="t-xs t-m" x="587" y="146" text-anchor="middle">与 stop_reason</text>
 			<text class="t-xs t-m" x="587" y="164" text-anchor="middle">检查连接完整</text>
-			<path class="ln-br" d="M640 94C658 94 658 76 676 76" marker-end="url(#md-ah-s-br)"/>
-			<path class="ln dash" d="M640 144C658 144 658 164 676 164" marker-end="url(#md-ah-s-m)"/>
-			<rect class="card" x="680" y="42" width="124" height="68" rx="8"/>
-			<text class="t-s t-b t-br" x="742" y="68" text-anchor="middle">正常完结</text>
+			<path class="ln-ok" d="M640 94C658 94 658 76 676 76" marker-end="url(#md-ah-s-ok)"/>
+			<path class="ln-bd dash" d="M640 144C658 144 658 164 676 164" marker-end="url(#md-ah-s-bd)"/>
+			<rect class="r-ok" x="680" y="42" width="124" height="68" rx="8"/>
+			<text class="t-s t-b t-ok" x="742" y="68" text-anchor="middle">正常完结</text>
 			<text class="t-xs t-m" x="742" y="87" text-anchor="middle">解析 JSON · 校验</text>
 			<text class="t-xs t-m" x="742" y="101" text-anchor="middle">并放行工具执行</text>
-			<rect class="card-soft" x="680" y="130" width="124" height="68" rx="8"/>
-			<text class="t-s t-b" x="742" y="156" text-anchor="middle">截断 / 断连</text>
+			<rect class="r-bd" x="680" y="130" width="124" height="68" rx="8"/>
+			<text class="t-s t-b t-bd" x="742" y="156" text-anchor="middle">截断 / 断连</text>
 			<text class="t-xs t-m" x="742" y="175" text-anchor="middle">阻断半成品返回</text>
 			<text class="t-xs t-m" x="742" y="189" text-anchor="middle">显式记录错误因</text>
 			<text class="t-xs t-m" x="410" y="246" text-anchor="middle">流式输出缩短用户看到首段正文的时间，但不缩减总生成量，也不降低完整性校验标准</text>
@@ -206,52 +212,52 @@ pageClass: cs-article
 			<desc id="md-d-state">横向对比客户端消息重放、响应链与服务端持久会话三种续接模式，展示历史状态归属、请求数据形态与工程权衡。</desc>
 			<defs>
 				<marker id="md-ah-st-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="md-ah-st-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-st-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="16" width="252" height="244" rx="10"/>
-			<text class="t-kicker t-br" x="32" y="40">01 · CLIENT-OWNED</text>
+			<text class="t-kicker t-ctx" x="32" y="40">01 · CLIENT-OWNED</text>
 			<text class="t-b" x="32" y="61">消息重放（Stateless Replay）</text>
-			<rect class="card" x="32" y="78" width="220" height="58" rx="7"/>
-			<text class="t-xs t-sb" x="44" y="96">应用侧存储完整历史</text>
+			<rect class="r-ctx" x="32" y="78" width="220" height="58" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="44" y="96">应用侧存储完整历史</text>
 			<rect class="tok" x="44" y="104" width="36" height="22" rx="4"/>
 			<text class="t-xs t-m" x="62" y="119" text-anchor="middle">sys</text>
 			<rect class="tok" x="85" y="104" width="36" height="22" rx="4"/>
 			<text class="t-xs t-m" x="103" y="119" text-anchor="middle">u₁</text>
 			<rect class="tok" x="126" y="104" width="36" height="22" rx="4"/>
 			<text class="t-xs t-m" x="144" y="119" text-anchor="middle">a₁</text>
-			<rect class="tok-hi" x="167" y="104" width="36" height="22" rx="4"/>
-			<text class="t-xs t-br" x="185" y="119" text-anchor="middle">u₂</text>
-			<path class="ln-br" d="M142 136L142 164" marker-end="url(#md-ah-st-br)"/>
+			<rect class="r-user" x="167" y="104" width="36" height="22" rx="4"/>
+			<text class="t-xs t-user t-sb" x="185" y="119" text-anchor="middle">u₂</text>
+			<path class="ln-ctx" d="M142 136L142 164" marker-end="url(#md-ah-st-ctx)"/>
 			<text class="t-xs t-m" x="152" y="155">每轮完整发送</text>
-			<rect class="card-accent" x="32" y="168" width="220" height="40" rx="7"/>
-			<text class="t-s t-b" x="142" y="193" text-anchor="middle">无状态模型接口</text>
+			<rect class="r-model" x="32" y="168" width="220" height="40" rx="7"/>
+			<text class="t-s t-b t-ink" x="142" y="193" text-anchor="middle">无状态模型接口</text>
 			<text class="t-xs t-m" x="32" y="232">完全掌控裁剪、摘要与跨厂商迁移；</text>
 			<text class="t-xs t-m" x="32" y="248">历史变长时每次请求体积随之增大。</text>
 			<rect class="zone" x="284" y="16" width="252" height="244" rx="10"/>
-			<text class="t-kicker" x="300" y="40">02 · POINTER CHAIN</text>
+			<text class="t-kicker t-obs" x="300" y="40">02 · POINTER CHAIN</text>
 			<text class="t-b" x="300" y="61">响应链（Response Chaining）</text>
-			<rect class="card" x="300" y="78" width="220" height="44" rx="7"/>
-			<text class="t-xs t-sb" x="312" y="96">应用只传指针与增量</text>
-			<text class="t-xs t-mono t-br" x="312" y="113">prev_id: "resp_1" + u₂</text>
+			<rect class="r-obs" x="300" y="78" width="220" height="44" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="312" y="96">应用只传指针与增量</text>
+			<text class="t-xs t-mono t-obs" x="312" y="113">prev_id: "resp_1" + u₂</text>
 			<path class="ln" d="M410 122L410 150" marker-end="url(#md-ah-st-m)"/>
-			<rect class="card-soft" x="300" y="154" width="220" height="54" rx="7"/>
-			<text class="t-xs t-sb" x="312" y="172">服务端按 ID 拼接历史</text>
-			<rect class="tok-muted" x="312" y="180" width="54" height="20" rx="4"/>
+			<rect class="r-model" x="300" y="154" width="220" height="54" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="312" y="172">服务端按 ID 拼接历史</text>
+			<rect class="tok" x="312" y="180" width="54" height="20" rx="4"/>
 			<text class="t-xs t-m" x="339" y="194" text-anchor="middle">resp_1</text>
 			<path class="ln" d="M366 190L392 190" marker-end="url(#md-ah-st-m)"/>
-			<rect class="tok-hi" x="396" y="180" width="54" height="20" rx="4"/>
-			<text class="t-xs t-br" x="423" y="194" text-anchor="middle">resp_2</text>
+			<rect class="r-obs" x="396" y="180" width="54" height="20" rx="4"/>
+			<text class="t-xs t-obs" x="423" y="194" text-anchor="middle">resp_2</text>
 			<text class="t-xs t-m" x="300" y="232">减少客户端重复传输与手动拼接；</text>
 			<text class="t-xs t-m" x="300" y="248">须核实指令继承规则且绑定单平台。</text>
 			<rect class="zone" x="552" y="16" width="252" height="244" rx="10"/>
-			<text class="t-kicker" x="568" y="40">03 · SERVER-MANAGED</text>
+			<text class="t-kicker t-exec" x="568" y="40">03 · SERVER-MANAGED</text>
 			<text class="t-b" x="568" y="61">持久会话（Conversations）</text>
-			<rect class="card" x="568" y="78" width="220" height="44" rx="7"/>
-			<text class="t-xs t-sb" x="580" y="96">应用向会话对象追加条目</text>
-			<text class="t-xs t-mono t-m" x="580" y="113">conv_id: "conv_9" + u₂</text>
+			<rect class="r-exec" x="568" y="78" width="220" height="44" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="580" y="96">应用向会话对象追加条目</text>
+			<text class="t-xs t-mono t-exec" x="580" y="113">conv_id: "conv_9" + u₂</text>
 			<path class="ln" d="M678 122L678 150" marker-end="url(#md-ah-st-m)"/>
-			<rect class="card-soft" x="568" y="154" width="220" height="54" rx="7"/>
-			<text class="t-xs t-sb" x="580" y="172">服务端托管会话状态</text>
+			<rect class="r-model" x="568" y="154" width="220" height="54" rx="7"/>
+			<text class="t-xs t-sb t-ink" x="580" y="172">服务端托管会话状态</text>
 			<text class="t-xs t-m" x="580" y="194">持久化消息列表 · 支持多端续接</text>
 			<text class="t-xs t-m" x="568" y="232">简化跨设备同步与长会话管理；</text>
 			<text class="t-xs t-m" x="568" y="248">受服务端保留期、可见域与配额制约。</text>
@@ -271,11 +277,11 @@ pageClass: cs-article
 
 ---
 
-## 生成控制、窗口容量与前缀缓存
+## 生成控制
 
 模型接口暴露的解码参数与缓存机制，直接决定了输出稳定性、首字延迟与调用账单。理解它们在调用侧的真实行为边界，比死记某家厂商的默认参数更有价值。
 
-### 采样参数与输出预算
+### 采样参数
 
 自回归模型在每个生成步 $t$ 对整个词表 $\mathcal{V}$ 输出未归一化的实数分数向量 $z \in \mathbb{R}^{\lvert\mathcal{V}\rvert}$（logits）。调用侧暴露的采样参数按一条固定流水线作用于这一步：**先用 `temperature` 缩放 logits 得到候选概率分布，再用 `top-k` 或 `top-p` 截断尾部低概率词并重新归一化，最后按截断后的分布抽样选出下一个 Token**；生成循环持续到命中 `<EOS>`（序列结束标记）、匹配自定义 `stop` 停止序列或耗尽输出预算为止。
 
@@ -322,7 +328,7 @@ $$
 
 在输出边界上，`stop`（停止序列）用于在生成命中指定分隔符时提前结束解码，而输出预算（`max_output_tokens` / `max_tokens`）在支持内置思考的推理模型中还存在一类隐蔽陷阱：**不可见的推理 Token（reasoning tokens）通常与最终可见正文共用同一输出预算。**[6][7] 若按普通问答的字数设置过小的输出上限，模型可能把预算全部耗尽在内部推理阶段，导致最终返回空正文并触发 `length` / `max_tokens` 截断。
 
-### 窗口容量与前缀缓存
+### 窗口与缓存
 
 单次调用能处理的 Token 总量受上下文窗口上限 $W$ 硬性约束：输入总量 $T_{\mathrm{in}}$（含角色标记、工具声明、历史轨迹、工具观测与编码后的多模态 Token）与生成总量 $T_{\mathrm{gen}}$（含不可见推理 Token 与可见回复）必须满足 $T_{\mathrm{in}} + T_{\mathrm{gen}} \le W$。
 
@@ -335,50 +341,50 @@ $$
 			<desc id="md-d-cache">上部展示上下文窗口 W 由输入 T_in 与生成 T_gen（含不可见推理 Token 与可见回复）共同占据；下部对比稳定前缀置前时的缓存命中路径，以及头部插入动态内容导致整段前缀失效重算的代价。</desc>
 			<defs>
 				<marker id="md-ah-ca-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="md-ah-ca-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="md-ah-ca-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
 			<rect class="zone" x="16" y="14" width="788" height="82" rx="10"/>
 			<text class="t-kicker" x="32" y="34">CONTEXT WINDOW BUDGET · T_in + T_gen ≤ W</text>
 			<text class="t-xs t-m" x="788" y="34" text-anchor="end">推理 Token 与可见回复共享输出预算</text>
-			<rect class="tok-hi" x="32" y="46" width="124" height="34" rx="5"/>
-			<text class="t-xs t-br t-sb" x="94" y="67" text-anchor="middle">系统指令 + 工具声明</text>
-			<rect class="tok" x="160" y="46" width="212" height="34" rx="5"/>
-			<text class="t-xs t-m" x="266" y="67" text-anchor="middle">会话历史 + 工具观测</text>
-			<rect class="tok" x="376" y="46" width="84" height="34" rx="5"/>
-			<text class="t-xs" x="418" y="67" text-anchor="middle">当轮输入</text>
-			<rect class="tok-muted" x="468" y="46" width="126" height="34" rx="5"/>
-			<text class="t-xs t-m" x="531" y="67" text-anchor="middle">不可见推理 Token</text>
-			<rect class="card-accent" x="598" y="46" width="108" height="34" rx="5"/>
-			<text class="t-xs t-br t-b" x="652" y="67" text-anchor="middle">可见输出</text>
+			<rect class="r-ctx-hi" x="32" y="46" width="124" height="34" rx="5"/>
+			<text class="t-xs t-ctx t-sb" x="94" y="67" text-anchor="middle">系统指令 + 工具声明</text>
+			<rect class="r-ctx" x="160" y="46" width="212" height="34" rx="5"/>
+			<text class="t-xs t-ink" x="266" y="67" text-anchor="middle">会话历史 + 工具观测</text>
+			<rect class="r-user" x="376" y="46" width="84" height="34" rx="5"/>
+			<text class="t-xs t-ink" x="418" y="67" text-anchor="middle">当轮输入</text>
+			<rect class="r-model dash" x="468" y="46" width="126" height="34" rx="5"/>
+			<text class="t-xs t-model" x="531" y="67" text-anchor="middle">不可见推理 Token</text>
+			<rect class="r-model" x="598" y="46" width="108" height="34" rx="5"/>
+			<text class="t-xs t-model t-b" x="652" y="67" text-anchor="middle">可见输出</text>
 			<rect class="tok dash" x="710" y="46" width="78" height="34" rx="5"/>
 			<text class="t-xs t-m" x="749" y="67" text-anchor="middle">窗口余量</text>
 			<rect class="zone" x="16" y="112" width="788" height="92" rx="10"/>
-			<text class="t-kicker t-br" x="32" y="133">CACHE HIT · 稳定前缀置前，仅末尾增量变化</text>
-			<text class="t-xs t-br t-sb" x="788" y="133" text-anchor="end">命中前缀缓存 · TTFT 与输入成本显著下降</text>
-			<rect class="tok-hi" x="32" y="146" width="142" height="36" rx="5"/>
-			<text class="t-xs t-br t-sb" x="103" y="168" text-anchor="middle">固定系统指令</text>
-			<rect class="tok-hi" x="178" y="146" width="142" height="36" rx="5"/>
-			<text class="t-xs t-br t-sb" x="249" y="168" text-anchor="middle">固定工具声明</text>
-			<rect class="tok-hi" x="324" y="146" width="212" height="36" rx="5"/>
-			<text class="t-xs t-br t-sb" x="430" y="168" text-anchor="middle">历史轨迹（只追加不改写）</text>
-			<path class="ln-br" d="M542 164L568 164" marker-end="url(#md-ah-ca-br)"/>
-			<rect class="card" x="572" y="146" width="102" height="36" rx="5"/>
-			<text class="t-xs t-b" x="623" y="168" text-anchor="middle">仅重算新输入</text>
-			<rect class="lbl-chip" x="684" y="151" width="104" height="26" rx="5"/>
-			<text class="t-xs t-br t-sb" x="736" y="168" text-anchor="middle">增量 Prefill</text>
+			<text class="t-kicker t-ok" x="32" y="133">CACHE HIT · 稳定前缀置前，仅末尾增量变化</text>
+			<text class="t-xs t-ok t-sb" x="788" y="133" text-anchor="end">命中前缀缓存 · TTFT 与输入成本显著下降</text>
+			<rect class="r-ok" x="32" y="146" width="142" height="36" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="103" y="168" text-anchor="middle">固定系统指令</text>
+			<rect class="r-ok" x="178" y="146" width="142" height="36" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="249" y="168" text-anchor="middle">固定工具声明</text>
+			<rect class="r-ok" x="324" y="146" width="212" height="36" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="430" y="168" text-anchor="middle">历史轨迹（只追加不改写）</text>
+			<path class="ln-ok" d="M542 164L568 164" marker-end="url(#md-ah-ca-ok)"/>
+			<rect class="r-exec" x="572" y="146" width="102" height="36" rx="5"/>
+			<text class="t-xs t-b t-ink" x="623" y="168" text-anchor="middle">仅重算新输入</text>
+			<rect class="r-ok" x="684" y="151" width="104" height="26" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="736" y="168" text-anchor="middle">增量 Prefill</text>
 			<rect class="zone-subtle dash" x="16" y="218" width="788" height="92" rx="10"/>
-			<text class="t-kicker" x="32" y="239">CACHE MISS · 头部插入动态字段或增删工具</text>
-			<text class="t-xs t-m" x="788" y="239" text-anchor="end">偏移点之后全部失效 · 触发全量重算</text>
-			<rect class="card-accent dash" x="32" y="252" width="128" height="36" rx="5"/>
-			<text class="t-xs t-br t-b" x="96" y="274" text-anchor="middle">动态时间戳（变动）</text>
-			<rect class="tok-muted" x="164" y="252" width="136" height="36" rx="5"/>
+			<text class="t-kicker t-bd" x="32" y="239">CACHE MISS · 头部插入动态字段或增删工具</text>
+			<text class="t-xs t-bd" x="788" y="239" text-anchor="end">偏移点之后全部失效 · 触发全量重算</text>
+			<rect class="r-bd" x="32" y="252" width="128" height="36" rx="5"/>
+			<text class="t-xs t-bd t-b" x="96" y="274" text-anchor="middle">动态时间戳（变动）</text>
+			<rect class="r-bd-soft dash" x="164" y="252" width="136" height="36" rx="5"/>
 			<text class="t-xs t-m" x="232" y="274" text-anchor="middle">系统指令（重算）</text>
-			<rect class="tok-muted" x="304" y="252" width="136" height="36" rx="5"/>
+			<rect class="r-bd-soft dash" x="304" y="252" width="136" height="36" rx="5"/>
 			<text class="t-xs t-m" x="372" y="274" text-anchor="middle">工具声明（重算）</text>
-			<rect class="tok-muted" x="444" y="252" width="230" height="36" rx="5"/>
+			<rect class="r-bd-soft dash" x="444" y="252" width="230" height="36" rx="5"/>
 			<text class="t-xs t-m" x="559" y="274" text-anchor="middle">全部历史与新输入（被迫重算）</text>
-			<rect class="lbl-chip" x="684" y="257" width="104" height="26" rx="5"/>
-			<text class="t-xs t-m t-sb" x="736" y="274" text-anchor="middle">全段 Prefill</text>
+			<rect class="r-bd" x="684" y="257" width="104" height="26" rx="5"/>
+			<text class="t-xs t-bd t-sb" x="736" y="274" text-anchor="middle">全段 Prefill</text>
 		</svg>
 	</div>
 	<figcaption>示意：上下文窗口预算分配与前缀缓存命中边界。前缀匹配要求逐 Token 严格一致，任何位于前部的动态字段都会让其后整段缓存失效。</figcaption>
@@ -389,7 +395,7 @@ $$
 - **静前动后，只增不改**：把跨轮稳定的系统指令与工具声明固定在最前端，将时间戳、会话动态状态与最新消息置于末尾；历史轨迹在未触发阶段压缩前只追加、不中途改写或随机增删工具列表。
 - **缓存省算力，不扩窗口**：命中前缀缓存只缩减 Prefill 计算与输入计费，既不会扩大上下文窗口 $W$，也不会缓解超长历史带来的注意力稀释。
 
-### 延迟构成与用量计费口径
+### 延迟计费
 
 单次调用的端到端延迟由 **Prefill**（输入阶段一次并行计算）与 **Decode**（逐 Token 自回归生成）两段串联构成，可以拆解为：
 
@@ -415,7 +421,7 @@ $$
 
 ---
 
-## 工程边界与常见失效对照
+## 常见失效
 
 生产环境下接入模型接口，必须把一次交互拆解为四层彼此独立的断言：**请求送达服务端 ≠ 模型正常结束生成 ≠ 外部工具执行成功 ≠ 业务任务通过验收**。
 

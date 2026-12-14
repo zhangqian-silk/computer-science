@@ -16,7 +16,7 @@ $$T_{\text{preload}} = \sum_{i=1}^{N}\!\left(T_{i,\text{meta}} + T_{i,\text{body
 
 ---
 
-## 目录规范与渐进加载
+## 目录规范
 
 先分清不同工程载体各自补哪一块缺口：**常驻规则（`AGENTS.md` / 系统提示）** 当「全局地图」（保持百行左右精简索引与底线约束，绝不写成巨型手册）；**工具 / MCP** 负责连通外部系统并执行动作；**技能（Skill）** 教 Agent「碰到这类活该按哪几步组合已有工具、交付前怎么验」；**知识库** 存海量静态事实供按权限检索；**子 Agent** 隔离噪音密集的探索过程。工具管「能做什么」，技能管「何时、按什么顺序做」，两者正交互补。
 
@@ -43,74 +43,94 @@ contract-review/
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 278" role="img" aria-labelledby="sk-t-levels sk-d-levels">
+		<svg viewBox="0 0 920 356" role="img" aria-labelledby="sk-t-levels sk-d-levels">
 			<title id="sk-t-levels">Skills 三级渐进加载与上下文窗口演进</title>
-			<desc id="sk-d-levels">展示会话从启动、命中触发、按需下钻到脚本执行的四个时刻：第 1 层常驻所有技能的名称与简介；第 2 层仅在匹配命中后读取对应正文；第 3 层仅读取用到的参考文档，脚本直接运行且只把输出返回上下文。</desc>
+			<desc id="sk-d-levels">上半区用三条水平对齐的上下文窗口容量条展示从 T0 启动、T1 命中触发到 T2/T3 按需执行的占用演进：启动时仅常驻极窄的 L1 技能元数据清单；命中后在尾部追加展开单个 SKILL.md 正文，保护前缀缓存；执行阶段仅按需读入单份参考片段，附带脚本直接送入下方沙箱终端运行且源码零占窗口，仅把精简 stdout 回填。</desc>
 			<defs>
 				<marker id="sk-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="sk-ah-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone" x="16" y="16" width="236" height="246" rx="10"/>
-			<text class="t-kicker" x="30" y="38">L1 · 启动常驻元数据</text>
-			<rect class="zone" x="274" y="16" width="250" height="246" rx="10"/>
-			<text class="t-kicker t-br" x="288" y="38">L2 · 命中后加载正文</text>
-			<rect class="zone-subtle dash" x="546" y="16" width="258" height="246" rx="10"/>
-			<text class="t-kicker" x="560" y="38">L3 · 按需参考与脚本执行</text>
-			<path class="ln-br" d="M238 118L286 118" marker-end="url(#sk-ah-br)"/>
-			<path class="ln-br" d="M510 92L560 92" marker-end="url(#sk-ah-br)"/>
-			<path class="ln" d="M510 182L560 182" marker-end="url(#sk-ah-m)"/>
-			<rect class="card" x="30" y="56" width="208" height="122" rx="8"/>
-			<text class="t-s t-b" x="134" y="80" text-anchor="middle">能力清单（N × ~100 Token）</text>
-			<rect class="tok" x="44" y="94" width="180" height="22" rx="4"/>
-			<text class="t-xs" x="134" y="109" text-anchor="middle">pdf-processing: 抽取与合并</text>
-			<rect class="tok-hi" x="44" y="122" width="180" height="22" rx="4"/>
-			<text class="t-xs t-br t-sb" x="134" y="137" text-anchor="middle">contract-review: 合同条款审查</text>
-			<rect class="tok" x="44" y="150" width="180" height="22" rx="4"/>
-			<text class="t-xs" x="134" y="165" text-anchor="middle">release-check: 发布前检查</text>
-			<rect class="card-soft" x="30" y="194" width="208" height="52" rx="6"/>
-			<text class="t-xs t-sb" x="134" y="214" text-anchor="middle">T0 · 会话启动</text>
-			<text class="t-xs t-m" x="134" y="232" text-anchor="middle">只放名称与简介，不占工作记忆</text>
-			<rect class="card-accent" x="290" y="56" width="218" height="122" rx="8"/>
-			<text class="t-s t-b t-br" x="399" y="80" text-anchor="middle">SKILL.md 正文（&lt; 500 行）</text>
-			<rect class="tok" x="304" y="94" width="190" height="22" rx="4"/>
-			<text class="t-xs" x="399" y="109" text-anchor="middle">适用边界与硬约束（前置）</text>
-			<rect class="tok" x="304" y="122" width="190" height="22" rx="4"/>
-			<text class="t-xs" x="399" y="137" text-anchor="middle">主干步骤 + 为什么要这样做</text>
-			<rect class="tok" x="304" y="150" width="190" height="22" rx="4"/>
-			<text class="t-xs" x="399" y="165" text-anchor="middle">路由表：何时读哪份资料 / 跑哪脚本</text>
-			<rect class="card-soft" x="290" y="194" width="218" height="52" rx="6"/>
-			<text class="t-xs t-sb" x="399" y="214" text-anchor="middle">T1 · 语义命中或显式点名</text>
-			<text class="t-xs t-m" x="399" y="232" text-anchor="middle">模型主动读入正文，其余技能零读入</text>
-			<rect class="card" x="564" y="56" width="226" height="72" rx="6"/>
-			<text class="t-s t-b" x="677" y="79" text-anchor="middle">references/nda.md</text>
-			<text class="t-xs t-m" x="677" y="98" text-anchor="middle">互斥分支按需读取，未命中分支</text>
-			<text class="t-xs t-m" x="677" y="114" text-anchor="middle">全程不进上下文窗口</text>
-			<rect class="card" x="564" y="144" width="226" height="72" rx="6"/>
-			<text class="t-s t-b" x="677" y="167" text-anchor="middle">scripts/validate_output.py</text>
-			<text class="t-xs t-m" x="677" y="186" text-anchor="middle">直接执行，源码不读进窗口</text>
-			<text class="t-xs t-br t-sb" x="677" y="203" text-anchor="middle">仅回传精简 stdout 与退出码</text>
-			<text class="t-xs t-m" x="677" y="244" text-anchor="middle">T2 / T3 · 按需下钻与确定性收尾</text>
+			<text class="t-kicker t-ok" x="24" y="28">CONTEXT WINDOW · 上下文窗口占用演进（前缀只增不改）</text>
+			<text class="t-kicker" x="24" y="226">FILESYSTEM &amp; SANDBOX · 磁盘文件与脚本零占窗口执行</text>
+			<line class="ln-soft" x1="24" y1="204" x2="896" y2="204"/>
+			<text class="t-xs t-mono t-sb" x="24" y="72">T0 启动</text>
+			<rect class="r-ctx-hi" x="108" y="50" width="128" height="34" rx="5"/>
+			<text class="t-xs t-ctx t-sb" x="172" y="71" text-anchor="middle">L1 目录 (N×~100)</text>
+			<rect class="tok dash" x="242" y="50" width="650" height="34" rx="5"/>
+			<text class="t-xs t-m" x="567" y="71" text-anchor="middle">其余技能正文、参考资料与脚本全程留在磁盘 · 窗口余量充裕</text>
+			<text class="t-xs t-mono t-sb" x="24" y="122">T1 命中</text>
+			<rect class="r-ok" x="108" y="100" width="128" height="34" rx="5"/>
+			<text class="t-xs t-ok" x="172" y="121" text-anchor="middle">L1 缓存命中</text>
+			<rect class="r-user" x="242" y="100" width="110" height="34" rx="5"/>
+			<text class="t-xs t-ink" x="297" y="121" text-anchor="middle">用户提问 u₁</text>
+			<rect class="r-model" x="358" y="100" width="218" height="34" rx="5"/>
+			<text class="t-xs t-model t-b" x="467" y="121" text-anchor="middle">L2 追加 SKILL.md 正文 (&lt;500 行)</text>
+			<rect class="tok dash" x="582" y="100" width="310" height="34" rx="5"/>
+			<text class="t-xs t-m" x="737" y="121" text-anchor="middle">窗口余量</text>
+			<text class="t-xs t-mono t-sb" x="24" y="172">T2/T3</text>
+			<rect class="r-ok" x="108" y="150" width="128" height="34" rx="5"/>
+			<text class="t-xs t-ok" x="172" y="171" text-anchor="middle">L1 缓存命中</text>
+			<rect class="r-user" x="242" y="150" width="110" height="34" rx="5"/>
+			<text class="t-xs t-ink" x="297" y="171" text-anchor="middle">用户提问 u₁</text>
+			<rect class="r-ok" x="358" y="150" width="218" height="34" rx="5"/>
+			<text class="t-xs t-ok" x="467" y="171" text-anchor="middle">L2 SKILL.md 正文（已缓存）</text>
+			<rect class="r-obs" x="582" y="150" width="136" height="34" rx="5"/>
+			<text class="t-xs t-sb t-obs" x="650" y="171" text-anchor="middle">L3 nda.md 片段</text>
+			<rect class="r-exec" x="724" y="150" width="108" height="34" rx="5"/>
+			<text class="t-xs t-exec t-b" x="778" y="171" text-anchor="middle">stdout (2行)</text>
+			<rect class="tok dash" x="838" y="150" width="54" height="34" rx="5"/>
+			<path class="ln-model" d="M332 272C398 272 446 226 462 188" marker-end="url(#sk-ah-mod)"/>
+			<path class="ln" d="M542 252C602 252 632 222 648 188" marker-end="url(#sk-ah-m)"/>
+			<path class="ln" d="M554 316H648" marker-end="url(#sk-ah-m)"/>
+			<path class="ln-exec" d="M778 276V188" marker-end="url(#sk-ah-exec)"/>
+			<g transform="translate(26 258)">
+				<path class="ico ico-ctx" d="M2 6A2 2 0 0 1 4 4H12L15 7.5H28A2 2 0 0 1 30 9.5V22A2 2 0 0 1 28 24H4A2 2 0 0 1 2 22Z"/>
+			</g>
+			<text class="t-s t-b" x="66" y="274">contract-review/</text>
+			<text class="t-xs t-m" x="66" y="292">标准技能目录</text>
+			<line class="ln-soft" x1="184" y1="274" x2="202" y2="274"/>
+			<path class="r-model" d="M206 250H228L236 258V292H206Z"/>
+			<path class="ln-soft" d="M228 250V258H236"/>
+			<text class="t-xs t-mono t-b" x="246" y="269">SKILL.md</text>
+			<text class="t-xs t-m" x="246" y="286">命中读入 L2</text>
+			<path class="r-obs" d="M388 236H406L414 244V272H388Z"/>
+			<path class="ln-soft" d="M406 236V244H414"/>
+			<text class="t-xs t-mono t-sb" x="424" y="253">references/nda.md</text>
+			<text class="t-xs t-m" x="424" y="268">命中分支按需读 L3</text>
+			<text class="t-xs t-mono t-m" x="424" y="290">saas-msa.md（未命中 · 留磁盘）</text>
+			<path class="r-exec" d="M388 300H406L414 308V336H388Z"/>
+			<path class="ln-soft" d="M406 300V308H414"/>
+			<text class="t-xs t-mono t-sb" x="424" y="317">scripts/validate.py</text>
+			<text class="t-xs t-m" x="424" y="333">源码零进窗口 · 直接运行</text>
+			<rect class="r-exec" x="654" y="280" width="166" height="58" rx="7"/>
+			<line class="r-exec-line" x1="654" y1="293" x2="820" y2="293"/>
+			<circle class="f-exec" cx="663" cy="286.5" r="1.4"/>
+			<circle class="f-mut" cx="669" cy="286.5" r="1.4"/>
+			<circle class="f-mut" cx="675" cy="286.5" r="1.4"/>
+			<text class="t-xs t-mono t-sb t-ink" x="666" y="312">&gt;_ python validate.py</text>
+			<text class="t-xs t-exec" x="666" y="329">仅回传 stdout 与退出码</text>
 		</svg>
 	</div>
-	<figcaption>示意：渐进加载把常驻负担压在每条百 Token 量级，同时把确定性重活卸载到脚本执行而不占窗口。</figcaption>
+	<figcaption>示意：三级渐进加载让 L1 元数据固定在前缀命中缓存，L2/L3 仅在命中后追加展开，确定性脚本直接在沙箱运行、源码不占上下文预算。</figcaption>
 </figure>
 
 从 KV Cache 视角看，Skill 目录放在稳定前部，被选中后的正文则**追加在调用位置**（作为工具结果或后续用户上下文块），这样不会破坏此前已经缓存的会话前缀 [2][3]。同一会话的后续轮次可以继续命中包含该 Skill 正文的前缀；不过换到另一个新会话时，由于前序用户输入不同，普通前缀缓存无法直接跨会话复用同一份 Skill 正文的 Prefill 计算。此外，渐进加载依赖文件系统与命令执行环境——在纯聊天产品里 Skill 会退化为一段普通长提示词。
 
 ---
 
-## 编写规范与触发评估
+## 编写规范
 
-写好一份 Skill 的起点不是闭门写长文档，而是**从真实执行与修订差异出发**：先让 Agent 裸跑一批代表性任务，或把初稿交给领域专家逐句修改，观察它到底卡在哪、缺哪条团队私有规则，再把反复出现的改法提炼为「**适用范围 + 具体动作 + 例外条件 + 验证方式**」四段规则并配改写前后范例 [4]。
+写好一份 Skill 的起点不是闭门写长文档，而是**从真实执行与修订差异出发**：先让 Agent 裸跑代表任务、观察卡点与缺口，再把反复出现的改法提炼为「适用范围 + 动作 + 例外 + 验证」并控制正文在 500 行以内，守住四条底线 [4]：
 
-正文应控制在 500 行以内，退化成清晰的路由表，并守住四条实操原则 [4]：
+| 编写原则 | 落地做法 | 背后原因 |
+| --- | --- | --- |
+| 硬约束前置 | 适用边界与红线写在 `SKILL.md` 最开头 | 长会话压缩重挂时常按预算截留开头，写末尾会被静默丢掉 |
+| 讲清「为什么」 | 命令式步骤交代因果；引用保持一层深；超 300 行参考加目录 | 模型能举一反三应对未穷举边角，且避免 A→B→C 链式读漏 |
+| 指令与脚本分工 | 排序、汇总、数值换算与自检写成脚本，正文写明「直接跑」 | 确定性计算零误差，且避免模型把长源码读进窗口白烧 Token |
+| 防过期清理 | 给老模型补丁标日期与起因；模型大升级后按回归集淘汰冗余规则 | 及时剥离已被新模型内化的通用教学与过时补丁 |
 
-1. **适用边界与硬约束前置**：长会话触发上下文压缩时，很多宿主的重挂机制只按预算截留 `SKILL.md` 的开头部分，把最要命的红线写在末尾会在压缩后悄然丢失。
-2. **命令式步骤并讲清「为什么」**：交代因果（如「互斥条款分开读避免互相干扰」），模型才能举一反三处理没穷举的边角情况；引用保持一层深，避免 A 引 B、B 引 C 链式读漏；超过 300 行的参考文件开头加目录。
-3. **指令与确定性脚本严格分工**：排序、汇总、数值换算、结构比对和交付自检一律写成脚本直接运行，并在正文明确写清脚本是「直接运行」还是「打开参考」，避免模型把长脚本源码读进窗口白烧 Token。
-4. **防过期维护**：针对老模型缺陷打的补丁规则，写上添加日期与起因；模型大版本升级后定期重审清理，优先淘汰已被新模型内化的通用教学与过时补丁，删前留好回归基准和回滚路径。
-
-### 写准 `description` 与评估集
+### 触发描述
 
 正文只在触发后才被读取，因此**所有决定「何时该用、何时别用」的路由信号都必须放进 `description` 且把核心用途前置**（防元数据超预算被截断）。当多个候选能力容易撞车时（例如生成位图插画 vs 直接写 SVG / HTML 代码），明确写出**排除条件**往往比继续堆正面描述更有效 [5][6]：
 
@@ -127,64 +147,78 @@ contract-review/
 
 ---
 
-## 安全模型与权限校验
+## 安全边界
 
 Agent 扩展体系分四层：**常驻规则 → 按需技能 → 工具连接 → 执行与审批边界**。技能只在第二层，由此立下硬边界：**Skill 既不授予权限，也不放宽沙箱**。「声明需要某项能力」与「运行时允许执行」完全独立：第三方技能同时拥有指令文本与捆绑脚本两条注入通道，安装前必须逐字审查 `SKILL.md` 与 `scripts/` 依赖，防隐藏提示注入、恶意下载或凭据外传。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 820 262" role="img" aria-labelledby="sk-t-gate sk-d-gate">
-			<title id="sk-t-gate">技能触发与宿主独立权限判定链</title>
-			<desc id="sk-d-gate">左侧表示技能正文与脚本只能作为参考输入引导模型提出工具调用，不具备任何授权效力；右侧为宿主独立执行的四道权限关卡：前置拒绝规则、关键与受保护路径检查、权限基线与审批分流，以及最终的沙箱执行边界。</desc>
+		<svg viewBox="0 0 920 300" role="img" aria-labelledby="sk-t-gate sk-d-gate">
+			<title id="sk-t-gate">技能触发与宿主四道独立权限门禁</title>
+			<desc id="sk-d-gate">左侧无授权效力的技能层仅通过文档与脚本引导模型发出工具调用请求；跨越宿主安全边界线后，依次经过拒绝规则硬挡板、受保护路径锁、审批策略盾牌（可分流至人像人工确认）以及带锁操作系统沙箱四道独立防线，方能在受限环境中执行。</desc>
 			<defs>
 				<marker id="sk-ah2-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
-				<marker id="sk-ah2-br" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-br" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah2-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah2-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<rect class="zone-subtle dash" x="16" y="16" width="236" height="230" rx="10"/>
-			<text class="t-kicker" x="30" y="38">SKILL LAYER · 无授权效力</text>
-			<rect class="zone" x="276" y="16" width="528" height="230" rx="10"/>
-			<text class="t-kicker t-br" x="290" y="38">HOST GATE · 宿主独立判定链与沙箱</text>
-			<path class="ln" d="M134 106L134 128" marker-end="url(#sk-ah2-m)"/>
-			<path class="ln-br" d="M238 164L290 164" marker-end="url(#sk-ah2-br)"/>
-			<path class="ln-br" d="M358 134L358 106" marker-end="url(#sk-ah2-br)"/>
-			<path class="ln-br" d="M424 78L456 78" marker-end="url(#sk-ah2-br)"/>
-			<path class="ln-br" d="M582 78L614 78" marker-end="url(#sk-ah2-br)"/>
-			<path class="ln" d="M519 106L519 138" marker-end="url(#sk-ah2-m)"/>
-			<path class="ln-br" d="M698 106L698 138" marker-end="url(#sk-ah2-br)"/>
-			<rect class="card" x="30" y="54" width="208" height="52" rx="6"/>
-			<text class="t-s t-b" x="134" y="76" text-anchor="middle">SKILL.md 与 scripts/</text>
-			<text class="t-xs t-m" x="134" y="94" text-anchor="middle">过程指导 · 可能含第三方内容</text>
-			<rect class="card" x="30" y="132" width="208" height="64" rx="6"/>
-			<text class="t-s t-b" x="134" y="156" text-anchor="middle">模型生成工具调用提议</text>
-			<text class="t-xs t-m" x="134" y="175" text-anchor="middle">allowed-tools 仅作意图提示</text>
-			<text class="t-xs t-m" x="134" y="226" text-anchor="middle">第三方技能须先做源码与依赖审计</text>
-			<rect class="card" x="294" y="138" width="128" height="52" rx="6"/>
-			<text class="t-s t-b" x="358" y="160" text-anchor="middle">① 拒绝规则</text>
-			<text class="t-xs t-m" x="358" y="178" text-anchor="middle">放宽模式亦不可绕过</text>
-			<rect class="card" x="294" y="52" width="128" height="52" rx="6"/>
-			<text class="t-s t-b" x="358" y="74" text-anchor="middle">② 受保护路径</text>
-			<text class="t-xs t-m" x="358" y="92" text-anchor="middle">先于放行规则求值</text>
-			<rect class="card-accent" x="460" y="52" width="122" height="52" rx="6"/>
-			<text class="t-s t-b t-br" x="521" y="74" text-anchor="middle">③ 审批策略</text>
-			<text class="t-xs t-m" x="521" y="92" text-anchor="middle">直放 / 问人 / 拦截</text>
-			<rect class="card-soft" x="460" y="142" width="122" height="48" rx="6"/>
-			<text class="t-s t-b" x="521" y="162" text-anchor="middle">拦截或转人工</text>
-			<text class="t-xs t-m" x="521" y="178" text-anchor="middle">留存参数与快照</text>
-			<rect class="card-accent" x="618" y="52" width="168" height="52" rx="6"/>
-			<text class="t-s t-b t-br" x="702" y="74" text-anchor="middle">④ 操作系统沙箱</text>
-			<text class="t-xs t-m" x="702" y="92" text-anchor="middle">限定可写目录与网络</text>
-			<rect class="card" x="618" y="142" width="168" height="48" rx="6"/>
-			<text class="t-s t-b" x="702" y="162" text-anchor="middle">在受限环境内执行</text>
-			<text class="t-xs t-m" x="702" y="178" text-anchor="middle">凭据按需下发、不进窗口</text>
-			<text class="t-xs t-m" x="540" y="226" text-anchor="middle">①② 为不可绕过的前置硬检查；③ 决定是否停下问人；④ 托底实际可达资源</text>
+			<text class="t-kicker" x="24" y="28">SKILL LAYER · 无授权效力</text>
+			<text class="t-kicker t-ok" x="276" y="28">HOST GATE · 宿主独立四道安全门禁</text>
+			<line class="ln-bd dash" x1="252" y1="24" x2="252" y2="276"/>
+			<path class="ln" d="M126 110V148" marker-end="url(#sk-ah2-m)"/>
+			<path class="ln" d="M210 176H298" marker-end="url(#sk-ah2-m)"/>
+			<path class="ln" d="M352 176H436" marker-end="url(#sk-ah2-m)"/>
+			<path class="ln" d="M490 176H572" marker-end="url(#sk-ah2-m)"/>
+			<path class="ln-ok" d="M628 176H716" marker-end="url(#sk-ah2-ok)"/>
+			<path class="ln-wn dash" d="M600 144V98" marker-end="url(#sk-ah2-wn)"/>
+			<path class="r-ctx" d="M48 54H72L80 62V102H48Z"/>
+			<path class="ln-soft" d="M72 54V62H80"/>
+			<text class="t-s t-b" x="94" y="74">SKILL.md</text>
+			<text class="t-xs t-mono t-m" x="94" y="92">+ scripts/</text>
+			<rect class="r-model" x="34" y="152" width="176" height="48" rx="7"/>
+			<text class="t-s t-b t-ink" x="122" y="173" text-anchor="middle">模型工具调用请求</text>
+			<text class="t-xs t-m" x="122" y="191" text-anchor="middle">allowed-tools 仅作提示</text>
+			<text class="t-xs t-m" x="122" y="238" text-anchor="middle">第三方技能须先做源码审计</text>
+			<circle class="r-bd" cx="326" cy="176" r="24"/>
+			<path class="ico ico-bd" d="M318 168L334 184M334 168L318 184"/>
+			<text class="t-xs t-mono t-bd" x="326" y="138" text-anchor="middle">GATE 01</text>
+			<text class="t-s t-b" x="326" y="220" text-anchor="middle">拒绝规则</text>
+			<text class="t-xs t-m" x="326" y="238" text-anchor="middle">放宽模式亦不可绕过</text>
+			<circle class="r-wn" cx="464" cy="176" r="24"/>
+			<g transform="translate(454 166)">
+				<rect class="ico ico-wn" x="2" y="8" width="16" height="11" rx="2"/>
+				<path class="ico ico-wn" d="M5.5 8V5.2A4.5 4.5 0 0 1 14.5 5.2V8"/>
+			</g>
+			<text class="t-xs t-mono t-wn" x="464" y="138" text-anchor="middle">GATE 02</text>
+			<text class="t-s t-b" x="464" y="220" text-anchor="middle">受保护路径</text>
+			<text class="t-xs t-m" x="464" y="238" text-anchor="middle">先于放行规则求值</text>
+			<path class="r-ok" d="M600 148L624 157V175C624 190 613 200 600 205C587 200 576 190 576 175V157Z"/>
+			<path class="ico ico-ok" d="M592.5 176L597.5 181L608 170"/>
+			<text class="t-s t-b t-ok" x="600" y="224" text-anchor="middle">审批策略</text>
+			<text class="t-xs t-m" x="600" y="242" text-anchor="middle">直放 · 问人 · 拦截</text>
+			<circle class="r-user" cx="600" cy="76" r="18"/>
+			<g transform="translate(592 68)">
+				<circle class="ico ico-user" cx="8" cy="5" r="3"/>
+				<path class="ico ico-user" d="M2.5 14C3.3 11 5.3 9.5 8 9.5C10.7 9.5 12.7 11 13.5 14"/>
+			</g>
+			<text class="t-xs t-wn t-sb" x="628" y="74">人工确认拦截</text>
+			<text class="t-xs t-m" x="628" y="90">留存参数与快照</text>
+			<rect class="zone-subtle dash" x="720" y="114" width="176" height="128" rx="12"/>
+			<rect class="r-exec" x="744" y="140" width="128" height="58" rx="7"/>
+			<line class="r-exec-line" x1="744" y1="153" x2="872" y2="153"/>
+			<circle class="f-exec" cx="753" cy="146.5" r="1.4"/>
+			<circle class="f-mut" cx="759" cy="146.5" r="1.4"/>
+			<circle class="f-mut" cx="765" cy="146.5" r="1.4"/>
+			<text class="t-s t-b t-exec" x="808" y="176" text-anchor="middle">操作系统沙箱</text>
+			<text class="t-xs t-m" x="808" y="191" text-anchor="middle">限目录 · 限网络</text>
+			<text class="t-xs t-m" x="808" y="224" text-anchor="middle">凭据按需下发、不进窗口</text>
 		</svg>
 	</div>
-	<figcaption>示意：技能只影响模型提出什么动作，真正的拒绝规则、审批门禁与沙箱隔离全部由宿主独立裁决。</figcaption>
+	<figcaption>示意：技能只影响模型提出什么动作，真正的拒绝规则、路径保护、审批策略与操作系统沙箱全部由宿主独立裁决。</figcaption>
 </figure>
 
 ---
 
-## 路由方式与能力委派
+## 路由委派
 
 开放规范只统一了目录与格式，四项运行时取舍留给了各产品自行实现，跨工具分发技能时必须避开隐含假设：
 
@@ -195,11 +229,70 @@ Agent 扩展体系分四层：**常驻规则 → 按需技能 → 工具连接 �
 | 同名冲突消解 | 覆盖式（企业 > 个人 > 项目）、取代式（项目 > 个人 > 公共）或并存进选择器 | 绝不依赖同名覆盖做「重载」，自维护清晰命名前缀 |
 | 多技能并发与语义冲突 | 有的支持叠加并配压缩重挂预算，有的单次仅激活一个 | 两技能撞车时写死排除边界，或关闭其中一方的自动触发 |
 
-### 软硬路由与委派谱系
+### 委派谱系
 
-往大一级看，复用专业流程有三条路线：**Markdown 软路由**（Skills）、**可组合 Harness**（代码工具 + 中间件）与**图编排硬路由**（节点 + 条件边）。差异不在谁更先进，而在**不确定性放在哪里**：前两者由模型决定何时调用，新增能力成本极低但需评估集压住误选；图编排把路由写死进代码，只把模型限制在节点内，适合审批流、固定数据管线等刚性流程。
+复用专业流程的三条路线（Markdown 软路由 Skills / 可组合 Harness / 代码图编排硬路由）核心差异只在**不确定性放在哪里**——开放任务交给前两者按评估集控误选，审批流等刚性管线把路由写死进图编排。而在运行时的**上下文归属与控制权**维度上，Skill、Subagent 与 Handoff 构成清晰的三级谱系：
 
-从「委派与控制权」视角，也构成一条清晰的谱系：**Skill** 是在同一个 Agent 上下文里按需切换指令手册；**Subagent** 是在独立干净上下文里完成子任务并只回传提炼结论；**Handoff**（移交）则是把整段对话的控制权交给另一个专职 Agent。三者的上下文归属与回传物截然不同，按任务隔离需求组合即可。
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 312" role="img" aria-labelledby="sk-t-deleg sk-d-deleg">
+			<title id="sk-t-deleg">Skill、Subagent 与 Handoff 的上下文归属与控制权对照</title>
+			<desc id="sk-d-deleg">三栏几何对照三种委派与能力切换形态：左侧 Skill 在同一个主上下文窗内加载操作手册，上下文共享且控制权不转移；中间 Subagent 保持主窗口清爽，派生独立子窗口消化冗长探索并仅回传精炼结论，控制权仍在主 Agent；右侧 Handoff 将整段对话控制权移交给另一专职 Agent B，由其直接接管后续交互。</desc>
+			<defs>
+				<marker id="sk-ah-dl-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah-dl-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah-dl-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="sk-ah-dl-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-obs" x="28" y="28">01 · SKILL（同窗切手册）</text>
+			<text class="t-kicker t-model" x="332" y="28">02 · SUBAGENT（独立子窗）</text>
+			<text class="t-kicker t-exec" x="636" y="28">03 · HANDOFF（移交控制权）</text>
+			<line class="ln-soft dash" x1="308" y1="22" x2="308" y2="290"/>
+			<line class="ln-soft dash" x1="612" y1="22" x2="612" y2="290"/>
+			<rect class="zone" x="28" y="48" width="256" height="196" rx="10"/>
+			<text class="t-xs t-m" x="44" y="70">单一主上下文窗口</text>
+			<circle class="r-model" cx="96" cy="144" r="30"/>
+			<text class="t-xs t-b t-ink" x="96" y="148" text-anchor="middle">Agent A</text>
+			<path class="ln-obs" d="M196 144H132" marker-end="url(#sk-ah-dl-obs)"/>
+			<path class="r-obs" d="M202 114H244L256 126V174H202Z"/>
+			<path class="ln-soft" d="M244 114V126H256"/>
+			<text class="t-xs t-mono t-b t-obs" x="229" y="147" text-anchor="middle">SKILL</text>
+			<text class="t-xs t-m" x="229" y="164" text-anchor="middle">按需展开</text>
+			<text class="t-xs t-sb" x="156" y="218" text-anchor="middle">共享上下文 · 控制权不变</text>
+			<text class="t-xs t-m" x="156" y="274" text-anchor="middle">适合：同会话内加载专业 SOP</text>
+			<rect class="zone" x="332" y="48" width="256" height="84" rx="10"/>
+			<text class="t-xs t-m" x="348" y="68">主窗口（清爽）</text>
+			<circle class="r-model" cx="386" cy="98" r="22"/>
+			<text class="t-xs t-b t-ink" x="386" y="102" text-anchor="middle">主 A</text>
+			<rect class="r-ok" x="442" y="84" width="128" height="28" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="506" y="102" text-anchor="middle">仅收精炼结论</text>
+			<path class="ln" d="M386 124V164" marker-end="url(#sk-ah-dl-m)"/>
+			<text class="t-xs t-m" x="364" y="150" text-anchor="end">派活</text>
+			<path class="ln-ok" d="M506 168V118" marker-end="url(#sk-ah-dl-ok)"/>
+			<text class="t-xs t-ok" x="526" y="150">回传</text>
+			<rect class="r-ctx dash" x="332" y="170" width="256" height="74" rx="10"/>
+			<circle class="card" cx="386" cy="208" r="20"/>
+			<text class="t-xs t-sb t-ink" x="386" y="212" text-anchor="middle">子 B</text>
+			<text class="t-xs t-m" x="424" y="203">独立干净子窗口</text>
+			<text class="t-xs t-m" x="424" y="220">消化海量探索与试错</text>
+			<text class="t-xs t-m" x="460" y="274" text-anchor="middle">隔离噪音 · 主 Agent 保持主导</text>
+			<rect class="zone-subtle" x="636" y="48" width="110" height="196" rx="10"/>
+			<circle class="card" cx="691" cy="134" r="26"/>
+			<text class="t-xs t-sb" x="691" y="138" text-anchor="middle">Agent A</text>
+			<text class="t-xs t-m" x="691" y="182" text-anchor="middle">退居幕后</text>
+			<text class="t-xs t-m" x="691" y="198" text-anchor="middle">交出话筒</text>
+			<path class="ln-exec" d="M722 134H800" marker-end="url(#sk-ah-dl-exec)"/>
+			<text class="t-xs t-exec t-b" x="762" y="122" text-anchor="middle">移交对话</text>
+			<rect class="zone" x="782" y="48" width="114" height="196" rx="10"/>
+			<circle class="r-exec" cx="839" cy="134" r="28"/>
+			<text class="t-xs t-b t-ink" x="839" y="138" text-anchor="middle">专职 B</text>
+			<text class="t-xs t-exec t-sb" x="839" y="182" text-anchor="middle">全权接管</text>
+			<text class="t-xs t-m" x="839" y="198" text-anchor="middle">直接响应用户</text>
+			<text class="t-xs t-m" x="766" y="274" text-anchor="middle">适合：客服转人工 / 跨领域专员</text>
+		</svg>
+	</div>
+	<figcaption>示意：Skill、Subagent 与 Handoff 分别对应同窗加载、子窗隔离回传与控制权完全移交，按隔离诉求组合即可。</figcaption>
+</figure>
 
 ---
 
