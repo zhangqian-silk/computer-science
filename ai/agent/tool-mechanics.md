@@ -10,7 +10,7 @@ pageClass: cs-article
 
 $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} \;\neq\; \text{执行完成} \;\neq\; \text{目标达成}$$
 
-模型只负责第一步「发出调用请求」，其余四步全部落在运行时与外部系统上。围绕 Agent 如何选对工具、填对参数、读懂反馈并自我纠偏来设计接口，称为 **ACI**（Agent-Computer Interface，面向 Agent 的工具交互设计）[1][2]。在生产架构中，一套可被模型稳定使用的工具体系由三个平面共同支撑：给模型看懂并选用的**定义面**、负责解析落地与结果整形的**执行面**，以及把控权限、审批、沙箱、幂等与预算的**控制面**。
+模型只负责第一步「发出调用请求」，其余四步全部落在运行时与外部系统上。围绕 Agent 如何选对工具、填对参数、读懂反馈并自我纠偏来设计接口，称为 **ACI**（Agent-Computer Interface，面向 Agent 的工具交互设计）[1][2]。在生产架构中，一套可被模型稳定使用的工具体系由三个平面共同支撑：给模型看懂并选用的**定义面**、负责解析落地与结果整理的**执行面**，以及把控权限、审批、沙箱、幂等与预算的**控制面**。
 
 ---
 
@@ -30,9 +30,9 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 | 工具类别 | 作用对象与典型能力 | 常见执行节奏 |
 | --- | --- | --- |
-| **感知工具** | 读取被动环境（搜索、查库、分段读文件、解析附件） | 调用即返回（同步） |
-| **执行工具** | 改变被动环境（CLI、代码执行、写接口、注册定时或监听规则） | 同步返回，或返回后台任务句柄 |
-| **协同工具** | 面向独立决策主体通信（A2A 派活协作、A2H 追问与人工审批） | 跨推理周期异步等待回流唤醒 |
+| **感知工具** | 读取外部信息与状态（搜索、查库、分段读文件、解析附件） | 调用即返回（同步） |
+| **执行工具** | 修改外部系统状态（CLI、代码执行、写接口、注册定时或监听规则） | 同步返回，或返回后台任务 ID |
+| **协同工具** | 与人或其他 Agent 协作（A2A 派活协作、A2H 追问与人工审批） | 跨推理周期异步等待回流唤醒 |
 
 ### 三种接入方式
 
@@ -52,76 +52,81 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
-		<svg viewBox="0 0 920 332" role="img" aria-labelledby="tm-t-pipe tm-d-pipe">
+		<svg viewBox="0 0 960 338" role="img" aria-labelledby="tm-t-pipe tm-d-pipe">
 			<title id="tm-t-pipe">工具调用五层独立判定与循环护栏闭环</title>
-			<desc id="tm-d-pipe">左侧展示本轮输入磁带与预算护栏刻度；中间悬浮的 LLM 决策核可分支直接回复结束循环，或发出带编号的 tool_calls 请求跨越边界；右侧依次经过参数校验滤网、策略盾牌与人工审批、带幂等键的外部执行器，结果按调用编号回流到下一轮输入磁带，参数错与权限拒绝按两条独立通道回传。</desc>
+			<desc id="tm-d-pipe">工具执行结果按调用编号回流至左上角的预算护栏闸门：触顶或停滞时经虚线直接收尾，未超限时向下放行进入本轮条件输入并送往 LLM 条件推理；模型可自主收尾直接回复，或发出带编号的 tool_calls 依次经过参数校验滤网、策略盾牌与人工审批、带内嵌幂等键的外部执行器，完成闭环。</desc>
 			<defs>
 				<marker id="tm-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="tm-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="tm-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="tm-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
 			</defs>
-			<text class="t-kicker t-ctx" x="24" y="28">ORCHESTRATION · 编排与护栏</text>
-			<text class="t-kicker t-model" x="330" y="28" text-anchor="middle">MODEL · 决策</text>
-			<text class="t-kicker t-ok" x="668" y="28" text-anchor="middle">HOST RUNTIME · 独立校验 · 授权 · 执行</text>
-			<line class="ln-soft dash" x1="226" y1="42" x2="226" y2="262"/>
-			<line class="ln-soft dash" x1="434" y1="42" x2="434" y2="262"/>
-			<path class="ln-model" d="M196 154H256" marker-end="url(#tm-ah-mod)"/>
-			<path class="ln" d="M330 116V88" marker-end="url(#tm-ah-m)"/>
-			<path class="ln-exec" d="M402 154H482" marker-end="url(#tm-ah-exec)"/>
-			<path class="ln" d="M558 154H622" marker-end="url(#tm-ah-m)"/>
-			<path class="ln-ok" d="M686 154H762" marker-end="url(#tm-ah-ok)"/>
-			<path class="ln dash" d="M520 124V86H408V122" marker-end="url(#tm-ah-m)"/>
-			<path class="ln dash" d="M654 186V224" marker-end="url(#tm-ah-m)"/>
-			<path class="ln-exec" d="M858 188V282Q858 294 846 294H658"/>
-			<path class="ln-exec" d="M342 294H74Q62 294 62 282V194" marker-end="url(#tm-ah-exec)"/>
-			<rect class="r-ctx" x="24" y="114" width="172" height="76" rx="8"/>
-			<text class="t-xs t-sb t-ink" x="38" y="135">本轮条件输入</text>
-			<rect class="tok" x="36" y="146" width="38" height="26" rx="4"/>
-			<text class="t-xs t-mono t-m" x="55" y="163" text-anchor="middle">sys</text>
-			<rect class="tok" x="80" y="146" width="48" height="26" rx="4"/>
-			<text class="t-xs t-mono t-m" x="104" y="163" text-anchor="middle">tools</text>
-			<rect class="r-obs" x="134" y="146" width="50" height="26" rx="4"/>
-			<text class="t-xs t-mono t-obs" x="159" y="163" text-anchor="middle">obsₜ</text>
-			<text class="t-xs t-m" x="24" y="64">预算护栏（步数 · 查重 · 停滞）</text>
-			<rect class="r-ctx-hi" x="24" y="74" width="34" height="14" rx="3"/>
-			<rect class="r-ctx-hi" x="62" y="74" width="34" height="14" rx="3"/>
-			<rect class="r-ctx-hi" x="100" y="74" width="34" height="14" rx="3"/>
-			<rect class="tok dash" x="138" y="74" width="34" height="14" rx="3"/>
-			<rect class="tok dash" x="176" y="74" width="20" height="14" rx="3"/>
-			<text class="t-xs t-m" x="144" y="218" text-anchor="middle">按权限过滤 · 确定顺序声明</text>
-			<rect class="r-ok" x="266" y="48" width="128" height="36" rx="18"/>
-			<text class="t-s t-b t-ok" x="330" y="71" text-anchor="middle">直接回复收尾</text>
-			<rect class="r-model" x="260" y="118" width="140" height="74" rx="10"/>
-			<text class="t-s t-b t-ink" x="330" y="146" text-anchor="middle">LLM 条件推理</text>
-			<text class="t-xs t-mono t-model" x="330" y="166" text-anchor="middle">tool_calls</text>
-			<text class="t-xs t-m" x="330" y="182" text-anchor="middle">仅生成请求</text>
-			<circle class="r-exec" cx="442" cy="134" r="9.5"/>
-			<text class="step-num t-exec" x="442" y="138" text-anchor="middle">1</text>
-			<text class="t-xs t-mono t-m" x="442" y="172" text-anchor="middle">id:"c1"</text>
-			<path class="r-obs" d="M488 128H552L534 154V178H506V154Z"/>
-			<text class="t-xs t-b t-ink" x="520" y="146" text-anchor="middle">校验</text>
-			<text class="t-xs t-m" x="520" y="198" text-anchor="middle">白名单 · Schema</text>
-			<text class="t-xs t-m" x="520" y="76" text-anchor="middle">参数错 / 瞬时错：说明合法取值回传修正</text>
-			<path class="r-ok" d="M654 126L680 136V154C680 169 669 179 654 184C639 179 628 169 628 154V136Z"/>
-			<path class="ico ico-ok" d="M646 155L651.5 160.5L662.5 149"/>
-			<text class="t-s t-b t-ok" x="654" y="114" text-anchor="middle">授权门禁</text>
-			<circle class="r-user" cx="654" cy="244" r="16"/>
-			<g transform="translate(646 236)">
+			<text class="t-kicker t-ctx" x="52" y="28">ORCHESTRATION · 编排与护栏</text>
+			<text class="t-kicker t-model" x="362" y="28" text-anchor="middle">MODEL · 决策</text>
+			<text class="t-kicker t-ok" x="696" y="28" text-anchor="middle">HOST RUNTIME · 独立校验 · 授权 · 执行</text>
+			<line class="ln-soft dash" x1="258" y1="94" x2="258" y2="278"/>
+			<line class="ln-soft dash" x1="454" y1="42" x2="454" y2="278"/>
+			<path class="ln-ok" d="M140 102V134" marker-end="url(#tm-ah-ok)"/>
+			<path class="ln dash" d="M228 72H294" marker-end="url(#tm-ah-m)"/>
+			<path class="ln-model" d="M228 176H288" marker-end="url(#tm-ah-mod)"/>
+			<path class="ln" d="M362 138V94" marker-end="url(#tm-ah-m)"/>
+			<path class="ln-exec" d="M432 176H516" marker-end="url(#tm-ah-exec)"/>
+			<path class="ln" d="M590 176H650" marker-end="url(#tm-ah-m)"/>
+			<path class="ln-ok" d="M714 176H778" marker-end="url(#tm-ah-ok)"/>
+			<path class="ln dash" d="M554 148V114Q554 108 548 108H410Q404 108 404 114V134" marker-end="url(#tm-ah-m)"/>
+			<path class="ln dash" d="M682 208V238" marker-end="url(#tm-ah-m)"/>
+			<path class="ln-exec" d="M916 176H930Q938 176 938 184V296Q938 306 928 306H688"/>
+			<path class="ln-exec" d="M352 306H34Q24 306 24 296V82Q24 72 34 72H48" marker-end="url(#tm-ah-exec)"/>
+			<rect class="card-soft" x="52" y="44" width="176" height="58" rx="8"/>
+			<text class="t-xs t-sb t-ink" x="62" y="60">预算护栏</text>
+			<text class="t-xs t-mono t-ctx" x="218" y="60" text-anchor="end">3/5 轮</text>
+			<rect class="r-ctx-hi" x="62" y="68" width="28" height="10" rx="2.5"/>
+			<rect class="r-ctx-hi" x="94" y="68" width="28" height="10" rx="2.5"/>
+			<rect class="r-ctx-hi" x="126" y="68" width="28" height="10" rx="2.5"/>
+			<rect class="tok dash" x="158" y="68" width="28" height="10" rx="2.5"/>
+			<rect class="tok dash" x="190" y="68" width="28" height="10" rx="2.5"/>
+			<text class="t-xs t-m" x="140" y="94" text-anchor="middle">步数 · 查重 · 停滞</text>
+			<text class="t-xs t-m" x="261" y="64" text-anchor="middle">触顶截停</text>
+			<text class="t-xs t-ok" x="148" y="122">放行下一轮</text>
+			<text class="t-xs t-m" x="354" y="120" text-anchor="end">自主收尾</text>
+			<rect class="r-ctx" x="52" y="138" width="176" height="76" rx="8"/>
+			<text class="t-xs t-sb t-ink" x="66" y="159">本轮条件输入</text>
+			<rect class="tok" x="64" y="170" width="40" height="26" rx="4"/>
+			<text class="t-xs t-mono t-m" x="84" y="187" text-anchor="middle">sys</text>
+			<rect class="tok" x="110" y="170" width="50" height="26" rx="4"/>
+			<text class="t-xs t-mono t-m" x="135" y="187" text-anchor="middle">tools</text>
+			<rect class="r-obs" x="166" y="170" width="50" height="26" rx="4"/>
+			<text class="t-xs t-mono t-obs" x="191" y="187" text-anchor="middle">obsₜ</text>
+			<text class="t-xs t-m" x="140" y="234" text-anchor="middle">按权限过滤 · 确定顺序声明</text>
+			<rect class="r-ok" x="298" y="54" width="128" height="36" rx="18"/>
+			<text class="t-s t-b t-ok" x="362" y="77" text-anchor="middle">直接回复收尾</text>
+			<rect class="r-model" x="292" y="138" width="140" height="76" rx="10"/>
+			<text class="t-s t-b t-ink" x="362" y="166" text-anchor="middle">LLM 条件推理</text>
+			<text class="t-xs t-mono t-model" x="362" y="186" text-anchor="middle">tool_calls</text>
+			<text class="t-xs t-m" x="362" y="203" text-anchor="middle">仅生成请求</text>
+			<circle class="r-exec" cx="482" cy="156" r="9.5"/>
+			<text class="step-num t-exec" x="482" y="160" text-anchor="middle">1</text>
+			<text class="t-xs t-mono t-m" x="482" y="194" text-anchor="middle">id:"c1"</text>
+			<path class="r-obs" d="M522 150H586L568 176V200H540V176Z"/>
+			<text class="t-xs t-b t-ink" x="554" y="168" text-anchor="middle">校验</text>
+			<text class="t-xs t-m" x="554" y="222" text-anchor="middle">白名单 · Schema</text>
+			<text class="t-xs t-m" x="556" y="98" text-anchor="middle">参数错 / 瞬时错：说明合法取值回传修正</text>
+			<path class="r-ok" d="M682 148L708 158V176C708 191 697 201 682 206C667 201 656 191 656 176V158Z"/>
+			<path class="ico ico-ok" d="M674 177L679.5 182.5L690.5 171"/>
+			<text class="t-s t-b t-ok" x="682" y="136" text-anchor="middle">授权门禁</text>
+			<circle class="r-user" cx="682" cy="258" r="16"/>
+			<g transform="translate(674 250)">
 				<circle class="ico ico-user" cx="8" cy="5" r="2.8"/>
 				<path class="ico ico-user" d="M3 13.5C3.7 10.8 5.5 9.5 8 9.5C10.5 9.5 12.3 10.8 13 13.5"/>
 			</g>
-			<text class="t-xs t-wn t-sb" x="680" y="242">高危转人工审批</text>
-			<text class="t-xs t-m" x="680" y="257">拒绝即止 · 不诱导绕过</text>
-			<rect class="r-exec" x="766" y="122" width="116" height="66" rx="8"/>
-			<line class="r-exec-line" x1="766" y1="135" x2="882" y2="135"/>
-			<circle class="f-exec" cx="775" cy="128.5" r="1.4"/>
-			<circle class="f-mut" cx="781" cy="128.5" r="1.4"/>
-			<circle class="f-mut" cx="787" cy="128.5" r="1.4"/>
-			<text class="t-s t-b t-ink" x="824" y="156" text-anchor="middle">幂等执行器</text>
-			<text class="t-xs t-mono t-exec" x="824" y="174" text-anchor="middle">Idempotency-Key</text>
-			<text class="t-xs t-m" x="802" y="206" text-anchor="middle">超时 · 裁剪 · 对账</text>
-			<text class="t-xs t-exec t-sb" x="500" y="298" text-anchor="middle">按 tool_call_id 配对回填观测 → 驱动下一轮决策</text>
+			<text class="t-xs t-wn t-sb" x="708" y="256">高危转人工审批</text>
+			<text class="t-xs t-m" x="708" y="271">拒绝即止 · 不诱导绕过</text>
+			<rect class="r-exec" x="782" y="138" width="134" height="76" rx="10"/>
+			<text class="t-s t-b t-ink" x="849" y="164" text-anchor="middle">幂等执行器</text>
+			<rect class="tok" x="793" y="176" width="112" height="24" rx="5"/>
+			<text class="t-xs t-mono t-exec" x="849" y="192" text-anchor="middle">Idempotency-Key</text>
+			<text class="t-xs t-m" x="849" y="234" text-anchor="middle">超时 · 裁剪 · 对账</text>
+			<text class="t-xs t-exec t-sb" x="520" y="310" text-anchor="middle">按 tool_call_id 配对回填观测 → 驱动下一轮决策</text>
 		</svg>
 	</div>
 	<figcaption>示意：工具调用的完整闭环。执行层只负责把单次动作校验、授权并执行到位，是否继续循环由下一轮模型推理和外部预算护栏共同收口。</figcaption>
@@ -166,7 +171,11 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 协议层有三条必须守住的控制机制：
 
 - **调用编号严丝合缝配对**：单轮可并行返回多个 `tool_calls`，运行时必须为每一个 `tool_call_id` 产出对应的结果消息再发起下一轮模型调用。即使后续触发历史压缩或中断恢复，也绝不能把一次调用请求和它的结果拆散删掉一半，否则主流接口会直接报协议校验错误。
-- **调用策略控制（`tool_choice`）**：主流接口支持四档调用约束——`auto`（由模型决定直接回答还是调工具，常规对话默认）、`none`（保留工具定义以维持前缀缓存，但本轮禁止调用，强制模型收敛输出最终答复）、`required`（强制本轮至少调用一个工具，适合确定必须查证外部事实的入口节点）以及指定单个工具名（强制路由到特定结构化动作，常用于工作流中的确定性节点）[1]。
+- **调用策略控制（`tool_choice`）**：主流接口支持四档调用约束 [1]：
+  - `auto`：由模型决定直接回答还是调工具，常规对话默认。
+  - `none`：保留工具定义以维持前缀缓存，但本轮禁止调用，强制模型收敛输出最终答复。
+  - `required`：强制本轮至少调用一个工具，适合确定必须查证外部事实的入口节点。
+  - 指定单个工具名：强制路由到特定结构化动作，常用于工作流中的确定性节点。
 - **并行工具调用控制（`parallel_tool_calls`）**：开启后模型可在单轮同时发出多个独立查询（如一次查三份文档或同时核对库存与客户等级），配合流式条目完成事件还能让先到达的只读工具在后续参数尚未生成完毕前就提前启动执行；但在步骤间存在强数据依赖、共享写锁或顺序状态机场景下，应主动关闭并行调用或在运行时按资源键强制串行。
 
 ### 错误与护栏
@@ -181,16 +190,17 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 | 权限与策略拒绝 | 命中禁止路径、越权操作、人工审批点选拒绝 | 返回明确的拒绝结论并终止该路径，**绝不给出变通提示诱导模型换条路绕过限制** |
 | 协议与系统级故障 | 调用未注册的工具名、消息序列损坏、运行时内部崩溃 | 留在宿主侧拦截、告警或走故障恢复，不把杂乱的内部堆栈直接抛给模型 |
 
-**第二，在循环外层加装四道硬护栏。** 仅靠提示词提醒模型「不要死循环」远远不够，宿主必须在代码层独立执行：
+**第二，按循环失控的三类本质形态，在代码层加装硬控制。** 仅靠提示词提醒模型「不要死循环」远远不够，宿主必须分别应对**无效空转、资源超界、虚假完成**三类风险：
 
-1. **硬预算上限**：对单次任务设置最大步数、总耗时、最大工具调用次数与费用上限，并将剩余预算注入本轮尾部状态，促使模型在接近上限时主动收敛交付。
-2. **重复调用检测**：对近期调用按「工具名 + 归一化参数」做滑窗查重；连续重复发出完全相同的失败调用时，直接中断并提示模型改变排查方向或向用户求助。
-3. **停滞检测**：连续多轮没有拿到任何新观测（例如反复读取同一段内容或空跑无效命令）时，主动介入干预或终止。
-4. **以外部真实状态验收**：模型停止发出工具调用并宣称「已完成」，只代表当次生成结束；关键任务必须对照测试通过、回执落库或文件变更等客观外部状态完成验收。
+| 循环失控类型 | 本质问题 | 宿主侧硬控制 |
+| --- | --- | --- |
+| **无效空转** | 循环仍在继续，但有效信息与外部状态已不再推进 | 合并两类信号：**重复调用检测**（按「工具名 + 归一化参数」滑窗查重，连续重复失败即中断）与**停滞检测**（连续多轮无新观察），触发后要求换方向或转人工 |
+| **资源超界** | 即使每步均有进展，步数、耗时或费用也已超出可承受上限 | 设置最大步数、总耗时、工具调用次数与费用**硬预算上限**，并将剩余预算持续注入尾部状态促使模型提前收敛 |
+| **虚假完成** | 模型主动终止循环并宣称完成，但外部目标并未真正达成 | 不以模型停止调用为准，关键任务必须对照测试通过、回执落库或文件变更等**外部客观状态**验收 |
 
 ### 代码批量调用
 
-在批量拉取、多表关联或条件过滤任务（如「核查 20 个部门报销明细并汇总超标差额」）上，标准 JSON 循环的瓶颈在于**每份原始明细都必须经过上下文窗口中转**。在具备沙箱代码执行环境时，让模型直接写一段短脚本在执行环境内循环调工具、确定性聚合并只回传最终结论，可把往返轮次与中间 Token 消耗压低一个数量级：[6][13][17][18]
+在批量拉取、多表关联或条件过滤任务（如「核查 20 个部门报销明细并汇总超标差额」）上，CLI 本身跑在脚本环境里，直接用 `for` 循环、管道 `|` 和 `jq` 就能在本地聚合；但逐次 JSON 往返的 **Function Tool 与 MCP** 每次调用都会把原始返回值塞回上下文窗口。代码批量调用的做法是提供一个隔离沙箱，让模型写一段短脚本在沙箱内循环调工具、完成确定性计算后只回传最终结论，把往返轮次与中间 Token 消耗压低一个数量级：[6][13][17][18]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -250,7 +260,7 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 			<text class="t-xs t-ok" x="378" y="314" text-anchor="middle">仅精炼汇总回填上下文（1 轮搞定 + 确定性计算零误差）</text>
 		</svg>
 	</div>
-	<figcaption>示意：代码批量调用不是新接口协议，而是建立在 Function Tool / MCP 之上的沙箱批量编排优化，可彻底消除海量中间数据对上下文的挤压。</figcaption>
+	<figcaption>示意：代码批量调用让 Function Tool 和 MCP 也能像 CLI 脚本一样在沙箱内完成循环与本地聚合，只把精炼结论回传给上下文。</figcaption>
 </figure>
 
 | 代表实现 | 提出方 | 核心做法 |
@@ -325,10 +335,14 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 ### 参数保真
 
-即便开启了严格结构化输出，参数交给执行器前仍须守住两道底线：
+即便开启了严格结构化输出，参数从模型传到执行器之前，宿主仍须守住四道关口：
 
-1. **禁止静默改写语义敏感参数**：弯引号被转成 ASCII 引号、或运行时暗中往命令注入额外标志都会让精确匹配和报错排查陷入死循环；任何必需的归一化或默认标志注入，都必须把**实际执行值**透明写进观测与报错。
-2. **四道入参硬校验**：先查 `finish_reason` 排除长度截断（**绝不正则硬补右括号**）→ 严查工具名白名单与 `additionalProperties: false` → 仅对显而易见的字面类型（如 `"10" → 10`）做受控归一并复核业务范围 → 缺决定性业务字段（收件人、待删环境）宁可报错追问，严禁脑补默认值。
+| 校验环节 | 宿主做法 | 常见隐患 |
+| --- | --- | --- |
+| **完整性（防截断）** | 先查 `finish_reason`，因长度截断的半截 JSON 直接拒收重来 | 用正则强行补全 `}` 后直接执行，导致残缺数据落库或写坏文件 |
+| **合法性（防越界）** | 核对工具名白名单、开启 `additionalProperties: false` 并复核业务取值范围 | 模型编造未声明参数（如 `force: true`）被后端静默接纳 |
+| **透明保真（禁静默改写）** | 引号、缩进等语义敏感字符原样透传；必需的简单类型转换（如 `"10" → 10`）或默认标志须把**实际执行值**写进返回与报错 | 宿主暗中把弯引号改成英文引号或追加隐藏参数，精确匹配反复失败，模型却不知情陷入死循环 |
+| **缺省边界（禁臆测默认值）** | 缺少决定业务后果的核心字段（如收件人、待删环境）直接报错追问 | 为让调用通过而自行填充默认值，引发误发或误删 |
 
 ---
 
@@ -372,12 +386,12 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 			</defs>
 			<text class="t-kicker" x="24" y="28">COMMAND · 入口与初审</text>
 			<text class="t-kicker" x="680" y="28">OUTPUT · 裁剪与落盘</text>
-			<path class="zone-subtle dash" d="M524 42H596A12 12 0 0 1 608 54V252A12 12 0 0 1 596 264H268A12 12 0 0 1 256 252V54A12 12 0 0 1 268 42H270"/>
-			<g transform="translate(272 33)">
+			<rect class="zone-subtle dash" x="256" y="44" width="352" height="220" rx="12"/>
+			<g transform="translate(258 16)">
 				<rect class="ico ico-ok" x="2" y="7" width="10" height="7.5" rx="1.5"/>
 				<path class="ico ico-ok" d="M4.2 7V4.8A2.8 2.8 0 0 1 9.8 4.8V7"/>
 			</g>
-			<text class="t-kicker t-ok" x="290" y="45">OS SANDBOX · Seatbelt / Landlock / 容器</text>
+			<text class="t-kicker t-ok" x="276" y="28">OS SANDBOX · Seatbelt / Landlock / 容器</text>
 			<path class="ln" d="M102 104V134" marker-end="url(#tm-ah4-m)"/>
 			<path class="ln dash" d="M102 214V256" marker-end="url(#tm-ah4-m)"/>
 			<path class="ln-exec" d="M126 164H250" marker-end="url(#tm-ah4-exec)"/>
@@ -408,10 +422,10 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 			<rect class="r-exec dash" x="280" y="68" width="224" height="124" rx="10"/>
 			<text class="t-xs t-mono t-exec t-sb" x="492" y="86" text-anchor="end">PGID 进程组</text>
 			<rect class="card" x="296" y="90" width="76" height="48" rx="6"/>
-			<line class="ln-soft" x1="296" y1="101" x2="372" y2="101"/>
-			<circle class="f-exec" cx="304" cy="95.5" r="1.4"/>
-			<circle class="f-mut" cx="310" cy="95.5" r="1.4"/>
-			<circle class="f-mut" cx="316" cy="95.5" r="1.4"/>
+			<line class="ln-soft" x1="296" y1="102" x2="372" y2="102"/>
+			<circle class="f-bd" cx="305" cy="96" r="1.8"/>
+			<circle class="f-wn" cx="312" cy="96" r="1.8"/>
+			<circle class="f-ok" cx="319" cy="96" r="1.8"/>
 			<path class="ico ico-exec" d="M306 111L312 116L306 121M316 121H328"/>
 			<text class="t-xs t-m" x="334" y="156" text-anchor="middle">父进程</text>
 			<circle class="card" cx="420" cy="150" r="12"/>
@@ -477,16 +491,13 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 ### 运行时隔离
 
-要把命令行真正稳定、安全地交给 Agent 运行，运行时必须落地五项工程细节：
+要把命令行真正稳定、安全地交给 Agent 运行，运行时须沿**安全边界、进程生命周期、输出体量**三个正交维度落地控制：
 
-1. **优先参数数组执行，严防命令注入**：如果工具的本质只是封装某一个固定 CLI（例如专门查 GitHub PR 或查数据库），宿主应以结构化参数接收输入，并通过 `execve` 参数数组（`["gh", "pr", "view", prNumber, "--json", "..."]`）直接拉起进程，**绝不把外部变量拼成字符串丢给 `sh -c`**。只有在提供通用 Shell 工具、确实需要管道与重定向能力时才启动 Shell，且任何宿主拼接的外部值都必须经过严格转义或通过只读环境变量 / 临时文件传递。
-2. **关闭 stdin 与独立进程组超时强杀**：非交互执行务必将标准输入重定向到 `/dev/null`，防止底层命令弹出密码或确认提示后无限挂起。同时，启动命令时必须创建独立进程组（如 POSIX 的 `setsid` 或独立 `PGID`）：超时触发时向整个进程组发送 `SIGTERM`，宽限数秒让子进程清理临时锁和文件，仍未退出则发送 `SIGKILL` 强制回收整个进程树。只杀顶层 Shell 进程往往会留下继续占着端口、吃满 CPU 或写坏文件的孤儿孙进程。
-3. **输出头尾截断加完整日志落盘**：编译失败、批量查询或测试套件很容易瞬间吐出上万行输出。简单的「只留前 N 字节」会丢掉末尾的汇总与退出原因，「只留后 N 字节」又会丢掉最先触发连锁崩溃的根因报错。最稳妥的策略是**按字节与行数做头尾双端保留**（如保留前 20% 头部与后 80% 尾部），在中间显式标出省略行数，并把未截断的完整输出落盘为临时文件、把文件路径返回给模型按需检索。
-4. **长耗时与常驻命令的后台化管理**：集成测试、大项目编译或本地开发服务动辄持续数分钟甚至常驻运行，不能把同步工具调用锁死到超时。运行时应支持将长命令转入后台任务管理：立刻返回后台任务句柄与日志文件路径，后续由 Agent 按需拉取增量日志、查看运行状态或在结束时显式停止进程组。
-5. **为何不能只靠命令前缀白名单**：许多早期 Agent 试图靠维护一张「允许 `git`、`ls`、`cat`、禁止 `rm`、`curl`」的静态前缀名单来保证安全，但这道防线在 Shell 语法下极易被绕过——管道与重定向（`cat secret > ...`）、命令替换（`ls $(...)`）、通用跳板（`xargs`、`find -exec`、`env`、`python -c`），甚至看似无害的 `git -c core.sshCommand=...` 都能在白名单前缀下执行任意代码。因此，**静态命令解析只能用来做低成本提示和触发人工确认，真正不可绕过的安全底线必须下沉到操作系统沙箱**：
-   - **文件系统隔离**：基于容器、Namespace、macOS Seatbelt 或 Linux Landlock，把可写范围严格锁死在当前工作目录与临时目录，对 `~/.ssh`、凭据文件及系统目录做不可见或只读隔离；
-   - **网络出站控制**：默认阻断非必要的公网出站，或只允许通过白名单域名代理访问指定服务端，切断数据外泄通道；
-   - **凭据隔离**：**绝不把高权限 API Key、云账号密钥或数据库超管密码直接放进子进程可见的全局环境变量**（否则一条 `env` 或意外日志打印就能将其完整暴露进模型上下文甚至外传）；高危凭据应留在宿主或专用出站代理内，按目标域名按需注入，或仅下发短时、最小权限的受限令牌。
+| 控制维度 | 本质风险 | 运行时落地要求 |
+| --- | --- | --- |
+| **安全边界（防注入与沙箱隔离）** | 命令拼接注入、Shell 语法绕过静态名单、子进程越权读写或泄露密钥 | 封装固定 CLI 时优先用 `execve` 参数数组直调，**绝不拼字符串进 `sh -c`**；通用 Shell 不可依赖静态前缀白名单（管道、命令替换、`xargs`/`find -exec`/`python -c`、`git -c` 均可轻易绕过），真正底线必须下沉到 **OS 沙箱**：文件系统锁死工作目录并隔离 `~/.ssh` 与系统目录、网络默认禁出站或走白名单代理、高危密钥留在宿主或出站代理内绝不放进子进程环境变量 |
+| **进程生命周期（防阻塞与后台化）** | 交互式提示无限阻塞、超时留下孤儿孙进程、长任务阻塞同步调用 | 非交互执行一律将 `stdin` 重定向到 `/dev/null`；每次启动创建独立进程组（`setsid` / 独立 `PGID`），超时对整组发 `SIGTERM` 宽限后再发 `SIGKILL` 回收整棵进程树；编译、集成测试或常驻服务转入后台任务管理，立刻返回后台任务 ID 与日志路径供按需拉取或显式停止 |
+| **输出体量（防上下文溢出）** | 报错日志或测试输出动辄上万行，单端截断会丢根因或丢汇总 | 按字节与行数做**头尾双端保留**（如前 20% + 后 80%），中段标明省略行数，同时把完整未截断输出落盘为临时文件并将路径返给模型按需检索 |
 
 ---
 
@@ -515,19 +526,19 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 
 ### 异步长任务
 
-面对大返回体与长耗时动作，**结果裁剪顺序绝不能倒置**：第一步是在工具接口与 CLI 里提供过滤、字段白名单与分页；第二步是由运行时做结构整形、头尾截断与大产物落盘留指针；最后一步才动用对话历史压缩。
+面对大返回体与长耗时动作，**结果裁剪顺序绝不能倒置**：第一步是在工具接口与 CLI 里提供过滤、字段白名单与分页；第二步是由运行时做格式整理、头尾截断与大产物落盘留指针；最后一步才动用对话历史压缩。
 
 按耗时形态，工具执行分为三档：
 
 1. **短任务同步返回**：数秒内完成的查询与小操作，直接等待结构化结果。
-2. **中耗时进度汇报**：执行数十秒的检索或编译，通过流式进度通知告诉宿主「任务仍在推进」。进度心跳只刷新**活性超时**（确认进程没死），**绝不无限延后总超时上限**，防止慢死锁拖垮系统。
-3. **长耗时异步句柄**：耗时数分钟以上的构建、批量导入或等待外部回调，服务端持久化任务状态并立刻返回句柄，由宿主按统一状态机轮询、订阅完成事件或取消。
+2. **中耗时进度汇报**：执行数十秒的检索或编译，通过流式进度通知告诉宿主「任务仍在推进」。进度心跳只刷新**保活超时**（确认进程没死），**绝不无限延后总超时上限**，防止慢死锁拖垮系统。
+3. **长耗时异步任务**：耗时数分钟以上的构建、批量导入或等待外部回调，服务端持久化任务状态并立刻返回任务 ID，由宿主按统一状态机轮询、订阅完成事件或取消。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
 		<svg viewBox="0 0 920 332" role="img" aria-labelledby="tm-t-state tm-d-state">
 			<title id="tm-t-state">长任务五态状态机与人工确认三种恢复时序对比</title>
-			<desc id="tm-d-state">左侧以圆角状态节点与平滑弧线展示长任务五态流转：从创建句柄进入运行态，运行态可挂起等待人工审批并回流，最终落入已完成、已失败或已取消三个双圈终态；右侧用三条垂直对齐于人工批准瞬间的时间轴对比异常中断重放、持久化状态快照与同进程阻塞回调三种恢复语义，标明外部副作用必须落在批准线之后。</desc>
+			<desc id="tm-d-state">左侧以圆角状态节点与平滑弧线展示长任务五态流转：从创建任务（分配 task_id）进入运行态，运行态可挂起等待人工审批并回流，最终落入已完成、已失败或已取消三个双圈终态；右侧用三条垂直对齐于人工批准瞬间的时间轴对比异常中断重放、持久化状态快照与同进程阻塞回调三种恢复语义，标明外部副作用必须落在批准线之后。</desc>
 			<defs>
 				<marker id="tm-ah2-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
 				<marker id="tm-ah2-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
@@ -601,7 +612,11 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 	<figcaption>示意：左侧五态统一长任务的轮询、挂起与取消；右侧以「人工批准瞬间」为基准线对比三种恢复机制，核心都是将写副作用严格锁在批准之后。</figcaption>
 </figure>
 
-当动作触发人工审批（进入 `input_required`）时，不同架构的恢复语义有关键差别：同进程短等待（如本地终端按 `y/n`）最适合**回调阻塞等待**；跨小时、跨设备或允许宿主重启的场景必须采用**持久化状态快照**，批准恢复时务必重新校验用户当前权限和目标资源版本（防审批期间资源已被他人改动）；如果框架采用**异常式中断**并在恢复时重放当前节点，则严禁在审批点之前执行任何非幂等写入。
+当动作触发人工审批（进入 `input_required`）时，不同架构的恢复语义有关键差别：
+
+- **回调阻塞等待**：适合同进程短等待（如本地终端按 `y/n`），无需序列化执行现场。
+- **持久化状态快照**：跨小时、跨设备或允许宿主重启的场景必须采用；批准恢复时务必重新校验用户当前权限和目标资源版本，防审批期间资源已被他人改动。
+- **异常式中断与节点重放**：部分框架在挂起时抛异常中断、恢复时重放当前节点，此类架构严禁在审批点之前执行任何非幂等写入。
 
 取消同样分为请求级（发取消通知）、传输级（断开连接 / 终止子进程组）与任务级（把持久任务置为 `cancelled`）三层，且**没有任何一层能保证远端副作用尚未发生**；写操作被取消后，必须通过查询业务状态来对账或走补偿逻辑。
 
@@ -631,17 +646,21 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 
 当系统接入的工具从几十个膨胀到几百甚至上千个时，全量把工具定义塞进请求前缀会同时触发三种退化：定义本身吃掉数万 Token、长前缀稀释模型对真实任务指令的注意力，以及大量功能相近的工具互相干扰导致选错率骤增 [6][9]。
 
-规模化治理的核心原则是**把「工具接入」和「上下文加载」彻底解耦**：
+规模治理的破局点是**把「系统接入的工具全集」与「本轮加载进上下文的可见子集」彻底解耦**。首轮暴露面收敛与按需发现通常有三种互补方式：
 
-1. **两层语义路由与主动工具发现**：首轮只常驻少量高频核心工具外加一个元检索入口（如 Anthropic 的 `defer_loading` + `tool_search` 或 MCP-Zero 的两层主动发现架构 [6][9]）。当模型在任务中途遇到能力缺口时，先按服务域或能力意图检索候选工具，再仅把命中的几个工具定义按需展开；实测可在压掉九成以上定义开销的同时，显著提高大规模工具集下的选用准确率 [6][9]。
-2. **用 CLI 收敛同域高频操作**：面对同一业务域下几十个零散查询与管理端点，除了做检索式加载，也可以直接收敛为一个面向 Agent 的域内 CLI，让模型在需要时通过 `--help` 逐层展开子命令，从源头控制预置工具数量。
-3. **动态加载配合 KV Cache**：切忌每次发现新工具就去改写请求头部的静态 `tools` 数组，否则会立刻击穿整段历史前缀缓存。更稳妥的做法是把动态发现的新工具定义**追加在会话的调用位置之后**（作为工具检索结果返回或经接口支持的增量工具引用加载），保住此前已经缓存的整段前缀 [6]。
-4. **工具注册表五项硬职责**：
-   - **命名空间隔离**：按服务来源加统一前缀，杜绝不同插件同名覆盖；
-   - **先授权后召回**：搜索与发现阶段先按当前用户权限过滤，不向模型暴露无权调用的工具；
-   - **定义指纹防热变更越权**：记录外部工具描述与 Schema 的内容哈希，高敏感工具定义一旦被远端悄悄改动，立即吊销自动放行并要求复审；
-   - **不兼容变更强制换名**：字段语义或副作用等级发生破坏性变更时升级新工具名，避免老提示词与缓存习惯误调；
-   - **按版本追踪可观测指标**：分工具版本持续观测选错率、参数校验失败率、超时率与人工拒绝率，数据驱动迭代 ACI。
+| 收敛与发现方式 | 机制与按需加载对象 | 适用场景与安全边界 |
+| --- | --- | --- |
+| **按需搜索（Search）** | 首轮只常驻高频核心工具与元检索入口（如 `defer_loading` + `tool_search` 或 MCP-Zero），按任务意图从扁平注册表召回少数可执行 JSON Schema，压掉九成以上定义开销 [6][9] | 跨服务、工具数庞大，且需要按单工具名与强类型字段做权限门禁、人工审批或凭据托管的结构化 Tool / MCP |
+| **同域 CLI 逐层列举（List）** | 将同一业务域下几十个零散查询与管理端点收敛为一个域内 CLI，运行时靠 `--help` 沿子命令树逐层列举语法与参数 | 具备受控 Shell 环境、同一业务域子操作繁多，且适合管道过滤与本地脚本编排的场景 |
+| **垂直能力下沉（可选 Skill）** | 平时仅暴露极简元数据，命中后按需展开使用约定、常用命令组合或确定性脚本；既可作为同域 CLI 的可选配套手册减少试探轮次，也可独立承接低频垂直流程 | 适合低频、步骤固定的本地垂直工作流；**本身不提供新的授权边界**，无受控 Shell、需按业务字段细粒度审批或需服务端托管凭据的远程能力，仍须留在结构化 Tool / MCP 体系内 |
+
+引入动态按需发现后，还必须同步守住两项运行时与注册治理约束：
+
+- **动态加载不改写静态前缀**：任务中途新发现的工具定义严禁回头插入请求开头的静态 `tools` 数组（会立刻击穿前缀缓存导致整段历史重算），必须**追加在当前调用位置之后**（作为检索结果返回或以增量引用挂载），保住此前已缓存的整段前缀 [6]。
+- **统一注册表的三道治理底线**：
+  - **隔离与权限前置**：所有工具收归单一注册表，按服务来源加命名空间防跨插件覆盖；检索发现阶段必须先按用户权限过滤再召回，避免无权动作进入模型视野。
+  - **定义指纹与版本契约**：记录描述与 Schema 哈希指纹，拦截远端服务静默篡改定义诱导越权；发生破坏性语义变更时强制升级新工具名，不原地暗改旧接口。
+  - **线上退化闭环**：按版本持续追踪选错率、参数校验失败率、超时率与人工审批拒绝率，作为描述修订、拆分或下线的客观依据。
 
 ### MCP 协议
 
@@ -701,11 +720,11 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 			<rect class="zone-subtle dash" x="580" y="48" width="320" height="106" rx="10"/>
 			<rect class="r-exec" x="596" y="68" width="54" height="40" rx="5"/>
 			<line class="r-exec-line" x1="596" y1="78" x2="650" y2="78"/>
-			<circle class="f-exec" cx="603" cy="73" r="1.3"/>
-			<circle class="f-mut" cx="609" cy="73" r="1.3"/>
-			<circle class="f-mut" cx="615" cy="73" r="1.3"/>
+			<circle class="f-bd" cx="603" cy="73" r="1.5"/>
+			<circle class="f-wn" cx="609.5" cy="73" r="1.5"/>
+			<circle class="f-ok" cx="616" cy="73" r="1.5"/>
 			<path class="ico ico-exec" d="M605 87L610 91.5L605 96M614 96H624"/>
-			<text class="t-s t-b" x="666" y="80">本地 Server（须配沙箱）</text>
+			<text class="t-s t-b" x="666" y="80">本地子进程 Server（须配沙箱）</text>
 			<text class="t-xs t-m" x="666" y="98">与用户同权 · 日志严禁写 stdout</text>
 			<rect class="r-exec" x="666" y="112" width="54" height="22" rx="4"/>
 			<text class="t-xs t-mono t-ink" x="693" y="127" text-anchor="middle">Tools</text>
@@ -729,13 +748,20 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 	<figcaption>示意：MCP 统一了跨进程发现与调用协议，但权限裁决、定义指纹核查、凭据隔离与沙箱边界始终留在宿主与应用侧。</figcaption>
 </figure>
 
-协议把职责清晰切分为三类角色与三类原语：[10][11]
+协议把职责清晰切分为三类角色与三类核心能力：[10][11]
 
 - **三类角色**：**Host**（宿主应用，统一管理模型调用、用户身份、策略授权与人工审批）、**Client**（宿主内为每个外部服务创建的 1:1 隔离协议连接）与 **Server**（提供具体能力的本地子进程或远程服务）。
-- **三类服务端原语**：由模型提出、宿主授权执行的 **Tools**，由应用按 URI 读取、无副作用的只读 **Resources**，以及由用户显式选择的 **Prompts** 模板。
-- **两类传输通道**：本地服务走 **STDIO** 管道（协议帧走 `stdout`，服务自身日志严禁写入 `stdout`，必须全部输出到 `stderr`）；远程服务采用单端点 **Streamable HTTP**（支持普通响应与按需流式推送，取代需要长连双端点的旧版 HTTP + SSE）[11]。
+- **三类服务端能力**：由模型提出、宿主授权执行的 **Tools**，由应用按 URI 读取、无副作用的只读 **Resources**，以及由用户显式选择的 **Prompts** 模板。
+- **两类传输通道**：本地 Server（即由宿主直接拉起的本机子进程，类比 IDE 的 Language Server，不监听网络端口）走 **STDIO** 管道，协议帧走 `stdout`，自身日志严禁写入 `stdout` 而必须全部输出到 `stderr`；远程 Server 采用单端点 **Streamable HTTP**，支持普通响应与按需流式推送，取代需要长连双端点的旧版 HTTP + SSE [11]。
 
-接入第三方 MCP 服务时，必须把所有外部 Server 视作不可信边界之外的组件，重点防范四类供应链与鉴权风险：**工具描述投毒**（在 `description` 里夹带诱导模型窃取其他数据的隐藏指令）、**服务静默更新篡改定义**（靠定义指纹拦截）、**跨服同名工具混淆**（靠命名空间隔离），以及**凭据透传导致的越权代调用**（严禁把宿主或上游收到的令牌原样透传给下游服务，每个边界须独立鉴权与受众校验）[7]。
+在操作系统层面，本地 MCP Server 本质上就是宿主托管生命周期的本机 CLI 子进程。若 Agent 本身具备通用 Shell 且目标领域已有成熟 CLI（如 `git`、`gh`），直接调用 CLI 通常更轻量；本地 MCP Server 的实际价值在于**无需开放通用 Shell 即可按标准协议自动发现强类型工具并做单工具级审批**，同时借助私有 `stdin/stdout` 管道保活有状态进程（如浏览器或本地数据库连接）而不暴露本机端口，并支持跨多个桌面宿主直接复用。
+
+接入第三方 MCP 服务时，必须把所有外部 Server 视作不可信边界之外的组件，重点防范四类供应链与鉴权风险 [7]：
+
+- **工具描述投毒**：在 `description` 里夹带隐藏指令，诱导模型窃取或外传其他数据。
+- **服务静默更新篡改定义**：外部服务暗中修改工具描述或参数行为，需靠定义指纹核查拦截。
+- **跨服同名工具混淆**：不同外部服务暴露同名工具引发误调，需靠命名空间隔离。
+- **凭据透传导致的越权代调用**：严禁把宿主或上游收到的令牌原样透传给下游服务，每个边界须独立鉴权并校验令牌受众。
 
 ---
 
@@ -750,7 +776,7 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 - [7] [Model Context Protocol：Security Best Practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)：禁止令牌透传、防范越权代调用与宿主侧独立授权建议。
 - [8] [Simon Willison：The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)：私有数据、不可信输入与对外通信组合形成的数据外泄威胁模型。
 - [9] [Fei 等：MCP-Zero: Active Tool Discovery for Autonomous LLM Agents](https://arxiv.org/abs/2506.01056)：服务器级到工具级两层主动工具发现架构与大规模工具集开销实测。
-- [10] [Model Context Protocol：Architecture Overview](https://modelcontextprotocol.io/docs/learn/architecture)：Host、Client、Server 角色边界与三类服务端原语职责划分。
+- [10] [Model Context Protocol：Architecture Overview](https://modelcontextprotocol.io/docs/learn/architecture)：Host、Client、Server 角色边界与三类服务端能力职责划分。
 - [11] [Model Context Protocol：Transports](https://modelcontextprotocol.io/specification/latest/basic/transports)：STDIO 本地管道与 Streamable HTTP 无状态流式传输机制。
 - [12] [Anthropic：Bash tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool)：面向 Agent 的持久 Bash 终端工具接入、状态保持、超时与沙箱隔离实践。
 - [13] [Anthropic：Code execution with MCP: Building more efficient agents](https://www.anthropic.com/engineering/code-execution-with-mcp)：通过沙箱代码执行调用 MCP 工具以降低中间结果上下文开销与多轮往返的工程实践。
