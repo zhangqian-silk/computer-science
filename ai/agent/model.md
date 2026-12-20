@@ -387,7 +387,7 @@ $$
 			<text class="t-xs t-bd t-sb" x="736" y="274" text-anchor="middle">全段 Prefill</text>
 		</svg>
 	</div>
-	<figcaption>示意：上下文窗口预算分配与前缀缓存命中边界。前缀匹配要求逐 Token 严格一致，任何位于前部的动态字段都会让其后整段缓存失效。</figcaption>
+	<figcaption>示意：上下文窗口预算分配与前缀缓存命中边界。前缀匹配要求逐 Token 严格一致，任何位于前缀区的动态字段都会让其后整段缓存失效。</figcaption>
 </figure>
 
 前缀缓存之所以必须**逐 Token 严格前缀匹配**，根源在于解码器的因果注意力（Causal Attention）机制：序列中第 $t$ 个位置的 Key 和 Value 状态由自身及之前全部位置（$1 \dots t$）共同决定。只要第 $k$ 个位置发生增删或改动，后续所有 $t \ge k$ 的注意力上下文都会随之变化，其缓存状态必然失效并触发重算；语义近似同样无法命中。由此引出调用侧的两条设计原则：[9][10]
