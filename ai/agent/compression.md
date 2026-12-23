@@ -4,7 +4,7 @@ pageClass: cs-article
 
 # 上下文压缩
 
-通过精选输入、外置大对象和子 Agent 隔离可以把大部分噪音挡在窗口之外；但只要单条任务跑上几十轮，持续累积的对话、源码读取与测试日志仍会逼近窗口上限。**上下文压缩**解决的正是窗口变满之后的减法工程——在不丢审计真相、尽量不击穿前缀缓存的前提下，把旧历史压下来并让任务顺畅续跑。
+通过精选输入、外置大对象和子 Agent 隔离可以把大部分噪音挡在窗口之外；但只要单条任务跑上几十轮，持续累积的对话、源码读取与测试日志仍会逼近窗口上限。**上下文压缩**解决的正是窗口变满之后的减法工程：在不破坏审计真相、尽量少击穿前缀缓存的前提下，把旧历史压下来并让任务顺畅续跑。
 
 除了缓解长上下文带来的成本上升与注意力衰减（Context Rot），生产环境里做压缩还服务于两个常被忽略的目的：[1][2]
 
@@ -13,7 +13,11 @@ pageClass: cs-article
 
 ---
 
-## 三层解耦
+## 架构与分层
+
+动手压缩之前，先立住两张全局地图：底层数据怎样存放才不毁真相，以及整条压缩流水线按什么次序逐级推进。
+
+### 三层存储解耦
 
 直接在原始消息数组上删改正文，很快就会陷入「删了无法审计回滚、不删超出下轮窗口」的两难。正确结构是把**持久事件日志、带标记的上下文视图、单轮请求体**彻底拆成三层：
 
@@ -81,61 +85,9 @@ pageClass: cs-article
 	<figcaption>示意：事件日志只追加不改写，压缩只调整视图层标签，使单轮请求体里的旧大结果折叠为短占位符并释放窗口余量。</figcaption>
 </figure>
 
-在视图层动手做减法时，真正属于压缩的核心手段只有两类，二者按损失代价严格分先后：[1][3]
+### 五级压缩流水线
 
-| 压缩手段 | 移出窗口的内容 | 可否重新取回 | 主要代价 | 适用对象 |
-| --- | --- | --- | --- | --- |
-| ① 可恢复清理（优先） | 旧 `tool_result` 正文与过时思考块，保留 `tool_use` 壳 | 可以（重调或读盘） | 清理点之后的缓存前缀可能失效 | 体积大且可重取的读文件、搜索、只读命令输出 |
-| ② 结构化摘要（兜底） | 逐字对话与旧推理过程，换阶段摘要 | 仅保留高层要点 | 额外一次模型采样 + **精确冷门细节永久丢失** | 清理后仍逼近上限的长会话与跨阶段沉淀 |
-
-**最典型的反模式是一上来就只做全量摘要**：摘要天然擅长保住主线，却极易静默吞掉附录表格里的具体数值、版本号或边界条件，且一旦丢失无法还原。正确顺序是先靠可恢复清理把水位压平，最后才把有损摘要留作兜底。
-
----
-
-## 可恢复压缩
-
-判断一条旧工具结果能不能清出窗口，遵守一条硬原则——**可恢复压缩**：只有当 Agent 之后还能廉价重建这份信息，且移除它不会掩盖已经发生的外部副作用时，才允许把正文换成带结论与路径的占位符 [1][3]。
-
-按**重建成本**与**是否产生外部副作用**两个本质判据，所有工具结果归为三类：
-
-| 结果性质 | 典型工具 | 默认处置 | 必须保留的回查索引 |
-| --- | --- | --- | --- |
-| **低成本可重取的只读结果** | 读文件、目录列举、代码搜索、网页检索列表与未采纳正文 | **优先清理正文**（已采纳网页先提炼结论+引文再清正文） | 文件路径、查询词与行号范围，或原始 URL |
-| **重跑昂贵的浓缩成果** | 子 Agent 探索回传、后台长任务汇总状态 | **不裁剪正文**（已是数万 Token 探索后的浓缩产物） | 摘要与任务 ID，压缩后经附件重注入 |
-| **改变外部状态的写入回执** | 改文件、提交、部署、外发消息、删除、记忆工具写入回执 | **固定为事实绝不清理**（清掉会失去「世界已变更」凭证并诱发重复写） | 事务号、提交哈希、笔记路径与写入状态 |
-
-### 命令行输出
-
-**Shell 工具最难处理**，因为它同时横跨四种截然不同的形态：
-
-- **只读探查**（`ls`、`git status`）：最优先清理。
-- **大输出**（`npm test`、长日志）：最好从源头收窄（`grep` / `head` / 落盘），尽量不进入上下文。
-- **写操作**（`mv`、`rm`、`git commit`）：必须转为事实凭证留存。
-- **长驻进程**（`dev server`）：只留进程 ID（PID）与最新状态，历史日志写文件。
-
-清理时绝不能把 `tool_result` 从消息数组里整条删除（会破坏调用编号配对导致接口拒收），而是保留 `tool_use`，将 `tool_result` 正文替换为**带结论和恢复入口的结构化占位符**：[3]
-
-```json
-{
-  "type": "tool_result",
-  "tool_use_id": "call_123",
-  "content": "[已清理正文：pytest 全部通过（退出码 0）；完整日志见 ./logs/pytest-123.log]"
-}
-```
-
-### 思考块与工具结果
-
-向用户发出正式回复并不会自动触发压缩，但跨轮保留规则上，思考块（Thinking）和工具结果（`tool_result`）完全不同 [3]：
-
-- **普通场景下，旧思考块可直接整段删掉**：思考块不参与 `tool_use` / `tool_result` 编号配对，不需要留占位符；许多接口默认只保留最后一轮的思考过程。这也意味着**只留在思考里、没写进正式回复或持久文件的结论，下一轮就会消失**。
-- **遇到「前缀绑定签名」协议时，修改前文会让后续思考块失效**：为了防篡改与防蒸馏，部分模型协议（如 Claude 的 Preserved Thinking）会给每个思考块附带加密签名，并将**生成它之前的全部上文**（系统提示、工具定义与此前消息）一并纳入校验 [4]。举个例子：第 1 轮读了一份大文件，第 2 轮模型基于它生成了带签名的思考块；如果第 10 轮你把第 1 轮的旧文件结果原地改成了短占位符，却把第 2 轮的思考块原样留着，下次发请求时服务端一验签发现前文已变、签名对不上，就会按配置直接返回 400 报错或自动丢弃受影响的思考块。
-- **对应解法有两条**：在客户端手动清理旧消息时，把**排在修改点之后的旧思考块一并删掉**；或者直接改用厂商提供的服务端上下文编辑接口（Context Editing），由服务端在协议内部统一清理旧工具结果和旧思考块，避免触发客户端验签报错 [3][4]。
-
----
-
-## 压缩流水线
-
-生产级压缩是一条从零调用到有损重写的五级流水线，每一层都在替下一层减负 [1][3][5]：
+在视图层动手做减法时，生产级压缩是一条从零模型调用到有损重写的五级流水线，每一层都在替下一层减负 [1][3][4]：
 
 | 层级 | 触发时机 | 具体动作 | 模型调用 | 可逆性 |
 | --- | --- | --- | --- | --- |
@@ -178,11 +130,235 @@ pageClass: cs-article
 	<figcaption>定性示意：L2 先清理可重取的工具正文缓释压力，仅在逼近绝对缓冲线时触发 L4 全量摘要。</figcaption>
 </figure>
 
+**最典型的反模式是一上来就只做全量摘要。** 摘要天然擅长保住主线，却极易静默吞掉附录表格里的具体数值、版本号或边界条件，且一旦丢失无法还原。整条流水线由此分成两个先后分明的工程阶段：先靠 **L1–L2 可恢复清理**把水位压平，逼近硬上限时再启用 **L4 结构化摘要与续跑**兜底 [1][3]。
+
+---
+
+## 可恢复清理
+
+在触发有损摘要之前，压缩的核心动作是把历史里的冗余正文清出窗口。落地这一阶段必须依次回答三个问题：**哪些能清、怎么改不破协议、什么时候清不亏缓存。**
+
+### 清理对象与判定准则
+
+判断一条旧工具结果能不能清出窗口，遵守一条硬原则：只有当 Agent 之后还能廉价重建这份信息，且移除它不会掩盖已经发生的外部副作用时，才允许把正文换成带结论与路径的占位符 [1][3]。
+
+按**重建成本**与**是否产生外部副作用**两个本质判据，所有工具结果（含 Shell 的四种形态）自然落进三个处置区域：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 332" role="img" aria-labelledby="cmp-t-quad cmp-d-quad">
+			<title id="cmp-t-quad">按外部副作用与重建成本划分的可恢复压缩决策区</title>
+			<desc id="cmp-d-quad">二维坐标决策图以纵轴区分纯只读与产生外部副作用、横轴区分重建成本低到高：上半整条区域为不可逆写入红区，无论重建成本高低均固定为事实凭证绝不清理；下半纯只读区以竖虚线一分为二，左下低成本区优先清理正文仅留路径索引，右下高成本区保留浓缩正文。</desc>
+			<defs>
+				<marker id="cmp-ah-q-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<line class="ln" x1="84" y1="286" x2="84" y2="32" marker-end="url(#cmp-ah-q-m)"/>
+			<line class="ln" x1="84" y1="286" x2="888" y2="286" marker-end="url(#cmp-ah-q-m)"/>
+			<text class="t-xs t-b t-bd" x="74" y="102" text-anchor="end">有副作用</text>
+			<text class="t-xs t-m" x="74" y="118" text-anchor="end">改变外部</text>
+			<text class="t-xs t-b t-ok" x="74" y="220" text-anchor="end">纯只读</text>
+			<text class="t-xs t-m" x="74" y="236" text-anchor="end">无副作用</text>
+			<text class="t-xs t-m" x="96" y="310">重建成本低（可廉价重读）</text>
+			<text class="t-xs t-m" x="876" y="310" text-anchor="end">重建成本高（重跑昂贵）→</text>
+			<line class="ln-bd dash" x1="84" y1="160" x2="884" y2="160" opacity="0.65"/>
+			<line class="ln-soft dash" x1="492" y1="164" x2="492" y2="282"/>
+			<rect class="r-bd-soft" x="96" y="44" width="780" height="104" rx="10"/>
+			<text class="t-s t-b t-bd" x="116" y="68">固定为事实凭证 · 绝不清理</text>
+			<text class="t-xs t-m" x="858" y="68" text-anchor="end">清掉会失去「世界已变更」凭证并诱发重复写</text>
+			<rect class="card" x="116" y="84" width="168" height="44" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="200" y="103" text-anchor="middle">改文件 / git commit</text>
+			<text class="t-xs t-m" x="200" y="119" text-anchor="middle">留路径与提交哈希</text>
+			<rect class="card" x="298" y="84" width="176" height="44" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="386" y="103" text-anchor="middle">部署 / 外发 / 删数据</text>
+			<text class="t-xs t-m" x="386" y="119" text-anchor="middle">留事务号与结果状态</text>
+			<rect class="card" x="488" y="84" width="168" height="44" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="572" y="103" text-anchor="middle">记忆工具写入回执</text>
+			<text class="t-xs t-m" x="572" y="119" text-anchor="middle">留笔记路径与状态</text>
+			<rect class="card" x="670" y="84" width="188" height="44" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="764" y="103" text-anchor="middle">Shell 写命令（mv / rm）</text>
+			<text class="t-xs t-m" x="764" y="119" text-anchor="middle">转为事实凭证留存</text>
+			<rect class="r-ok" x="96" y="172" width="384" height="102" rx="10"/>
+			<text class="t-s t-b t-ok" x="114" y="196">优先清理正文 · 留路径索引</text>
+			<rect class="card" x="114" y="208" width="168" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="198" y="224" text-anchor="middle">读文件 / 目录列举</text>
+			<rect class="card" x="294" y="208" width="170" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="379" y="224" text-anchor="middle">代码搜索 / 网页列表</text>
+			<rect class="card" x="114" y="238" width="168" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="198" y="254" text-anchor="middle">Shell 只读（ls / status）</text>
+			<rect class="card" x="294" y="238" width="170" height="24" rx="4"/>
+			<text class="t-xs t-ink" x="379" y="254" text-anchor="middle">大日志落盘（npm test）</text>
+			<rect class="r-ctx" x="504" y="172" width="372" height="102" rx="10"/>
+			<text class="t-s t-b t-ctx" x="522" y="196">保留浓缩正文 · 不轻易裁剪</text>
+			<rect class="card" x="522" y="210" width="164" height="50" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="604" y="231" text-anchor="middle">子 Agent 探索回传</text>
+			<text class="t-xs t-m" x="604" y="248" text-anchor="middle">数万 Token 浓缩成果</text>
+			<rect class="card" x="698" y="210" width="162" height="50" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="779" y="231" text-anchor="middle">长任务与进程状态</text>
+			<text class="t-xs t-m" x="779" y="248" text-anchor="middle">留 PID/汇总 · 日志落盘</text>
+		</svg>
+	</div>
+	<figcaption>示意：只要改变外部状态，无论重建成本高低一律留作事实凭证；纯只读结果再按重建成本高低决定清正文留索引还是保留浓缩成果。</figcaption>
+</figure>
+
+| 结果性质 | 典型工具 | 默认处置 | 必须保留的回查索引 |
+| --- | --- | --- | --- |
+| **低成本可重取的只读结果** | 读文件、目录列举、代码搜索、网页检索列表与未采纳正文 | **优先清理正文**（已采纳网页先提炼结论+引文再清正文） | 文件路径、查询词与行号范围，或原始 URL |
+| **重跑昂贵的浓缩成果** | 子 Agent 探索回传、后台长任务汇总状态 | **不裁剪正文**（已是大量探索后的浓缩产物） | 摘要与任务 ID，压缩后经附件重注入 |
+| **改变外部状态的写入回执** | 改文件、提交、部署、外发消息、删除、记忆工具写入回执 | **固定为事实绝不清理**（清掉会失去「世界已变更」凭证并诱发重复写） | 事务号、提交哈希、笔记路径与写入状态 |
+
+其中 **Shell 工具最难一刀切**，因为它同时横跨四种形态：只读探查（`ls`、`git status`）最优先清理；大输出（`npm test`、长日志）从源头用 `grep`/`head` 收窄或落盘；写操作（`mv`、`rm`、`git commit`）必须转为事实凭证留存；长驻进程（`dev server`）只留进程 ID（PID）与最新状态，历史日志写盘。
+
+### 协议约束与思考块联动
+
+确定清理对象后，真正在消息数组里改写旧工具结果时，必须守住两条协议级硬红线：既不能破坏 `tool_use` 与 `tool_result` 的调用编号配对，也要处理修改前文引发的思考块签名连坐失效 [3][5]。
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 354" role="img" aria-labelledby="cmp-t-think cmp-d-think">
+			<title id="cmp-t-think">工具结果配对留壳与思考块前缀签名链断裂对比</title>
+			<desc id="cmp-d-think">上下双轨分别展示两类协议级硬约束：上轨对比工具清理的正确做法（保留 tool_use 壳并将 tool_result 替换为占位符维持 id 配对）与反例（整条删除 tool_result 导致调用号悬空拒收）；下轨展示前缀绑定签名协议下，第 1 轮旧文件被原地改短后导致第 2 轮带加密签名的思考块验签链断裂并报错，下方并列给出客户端联动清除旧思考块与服务端上下文编辑两条解法。</desc>
+			<defs>
+				<marker id="cmp-ah-t-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cmp-ah-t-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cmp-ah-t-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-ok" x="24" y="28">01 · TOOL PAIRING · 清理工具正文必须保留配对壳（严禁整条删除）</text>
+			<rect class="r-ctx" x="24" y="44" width="128" height="46" rx="6"/>
+			<text class="t-xs t-mono t-b t-ink" x="88" y="64" text-anchor="middle">tool_use</text>
+			<text class="t-xs t-mono t-m" x="88" y="81" text-anchor="middle">id: call_123</text>
+			<path class="ln-ok" d="M154 67H210" marker-end="url(#cmp-ah-t-ok)"/>
+			<text class="t-xs t-ok t-sb" x="182" y="58" text-anchor="middle">配对 ✓</text>
+			<rect class="r-ok" x="214" y="44" width="328" height="46" rx="6"/>
+			<text class="t-xs t-mono t-b t-ok" x="378" y="63" text-anchor="middle">tool_result（call_123）</text>
+			<text class="t-xs t-m" x="378" y="81" text-anchor="middle">[已清理：pytest 通过 · 日志 ./logs/123.log]</text>
+			<text class="t-xs t-ok" x="24" y="112">协议编号完整 ✓ · 省掉大正文且可按路径回查</text>
+			<line class="ln-soft dash" x1="564" y1="40" x2="564" y2="118"/>
+			<rect class="r-ctx" x="584" y="44" width="112" height="46" rx="6"/>
+			<text class="t-xs t-mono t-b t-ink" x="640" y="64" text-anchor="middle">tool_use</text>
+			<text class="t-xs t-mono t-m" x="640" y="81" text-anchor="middle">call_123</text>
+			<path class="ln-bd dash" d="M698 67H748" marker-end="url(#cmp-ah-t-bd)"/>
+			<text class="t-xs t-bd t-b" x="723" y="58" text-anchor="middle">悬空 ✕</text>
+			<rect class="r-bd-soft dash" x="752" y="44" width="144" height="46" rx="6"/>
+			<text class="t-xs t-b t-bd" x="824" y="64" text-anchor="middle">整条删掉 result</text>
+			<text class="t-xs t-m" x="824" y="81" text-anchor="middle">接口直接 400 拒收</text>
+			<text class="t-xs t-bd" x="584" y="112">破坏调用编号配对 ✕</text>
+			<line class="ln-soft dash" x1="24" y1="138" x2="896" y2="138"/>
+			<text class="t-kicker t-model" x="24" y="166">02 · PRESERVED THINKING · 前缀绑定签名协议下，改前文会破坏后续思考块验签</text>
+			<rect class="tok" x="24" y="184" width="116" height="48" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="82" y="205" text-anchor="middle">System + Tools</text>
+			<text class="t-xs t-m" x="82" y="222" text-anchor="middle">未改动</text>
+			<path class="ln" d="M142 208H164" marker-end="url(#cmp-ah-t-m)"/>
+			<rect class="r-exec" x="168" y="184" width="178" height="48" rx="6"/>
+			<text class="t-xs t-b t-exec" x="257" y="205" text-anchor="middle">T1 读大文件（已改短）</text>
+			<text class="t-xs t-m" x="257" y="222" text-anchor="middle">第 10 轮原地换占位符</text>
+			<path class="ln-bd" d="M348 208H422" marker-end="url(#cmp-ah-t-bd)"/>
+			<text class="t-xs t-bd t-sb" x="385" y="198" text-anchor="middle">前文已变</text>
+			<rect class="r-bd" x="426" y="184" width="232" height="48" rx="6"/>
+			<text class="t-xs t-b t-bd" x="542" y="205" text-anchor="middle">T2 带签名 Thinking（原样留着）</text>
+			<text class="t-xs t-mono t-m" x="542" y="222" text-anchor="middle">sig = hash(上文) ✕ 链断裂</text>
+			<path class="ln-bd" d="M660 208H712" marker-end="url(#cmp-ah-t-bd)"/>
+			<rect class="r-bd-soft" x="716" y="184" width="180" height="48" rx="6"/>
+			<text class="t-xs t-b t-bd" x="806" y="205" text-anchor="middle">服务端验签失败</text>
+			<text class="t-xs t-m" x="806" y="222" text-anchor="middle">400 报错或强丢思考块</text>
+			<rect class="r-ok" x="24" y="264" width="420" height="68" rx="8"/>
+			<text class="t-xs t-b t-ok" x="42" y="288">解法 A · 客户端联动清除</text>
+			<text class="t-xs t-m" x="42" y="308">改写 T1 时，把排在修改点之后的旧思考块一并删除</text>
+			<text class="t-xs t-m" x="42" y="324">仅保留最新一轮思考，避免携带已失效的旧签名</text>
+			<rect class="r-ctx" x="466" y="264" width="430" height="68" rx="8"/>
+			<text class="t-xs t-b t-ctx" x="484" y="288">解法 B · 服务端上下文编辑（Context Editing）</text>
+			<text class="t-xs t-m" x="484" y="308">客户端照发完整原历史，由服务端统一执行清理规则</text>
+			<text class="t-xs t-m" x="484" y="324">协议内部协同处理 clear_tool_uses 与 clear_thinking</text>
+		</svg>
+	</div>
+	<figcaption>示意：工具结果必须保留 tool_use/tool_result 编号配对；前缀绑定签名协议下修改旧消息会破坏后续思考块哈希链，须联动清除或交由服务端统一编辑。</figcaption>
+</figure>
+
+- **工具结果留壳换占位符**：绝不能把 `tool_result` 从消息数组里整条删除，而应保留 `tool_use`，将 `tool_result` 正文替换为带结论和恢复入口的结构化占位符 [3]：
+
+```json
+{
+  "type": "tool_result",
+  "tool_use_id": "call_123",
+  "content": "[已清理正文：pytest 全部通过（退出码 0）；完整日志见 ./logs/pytest-123.log]"
+}
+```
+
+- **思考块（Thinking）直接整段清理并联动清除**：思考块不属于可恢复对象，也不参与调用编号配对，普通场景下可直接整段删掉（只留在思考里、没写进正式回复或持久文件的结论下一轮会消失）。在前缀绑定签名协议（如 Claude 的 Preserved Thinking）下 [5]，原地改短早期工具结果会让后续带签名的思考块验签失败，因此客户端清理时必须**连同修改点之后的旧思考块一并移除**，或交由服务端上下文编辑统一清理 [3][5]。
+
+### 缓存账本与清理时机
+
+前缀缓存要求从开头起严格逐字一致，这在执行清理时带来一个反直觉的现实：**「轻量中途清理」在缓存账本上一点都不轻。** 删改历史靠前位置的一条 50k Token 旧日志，会让排在它**之后**的 300k Token 全部缓存失效重算，失效量反而是清理量的数倍：
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 356" role="img" aria-labelledby="cmp-t-cache cmp-d-cache">
+			<title id="cmp-t-cache">中途轻清的缓存反亏账本与两种低损清理时机</title>
+			<desc id="cmp-d-cache">三条左对齐的上下文 Token 磁带对比三种清理时机：顶轨展示靠前删掉 50k 旧日志导致后续 300k 已缓存历史全部失效重算，省小亏大；中轨展示攒够最小清理量后一次批量清理 180k，用一次重算换取多轮减负；底轨展示在会话静置超过缓存有效期 TTL 后顺手清理最老可重取结果，边际缓存损失几乎为零。</desc>
+			<text class="t-kicker t-bd" x="24" y="28">反例 · 靠前位置频繁小步轻清（清 50k 却击穿后面 300k，反亏）</text>
+			<rect class="r-ok" x="24" y="42" width="120" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="84" y="65" text-anchor="middle">前缀命中 ✓</text>
+			<rect class="r-bd" x="150" y="42" width="104" height="38" rx="5"/>
+			<text class="t-xs t-b t-bd" x="202" y="65" text-anchor="middle">清 50k ✕</text>
+			<rect class="r-bd-soft dash" x="260" y="42" width="448" height="38" rx="5"/>
+			<text class="t-xs t-bd t-sb" x="484" y="65" text-anchor="middle">后续 300k 已缓存历史 · 全线失效按全价重算 Prefill</text>
+			<text class="t-xs t-b t-bd" x="726" y="57">省 50k · 亏 300k</text>
+			<text class="t-xs t-m" x="726" y="74">失效量 = 清理量 × 6</text>
+			<line class="ln-soft dash" x1="24" y1="102" x2="896" y2="102"/>
+			<text class="t-kicker t-ctx" x="24" y="130">策略 A · 攒够最小清理量 ΔT_min 再批量清理（让释放收益盖过重算差价）</text>
+			<rect class="r-ok" x="24" y="144" width="120" height="38" rx="5"/>
+			<text class="t-xs t-ok" x="84" y="167" text-anchor="middle">前缀命中 ✓</text>
+			<rect class="r-exec" x="150" y="144" width="244" height="38" rx="5"/>
+			<text class="t-xs t-b t-exec" x="272" y="167" text-anchor="middle">一次批量清掉多条旧正文（释放 180k）</text>
+			<rect class="r-ctx" x="400" y="144" width="174" height="38" rx="5"/>
+			<text class="t-xs t-ink" x="487" y="167" text-anchor="middle">仅重算近期轨迹</text>
+			<rect class="r-ok dash" x="580" y="144" width="128" height="38" rx="5"/>
+			<text class="t-xs t-ok t-sb" x="644" y="167" text-anchor="middle">腾出大块余量 ✓</text>
+			<text class="t-xs t-b t-ctx" x="726" y="159">一次重算换多轮减负</text>
+			<text class="t-xs t-m" x="726" y="176">提高阈值 · 降低频次</text>
+			<line class="ln-soft dash" x1="24" y1="204" x2="896" y2="204"/>
+			<text class="t-kicker t-ok" x="24" y="232">策略 B · 挑缓存自然过期的空闲窗口顺手清理（边际缓存代价 ≈ 0）</text>
+			<rect class="tok-muted dash" x="24" y="246" width="120" height="38" rx="5"/>
+			<text class="t-xs t-m" x="84" y="269" text-anchor="middle">静置超 TTL</text>
+			<rect class="r-ok" x="150" y="246" width="192" height="38" rx="5"/>
+			<text class="t-xs t-b t-ok" x="246" y="269" text-anchor="middle">顺手清理最老可重取结果 ✓</text>
+			<rect class="tok-muted dash" x="348" y="246" width="226" height="38" rx="5"/>
+			<text class="t-xs t-m" x="461" y="269" text-anchor="middle">旧缓存本已过期 · 顺便重建</text>
+			<rect class="r-ok" x="580" y="246" width="128" height="38" rx="5"/>
+			<text class="t-xs t-ok t-b" x="644" y="269" text-anchor="middle">额外击穿 ≈ 0 ✓</text>
+			<text class="t-xs t-b t-ok" x="726" y="261">边际缓存损失最低</text>
+			<text class="t-xs t-m" x="726" y="278">最划算的清理时机</text>
+			<rect class="r-ctx" x="116" y="308" width="688" height="30" rx="15"/>
+			<text class="t-xs t-sb t-ink" x="460" y="327" text-anchor="middle">服务端上下文编辑（Context Editing）同样遵循前缀失效规律，仍须把触发线与 ΔT_min 设高</text>
+		</svg>
+	</div>
+	<figcaption>示意：靠前位置小步轻清常导致后段大面积缓存失效反亏；压缩时机应选择攒够批量门槛或缓存自然过期的空闲窗口。</figcaption>
+</figure>
+
+决定「何时动手清理」时，通常遵循两条时机策略：[3][6]
+
+- **攒够最小清理量 $\Delta T_{\min}$ 再动手**：若一次清理释放的体积抵不上后续多轮重算前缀的差价，宁可暂不清，攒够一批再统一处理。
+- **挑缓存本就过期的空闲窗口清理**：若距上次请求已超过服务端缓存有效期（会话静置较久），此时改动历史前缀的边际缓存代价几乎为零，顺手清理最老的可重取结果最划算。
+
+采用**服务端上下文编辑（Context Editing）**时，客户端照常发送完整历史，仅附带声明式规则交由服务端在推理前统一清理 `clear_tool_uses` 与 `clear_thinking`，天然避开本地改写的配对破坏和思考块验签报错 [3]。常用规则围绕两组开关展开：
+
+- **控节奏（触发阈值 + 最小清理量）**：例如设定输入超过 100k Token 启动，且至少腾出 $\Delta T_{\min}$ 空间才真正动手；
+- **保关键（近期保留 + 豁免名单）**：保留最近几次工具调用不动，并将记忆或写入类工具加入白名单免于清理（配合记忆工具时，还可在临近清理前提醒模型先把重要事实落盘）。
+
+需要注意，**服务端清理并不能绕开缓存失效**：清理点之后的对话缓存依然会重算（开头的系统提示与工具定义不受影响），因此仍须把触发阈值和最小清理量设高，避免频繁清理导致前缀反复重算 [3][6]。
+
+---
+
+## 摘要与续跑
+
+当多轮清理之后窗口仍持续逼近上限，流水线进入 L4 全量摘要阶段：用一次有损重写压缩旧轨迹，再把关键运行态完整装配回清爽的新窗口。
+
+### 触发阈值与护栏
+
 全量摘要的触发阈值通常设为固定**绝对缓冲**，而不是窗口百分比：
 
 $$T_{\text{trigger}} = W_{\text{eff}} - B_{\text{out}}$$
 
-其中 $W_{\text{eff}}$ 是有效窗口上限，$B_{\text{out}}$ 是为下一轮推理、工具调用或生成摘要预留的固定输出余量。因为生成一次完整摘要所需的输出长度并不会随着窗口扩到 100 万 Token 而线性涨十倍；按固定百分比在大窗口上会浪费数十万可用空间，在小窗口上又容易预留不够直接触顶 [3]。
+其中 $W_{\text{eff}}$ 是有效窗口上限，$B_{\text{out}}$ 是为下一轮推理、工具调用或生成摘要预留的固定输出余量。生成一次完整摘要所需的输出长度不会随着窗口扩到 1M Token 而线性涨十倍；按固定百分比在大窗口上会浪费数十万可用空间，在小窗口上又容易预留不够直接触顶 [3]。
 
 工程上通常把全量摘要配齐三路触发与两道防失控护栏：
 
@@ -194,25 +370,7 @@ $$T_{\text{trigger}} = W_{\text{eff}} - B_{\text{out}}$$
   - **摘要期间禁用工具调用**：防止摘要模型又去调工具引发递归。
   - **连续失败熔断器**：连续压缩失败数次即停止自动重试，避免重试风暴耗尽额度。
 
----
-
-## 缓存权衡
-
-前缀缓存要求从开头起严格逐字一致，这在压缩时带来一个反直觉的现实：**「轻量中途清理」在缓存账本上一点都不轻。** 删改历史靠前位置的一条 5 万 Token 旧日志，会让排在它**之后**的 30 万 Token 全部缓存失效重算——失效量反而是清理量的数倍。因此决定「何时动手清理」时，通常遵循两条时机策略：[3][6]
-
-- **攒够最小清理量 $\Delta T_{\min}$ 再动手**：若一次清理释放的体积抵不上后续多轮重算前缀的差价，宁可暂不清，攒够一批再统一处理。
-- **挑缓存本就过期的空闲窗口清理**：若距上次请求已超过服务端缓存有效期（会话静置较久），此时改动历史前缀的边际缓存代价几乎为零，顺手清理最老的可重取结果最划算。
-
-如果不想在客户端手动改写消息数组，部分模型接口还提供**服务端上下文编辑**（Context Editing）能力 [3]：客户端照常发送完整历史，仅附带声明式规则，交由服务端在推理前统一清理旧工具结果（`clear_tool_uses`）与旧思考块（`clear_thinking`），天然避开本地改写引发的配对破坏和思考块验签报错。常用规则围绕两组开关展开：
-
-- **控节奏（触发阈值 + 最小清理量）**：例如设定输入超过 100k Token 启动，且至少腾出 $\Delta T_{\min}$ 空间才真正动手；
-- **保关键（近期保留 + 豁免名单）**：保留最近几次工具调用不动，并将记忆或写入类工具加入白名单免于清理（配合记忆工具时，还可在临近清理前提醒模型先把重要事实落盘）。
-
-需要注意，**服务端清理并不能绕开缓存失效**：清理点之后的对话缓存依然会重算（开头的系统提示与工具定义不受影响），因此仍须把触发阈值和最小清理量设高，避免频繁触发清理导致前缀反复重算 [3][6]。
-
----
-
-## 摘要续跑
+### 定向摘要与四路恢复
 
 摘要写法直接决定信息保留率：
 
@@ -294,7 +452,7 @@ $$T_{\text{trigger}} = W_{\text{eff}} - B_{\text{out}}$$
 	<figcaption>示意：把规则重读、活跃文件重挂与子任务状态从摘要正文拆离，才能防止多轮压缩后约束走样或重复派活。</figcaption>
 </figure>
 
-最后牢记两条防退化底线：第一，**重要任务的语义压缩别图便宜换弱模型**——弱模型易丢边界条件，且换模型无法复用原前缀缓存，综合往往不省反亏 [1][6]；第二，**层叠摘要「体积在涨、分辨率在跌」**——多次压缩后绝不能凭摘要回忆改过什么，最终验收必须从 `git diff` 或真实磁盘重新核验。
+最后守住两条防退化底线：第一，**重要任务的语义压缩别图便宜换弱模型**，弱模型容易丢边界条件，且换模型无法复用原前缀缓存，综合往往不省反亏 [1][6]；第二，**层叠摘要「体积在涨、分辨率在跌」**，多次压缩后绝不能凭摘要回忆改过什么，最终验收必须从 `git diff` 或真实磁盘重新核验。
 
 ---
 
@@ -303,6 +461,6 @@ $$T_{\text{trigger}} = W_{\text{eff}} - B_{\text{out}}$$
 - [1] [Anthropic：Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)：工具结果清理、可恢复压缩、结构化笔记与阶段摘要实践。
 - [2] [Anthropic：Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)：长程任务中的 Context Anxiety、跨窗口状态交接与随模型演进精简 Harness 的经验。
 - [3] [Anthropic：Context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing)：服务端工具结果清理、保留最近条数、最小清理量门槛与思考块清理机制。
-- [4] [Anthropic：Building with extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)：多轮工具循环中的思考块加密签名、前缀校验与保留规则。
-- [5] [OpenAI：Conversations and compaction](https://developers.openai.com/api/docs/guides/conversation-state)：长会话状态管理、自动压缩触发与结构化续跑实践。
+- [4] [OpenAI：Conversations and compaction](https://developers.openai.com/api/docs/guides/conversation-state)：长会话状态管理、自动压缩触发与结构化续跑实践。
+- [5] [Anthropic：Building with extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)：多轮工具循环中的思考块加密签名、前缀校验与保留规则。
 - [6] [Anthropic：Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)：前缀严格匹配规则、断点位置与修改历史导致的缓存重算代价。
