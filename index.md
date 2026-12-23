@@ -10,7 +10,7 @@ description: 系统梳理人工智能、计算机基础、编程语言、中间�
 <h1 class="cs-home__title">Computer Science</h1>
 <p class="cs-home__lead">以第一性原理与工程约束为主线，系统整理人工智能、计算机基础、编程语言、中间件、分布式系统、系统设计与设计模式的技术笔记。</p>
 <div class="cs-home__actions">
-<a class="cs-home__cta cs-home__cta--primary" href="./ai/">进入 AI 专题 →</a>
+<a class="cs-home__cta cs-home__cta--primary" href="./ai/model/">进入 AI 专题 →</a>
 <a class="cs-home__cta" href="./ai/agent/paradigms">阅读 Agent 执行范式</a>
 <a class="cs-home__cta" href="./fundamentals/README">计算机基础</a>
 </div>
@@ -20,7 +20,7 @@ description: 系统梳理人工智能、计算机基础、编程语言、中间�
 <p class="cs-home__section-note">7 个主题域 · 支持全站本地检索（⌘K / Ctrl K）</p>
 </div>
 <div class="cs-home__grid">
-<a class="cs-home__card" href="./ai/">
+<a class="cs-home__card" href="./ai/model/">
 <div class="cs-home__card-head">
 <span class="cs-home__card-num">01</span>
 <span class="cs-home__card-arrow" aria-hidden="true">→</span>

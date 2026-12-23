@@ -10,7 +10,7 @@ import { csThemeInlineScript } from './theme/theme-registry'
 const repoName = 'computer-science'
 
 const sectionMeta = [
-	{ key: 'ai', text: 'AI', link: '/ai/' },
+	{ key: 'ai', text: 'AI', link: '/ai/model/' },
 	{ key: 'fundamentals', text: '基础', link: '/fundamentals/README' },
 	{ key: 'language', text: '语言', link: '/language/golang/README' },
 	{ key: 'middleware', text: '中间件', link: '/middleware/redis/redis' },
@@ -168,7 +168,7 @@ function installBracketMathBlock(md: {
 
 type AiLayer = 'model' | 'infra' | 'agent'
 
-function buildAiSidebar(activeLayer: AiLayer | null): DefaultTheme.SidebarItem[] {
+function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 	return [
 		{
 			text: 'Model',
@@ -254,12 +254,37 @@ function buildAiSidebar(activeLayer: AiLayer | null): DefaultTheme.SidebarItem[]
 			text: 'Infra',
 			collapsed: activeLayer !== 'infra',
 			items: [
-				{ text: '最小 Decoder 与 KV Cache', link: '/ai/infra/mini-transformer-and-kv-cache' },
-				{ text: '单卡训练显存与 Roofline', link: '/ai/infra/training-memory-and-roofline' },
-				{ text: '推理带宽、量化与分页 KV', link: '/ai/infra/inference-bandwidth-and-kv-paging' },
-				{ text: '在线推理调度与引擎架构', link: '/ai/infra/serving-scheduling-and-engines' },
-				{ text: '分布式训练与 5D 并行', link: '/ai/infra/distributed-training-parallelism' },
-				{ text: 'GPU 执行模型与 Triton 算子', link: '/ai/infra/gpu-and-triton-kernels' }
+				{
+					text: '骨架与演进',
+					collapsed: false,
+					items: [
+						{ text: '最小 Decoder 与 KV Cache', link: '/ai/infra/mini-transformer-and-kv-cache' },
+						{ text: '现代 Decoder 的 Infra 演进', link: '/ai/infra/modern-decoder-evolution' }
+					]
+				},
+				{
+					text: '推理系统',
+					collapsed: false,
+					items: [
+						{ text: '推理带宽、量化与分页 KV', link: '/ai/infra/inference-bandwidth-and-kv-paging' },
+						{ text: '在线推理调度与引擎架构', link: '/ai/infra/serving-scheduling-and-engines' }
+					]
+				},
+				{
+					text: '训练系统',
+					collapsed: false,
+					items: [
+						{ text: '单卡训练显存与 Roofline', link: '/ai/infra/training-memory-and-roofline' },
+						{ text: '分布式训练与 5D 并行', link: '/ai/infra/distributed-training-parallelism' }
+					]
+				},
+				{
+					text: '硬件与算子',
+					collapsed: false,
+					items: [
+						{ text: 'GPU 执行模型与 Triton 算子', link: '/ai/infra/gpu-and-triton-kernels' }
+					]
+				}
 			]
 		},
 		{
@@ -286,7 +311,6 @@ const sidebar: DefaultTheme.SidebarMulti = {
 	'/ai/model/': buildAiSidebar('model'),
 	'/ai/infra/': buildAiSidebar('infra'),
 	'/ai/agent/': buildAiSidebar('agent'),
-	'/ai/': buildAiSidebar(null),
 	...Object.fromEntries(
 		sectionMeta
 			.filter(({ key }) => key !== 'ai')
@@ -379,7 +403,9 @@ export default withMermaid(
 		srcExclude: [
 			'**/AGENTS.md',
 			// 面向贡献者的工程文档，与 CONTRIBUTING.md 同类，不作为站点页面构建
-			'docs/**'
+			'docs/**',
+			// 独立可运行的实验代码目录，保留同仓维护但不纳入文档站点构建
+			'ai/infra/labs/**'
 		],
 		ignoreDeadLinks: [
 			/^https?:\/\//
