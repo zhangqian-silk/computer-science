@@ -3,4 +3,18 @@ node_modules
 .vitepress/.temp
 .vitepress/cache
 .vitepress/dist
-node_modules
+
+# Python & AI Infra Labs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.gguf
+ai/infra/labs/*/runs/
+.DS_Store
