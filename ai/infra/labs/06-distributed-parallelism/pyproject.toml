@@ -1,0 +1,24 @@
+[project]
+name = "distributed-parallelism"
+version = "0.1.0"
+description = "Lab 5: Collective communication accounting, ZeRO-1/2/3 sharding, Megatron-LM TP equivalence, 1F1B pipeline bubbles, and multi-process Gloo DDP verification."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["distributed_parallelism"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
