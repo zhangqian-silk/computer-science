@@ -1,154 +1,161 @@
-# 位置表示：让 Attention 区分顺序与距离
+---
+pageClass: cs-article
+---
 
-位置机制可以修改输入、打分或 Q/K 几何，不是一种统一的「位置向量加法」。先明确需要绝对坐标、相对距离还是近距先验，再比较实现、缓存与长度边界。
+# 位置表示
 
-<PositionEncodingExplorer initial-method="sinusoidal" />
+全可见自注意力只计算词元内容的两两相似度，对输入顺序完全等变：把句子里的词打乱重排，输出只是按同样方式重排。**位置表示（Positional Encoding）**的任务是把词序与距离信息注入注意力计算，使模型能够区分「谁在前、谁在后、相隔多远」。
 
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$t$ 是绝对位置，$r$ 是正弦余弦的二维频率对索引，$d_{\text{model}}$ 是位置向量维度；$x_t,p_t,z_t$ 是 token、位置与组合后的表示；$i,j$ 是 Attention 中的两个位置，$q_i,k_j$ 是对应 Query/Key，$b(i-j)$ 是相对位置偏置。
-:::
+位置信息并非只能以「加在输入向量上」这一种方式存在。按注入切面与几何结构划分，主流路线落在三个位置：**输入层绝对位置、打分层相对偏置，以及查询键内积中的旋转相位** [1][2][3][4][5]。
 
 ---
 
-## 为什么内容向量不够
+## 位置信息的三个注入点
 
-若没有位置项且全可见，对输入 X 做置换，Self-Attention 输出相应重排；若有 mask，它也须一起置换：
+从输入词向量到注意力分数矩阵，位置信号可以在三条互不相同的路径介入计算：
 
-$$
-\operatorname{Attn}(\Pi X)=\Pi\operatorname{Attn}(X)
-$$
-
-例如对无位置的双向 Self-Attention 输出作均值池化，同一 token 多重集的排列不能被区分。固定因果 mask 本身带顺序约束，上式不能直接套用；显式位置机制研究的是怎样进一步提供可靠的坐标关系。
-
----
-
-## 绝对位置：给每个位置一个坐标
-
-最直接的做法把 token embedding 与位置向量相加：
-
-$$
-z_t=x_t+p_t
-$$
-
-$p_t$ 可以是可学习参数，也可以由固定函数生成。原始 Transformer 使用正弦余弦：
-
-$$
-\operatorname{PE}(t,2r)=
-\sin\left(t/10000^{2r/d_{\text{model}}}\right)
-$$
-
-$$
-\operatorname{PE}(t,2r+1)=
-\cos\left(t/10000^{2r/d_{\text{model}}}\right)
-$$
-
-不同维度对应不同频率，使近距离和长距离变化同时可分辨。固定函数能为训练长度之外的位置生成值，但「能计算」不等于模型在这些位置上仍能正确工作。
-
-对第 $r$ 对维度，记频率为 $\omega_r=10000^{-2r/d_{\text{model}}}$：
-
-$$
-p_t^{(r)}=[\sin(t\omega_r),\cos(t\omega_r)]
-$$
-
-位置平移 $k$ 后：
-
-$$
-p_{t+k}^{(r)}=
-\begin{bmatrix}
-\cos(k\omega_r) & \sin(k\omega_r)\\
--\sin(k\omega_r) & \cos(k\omega_r)
-\end{bmatrix}
-p_t^{(r)}
-$$
-
-因此，同一频率上的相对位移可以由一个只依赖 $k$ 的线性变换表示。这解释了正弦余弦编码为何除了提供绝对坐标，也让线性投影有机会读取相对位移。
-
-可学习绝对位置更自由，却通常只为预设范围保存参数。扩展长度需要初始化新位置或改变已有坐标，且 Attention 仍需从混合后的内容与位置中学习相对距离。
-
-位置向量与 token 向量通常相加，而不是拼接。相加保持隐藏维度和残差接口不变，让后续投影共同读取内容与位置；拼接则会扩大维度，必须再投影回模型宽度。相加并不意味着两类信息不可区分，训练可以让它们分布在不同方向，但也不能保证模型一定形成完全解耦的子空间。
-
----
-
-## 相对位置：直接修改两两交互
-
-Shaw 等人将相对表示引入 Key/Value 相关计算，T5 使用距离桶偏置，ALiBi 用线性函数惩罚距离。它们的参数化、截断边界和表达自由度不同，不能仅因同属相对位置就视为等价。
-
-如果任务主要关心距离 $i-j$，可以把相对位置写进 Attention 分数：
-
-$$
-S_{ij}=
-\frac{q_i^\top k_j}{\sqrt{d_k}}
-+
-b(i-j)
-$$
-
-$b$ 可以查表、按距离分桶或由函数计算。相同距离可在不同绝对位置共享参数，因此这种表示更贴近「相邻」「向前若干步」等关系。
-
-相对偏置直接改变权重，却不一定改变被聚合的 value。某些方案还会给 key 或 value 加相对表示，以增加表达能力和计算代价。
-
----
-
-## RoPE：把位置写入 Query 与 Key
-
-[RoPE](./rope.md) 将 query、key 的成对维度按位置旋转。对位置 $m,n$：
-
-$$
-\langle R_m q,R_n k\rangle
-=
-\langle q,R_{n-m}k\rangle
-$$
-
-单个向量使用绝对位置角度，内积却自然依赖相对位移。它不额外添加 score 查表，并与自回归 KV cache 配合良好，因此常用于 decoder-only 模型。
-
-RoPE 仍有训练长度边界。超出训练范围后，新的相位组合可能导致性能退化；插值与频率缩放见[长上下文位置扩展](./long-context.md)。
-
----
-
-## ALiBi：用线性距离偏置表达近距先验
-
-ALiBi 在第 $h$ 个头的分数上加入随距离增大的惩罚：
-
-$$
-S_{ij}^{(h)}
-=
-\frac{{q_i^{(h)}}^\top k_j^{(h)}}{\sqrt{d_k}}
--
-m_h(i-j),\qquad j\le i
-$$
-
-不同头使用不同斜率 $m_h$。它不保存位置 embedding，也不会遇到绝对位置表越界；但线性近距先验会持续压低远距离连接，是否合适取决于任务与训练。
-
----
-
-## 如何比较位置方案
-
-交互图可做两类隔离实验：保持内容与相对距离而整体平移；保持内容而改变距离。固定单位向量仅隔离位置因子，不代表真实多层模型整体不变。
-
-| 方案 | 注入位置 | 主要关系 | 扩长时的直接问题 |
+| 注入切面 | 代表方法 | 编码关系 | 长度扩展时的直接约束 |
 | --- | --- | --- | --- |
-| 学习式绝对位置 | 输入 | 绝对索引 | 新位置没有训练参数 |
-| 正弦余弦 | 输入 | 多频绝对坐标 | 新频率组合未被训练使用 |
-| 相对位置偏置 | score | 距离或距离桶 | 分桶/函数范围与计算开销 |
-| RoPE | Q、K | 旋转相位中的相对位移 | 相位分布超出训练范围 |
-| ALiBi | score | 线性距离惩罚 | 远距偏置可能过强 |
+| **输入嵌入相加** | 正弦余弦编码 [1]、可学习绝对位置 | 绝对位置索引 $t$ | 可学习表存在硬索引上限；固定波形会产生未训练相位组合 |
+| **分数矩阵加偏置** | T5 相对分桶 [3]、ALiBi 线性惩罚 [5] | 相对距离 $i - j$ | 远距落入共享桶，或受持续增强的线性惩罚压制 |
+| **Q/K 向量旋转** | 旋转位置编码 RoPE [4] | 绝对旋转产生相对相位差 | 超出训练长度后高低频相位关系偏离分布 |
 
-选择不能只看名义最大长度。还要检查：
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 320" role="img" aria-labelledby="pe-t-inject pe-d-inject">
+			<title id="pe-t-inject">三类位置编码注入点与 ALiBi 多头斜率衰减曲线</title>
+			<desc id="pe-d-inject">左侧沿自注意力前向路径标出三个位置注入切面：输入嵌入层叠加绝对位置向量、Q 与 K 投影后施加旋转位置编码、分数矩阵处叠加 T5 分桶或 ALiBi 距离偏置；右侧坐标系展示 ALiBi 不同注意力头的斜率射线随相对距离增大呈不同斜率线性衰减，陡斜率头聚焦近邻，缓斜率头保留远距连接。</desc>
+			<defs>
+				<marker id="pe-ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="pe-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-ctx" x="24" y="28">01 · 位置信息的三处注入切面</text>
+			<text class="t-kicker t-exec" x="546" y="28">02 · ALiBi 多头线性衰减斜率（−m_h · Δ）</text>
+			<line class="ln-soft dash" x1="520" y1="36" x2="520" y2="296"/>
+			<path class="ln" d="M120 144 H168" marker-end="url(#pe-ah)"/>
+			<path class="ln" d="M276 144 H324" marker-end="url(#pe-ah)"/>
+			<path class="ln" d="M432 144 H472" marker-end="url(#pe-ah)"/>
+			<path class="ln-ctx" d="M72 224 V178" marker-end="url(#pe-ah)"/>
+			<path class="ln-model" d="M222 224 V178" marker-end="url(#pe-ah-mod)"/>
+			<path class="ln-exec" d="M378 224 V178" marker-end="url(#pe-ah-exec)"/>
+			<rect class="card" x="24" y="114" width="96" height="60" rx="8"/>
+			<text class="t-xs t-b t-ink" x="72" y="140" text-anchor="middle">词嵌入 X</text>
+			<text class="t-xs t-m" x="72" y="158" text-anchor="middle">输入层</text>
+			<rect class="card" x="172" y="114" width="104" height="60" rx="8"/>
+			<text class="t-xs t-b t-ink" x="224" y="140" text-anchor="middle">Q / K 投影</text>
+			<text class="t-xs t-m" x="224" y="158" text-anchor="middle">内积前</text>
+			<rect class="card" x="328" y="114" width="104" height="60" rx="8"/>
+			<text class="t-xs t-b t-ink" x="380" y="140" text-anchor="middle">分数 QKᵀ/√d</text>
+			<text class="t-xs t-m" x="380" y="158" text-anchor="middle">Softmax 前</text>
+			<rect class="r-ok" x="476" y="122" width="28" height="44" rx="6"/>
+			<text class="t-xs t-b t-ok" x="490" y="148" text-anchor="middle">α</text>
+			<rect class="r-ctx" x="18" y="228" width="112" height="58" rx="7"/>
+			<text class="t-xs t-b t-ctx" x="74" y="250" text-anchor="middle">切面 A · 相加</text>
+			<text class="t-xs t-m" x="74" y="269" text-anchor="middle">正弦 / 可学习</text>
+			<rect class="r-model" x="166" y="228" width="116" height="58" rx="7"/>
+			<text class="t-xs t-b t-model" x="224" y="250" text-anchor="middle">切面 B · 旋转</text>
+			<text class="t-xs t-m" x="224" y="269" text-anchor="middle">RoPE 相位调制</text>
+			<rect class="r-exec" x="320" y="228" width="120" height="58" rx="7"/>
+			<text class="t-xs t-b t-exec" x="380" y="250" text-anchor="middle">切面 C · 偏置</text>
+			<text class="t-xs t-m" x="380" y="269" text-anchor="middle">T5 分桶 / ALiBi</text>
+			<line class="ln" x1="572" y1="74" x2="886" y2="74" marker-end="url(#pe-ah)"/>
+			<line class="ln" x1="572" y1="264" x2="572" y2="56" marker-end="url(#pe-ah)"/>
+			<text class="t-xs t-m" x="562" y="78" text-anchor="end">0</text>
+			<text class="t-xs t-m" x="562" y="168" text-anchor="end">−4</text>
+			<text class="t-xs t-m" x="562" y="254" text-anchor="end">−8</text>
+			<text class="t-xs t-m" x="886" y="64" text-anchor="end">距离 Δ = i − j →</text>
+			<text class="t-xs t-m" x="578" y="286">0</text>
+			<text class="t-xs t-m" x="676" y="286" text-anchor="middle">8</text>
+			<text class="t-xs t-m" x="780" y="286" text-anchor="middle">16</text>
+			<text class="t-xs t-m" x="876" y="286" text-anchor="end">24</text>
+			<line class="ln-ok" x1="572" y1="74" x2="876" y2="112"/>
+			<line class="ln-model" x1="572" y1="74" x2="876" y2="178"/>
+			<line class="ln-bd" x1="572" y1="74" x2="778" y2="254"/>
+			<text class="t-xs t-ok t-sb" x="876" y="104" text-anchor="end">缓斜率 m = 1/16（长距头）</text>
+			<text class="t-xs t-model t-sb" x="876" y="170" text-anchor="end">中斜率 m = 1/4（中距头）</text>
+			<text class="t-xs t-bd t-sb" x="786" y="252" text-anchor="start">陡斜率 m = 1/2</text>
+			<text class="t-xs t-m" x="786" y="268" text-anchor="start">（局部近邻头）</text>
+		</svg>
+	</div>
+	<figcaption>示意：三类位置编码分别作用于输入嵌入、Q/K 几何与分数矩阵；右侧 ALiBi 用不同衰减斜率为各注意力头分配由近及远的感受野先验。</figcaption>
+</figure>
 
-- 模型是双向编码还是因果生成；
-- 是否依赖 KV cache；
-- 任务更需要绝对位置还是相对距离；
-- 训练长度与部署长度差多少；
-- 在不同长度和关键证据位置上的实际准确率。
+---
 
-最后一项由[长上下文评估](../evaluation/long-context-evaluation.md)验证。位置机制只提供坐标或偏置，不保证模型会检索、组合并利用远处信息。
+## 绝对位置编码
 
-还需要确认位置索引的实际生成规则。Padding 后是否从 0 重新编号、拼接多个文档时是否连续计数、KV cache 续写从哪个 offset 开始，都会改变位置输入。训练、Prefill 和 Decode 的编号不一致，会直接破坏已缓存 key 与新 query 的相对关系。
+最直接的方案是在网络最底层为每个绝对索引 $t$ 分配一个位置向量 $p_t \in \mathbb{R}^{d_{\text{model}}}$，并与词嵌入 $x_t$ 直接相加得到 $z_t = x_t + p_t$。采用相加而非拼接，可以保持隐藏维度和残差接口不变，后续线性层仍能从不同子方向分别读出内容与位置信息。
+
+### 正弦余弦编码的线性平移性质
+
+原始 Transformer 采用固定几何级数频率的正弦余弦函数构造 $p_t$ [1]：
+
+$$
+p_t(2r) = \sin(t \omega_r), \qquad p_t(2r + 1) = \cos(t \omega_r), \qquad \omega_r = 10000^{-2r / d_{\text{model}}}
+$$
+
+其中 $r \in \{0, 1, \ldots, d_{\text{model}}/2 - 1\}$ 为频率对索引。高频维度（$r$ 较小）每移动一个词元相位就快速翻转，用于分辨近邻次序；低频维度（$r$ 较大）波长可达数万词元，用于定位全局区段。
+
+正弦编码并非单纯的坐标标签。对任意单一频率对 $p_t^{(r)} = [\sin(t\omega_r),\, \cos(t\omega_r)]^\top$，向后平移 $k$ 步后满足：
+
+$$
+p_{t+k}^{(r)} = \begin{bmatrix} \cos(k\omega_r) & \sin(k\omega_r) \\ -\sin(k\omega_r) & \cos(k\omega_r) \end{bmatrix} p_t^{(r)}
+$$
+
+这一变换矩阵只依赖相对位移 $k$、与起点 $t$ 无关，使线性层在理论上能够提取相对偏移。然而位置向量在底层与词向量混合后，经过多层非线性变换，这一线性关系难以在深层纯净保留。
+
+### 可学习绝对位置与截断上限
+
+可学习绝对位置把 $\{p_0, \ldots, p_{L_{\max}-1}\}$ 设为与词表类似的嵌入参数表随训练更新。它在预设长度内拟合灵活，但存在两条硬边界：一方面，位置索引严格受限于预分配的表长 $L_{\max}$，越界位置没有训练过的参数；另一方面，两个词元之间的相对关系只能通过大量样本间接学习，无法自然共享「相隔 3 个词」这一平移规律。
+
+---
+
+## 相对位置偏置
+
+语言建模与句法分析往往更依赖两词元的**相对距离** $i - j$ 而非绝对序号。早期工作将相对表示直接加入键与值投影 [2]，随后演化出结构更简洁、直接加在注意力分数矩阵上的相对位置偏置：
+
+$$
+S_{ij}^{(h)} = \frac{(q_i^{(h)})^\top k_j^{(h)}}{\sqrt{d_k}} + b^{(h)}(i - j)
+$$
+
+其中 $b^{(h)}(\cdot)$ 为第 $h$ 个头在相对位移 $i - j$ 上的标量偏置。这种做法直接调节注意力权重，不污染被聚合的值向量 $v_j$。
+
+### T5 对数分桶偏置
+
+T5 为每个注意力头学习一张固定数量的偏置标量表（例如 32 个桶），并将相对距离按**近距精确、远距对数合并**的规则映射到对应桶位 [3]。例如距离 $0 \sim 7$ 各自独占一桶，更远的距离按对数间隔逐渐并入更宽的桶，超过最大阈值后全部落入最后一个远距桶。
+
+这一设计带来了良好的参数复用与近距精度，同时对超出训练长度的文本具备一定的平滑兜底能力；其局限在于超过分桶上限的远距位置共享同一标量偏置，模型无法再从偏置本身分辨它们之间的细粒度距离差异。
+
+### ALiBi 线性距离惩罚
+
+**ALiBi（Attention with Linear Biases）**彻底去掉可学习位置参数，直接在因果注意力分数上减去与距离成正比的线性惩罚 [5]：
+
+$$
+S_{ij}^{(h)} = \frac{(q_i^{(h)})^\top k_j^{(h)}}{\sqrt{d_k}} - m_h (i - j), \qquad j \le i
+$$
+
+其中 $m_h > 0$ 是预先指定的头专属斜率，对 $n_{\text{head}}$ 个头通常取几何级数。以 $n_{\text{head}} = 8$ 为例，斜率依次为 $2^{-1}, 2^{-2}, \ldots, 2^{-8}$（即 $1/2, 1/4, \ldots, 1/256$）。
+
+以查询位置 $i = 20$、键位置 $j = 4$（距离 $\Delta = 16$）为例：最陡头（$m_1 = 1/2$）在分数上直接扣减 $8.0$，等效将注意力压缩为局部窗口；最缓头（$m_8 = 1/256$）仅扣减 $0.0625$，仍允许跨长距读取远端内容。由于惩罚函数形式与总长度无关，ALiBi 天然不存在位置表越界问题，但固定的近距衰减先验也会持续压低极远距离上的精确检索得分，在长程强依赖任务上需要结合具体目标权衡。
+
+---
+
+## 机制选择与索引一致性
+
+除输入层相加与分数层加偏置外，现代自回归大语言模型最普遍采用的第三条路径是**旋转位置编码（RoPE）**[4]：在每层内积前对 $q_i, k_j$ 做二维平面旋转，使内积自然成为相对位移 $i - j$ 的函数，既不引入额外分数查表，又能直接写入自回归键值缓存。
+
+无论采用哪一种机制，在工程与建模中都必须保证**位置索引语义在全链路严格一致**：
+
+- **文档拼接与填充对齐**：多段独立文本打包进同一训练样本时，是否重置位置编号会直接改变跨段相对距离；跳过 `<PAD>` 与连续编号产生的坐标也不相同。
+- **增量缓存偏移对齐**：自回归推理中，历史键在写入缓存时已经绑定了对应的位置坐标或旋转相位，后续新词元的查询必须从准确的历史长度偏移量接续，否则相对位移关系会整体错位。
 
 ---
 
 ## 参考文献
 
-- Vaswani, A. et al. (2017). [*Attention Is All You Need*](https://arxiv.org/abs/1706.03762).
-- Shaw, P., Uszkoreit, J., and Vaswani, A. (2018). [*Self-Attention with Relative Position Representations*](https://aclanthology.org/N18-2074/).
-- Raffel, C. et al. (2020). [*Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer*](https://jmlr.org/papers/v21/20-074.html).
-- Press, O., Smith, N. A., and Lewis, M. (2022). [*Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation*](https://arxiv.org/abs/2108.12409).
+- [1] [Vaswani et al. (2017) Attention Is All You Need](https://arxiv.org/abs/1706.03762)：提出固定正弦余弦绝对位置编码并指出其线性平移性质。
+- [2] [Shaw et al. (2018) Self-Attention with Relative Position Representations](https://arxiv.org/abs/1803.02155)：首次将裁剪后的相对位置向量引入自注意力键与值交互。
+- [3] [Raffel et al. (2020) Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer](https://arxiv.org/abs/1910.10683)：在 T5 中提出共享对数分桶相对位置偏置。
+- [4] [Su et al. (2021) RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864)：提出通过二维旋转矩阵在 Q/K 内积中编码相对位置。
+- [5] [Press et al. (2022) Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation](https://arxiv.org/abs/2108.12409)：提出无参数的 ALiBi 线性距离偏置及多头几何斜率设计。
