@@ -1,149 +1,185 @@
+---
+pageClass: cs-article
+---
+
 # MHA、MQA、GQA 与 MLA
 
-Attention 头共享方案改变 Query 头如何复用 Key/Value 表示。它们的主要系统差异集中在 KV 投影、KV cache 容量、Decode 带宽和并行切分，而不是 Attention 的概率读取接口本身。
+自回归解码每生成一个新词元，都要读取全部历史位置的键与值缓存（KV Cache）。标准多头注意力为每个查询头保留一套独立的键值投影，当层数与上下文长度同时拉高时，键值状态体积很快成为制约长序列容量的主要瓶颈。
 
-<HeadSharingExplorer />
-
-::: info 符号与约定
-$n_{\text{head}}$ 是 Query 头数，$n_{\text{kv}}$ 是 Key/Value 头数，$d_{\text{head}}$ 是单头维度，$T$ 是缓存序列长度；$B,L,b_{\text{elem}}$ 分别是 batch、层数和每元素字节数。MHA/MQA/GQA 的容量比较假设 K 与 V 维度相同，MLA 在其小节单独定义。
-:::
+**注意力头共享与低秩压缩**旨在不改变注意力加权读取接口的前提下，压缩每个历史词元必须保存的键值状态量。围绕这一目标，结构演化出两条主线：在显式头空间减少键值头数的 **MHA → MQA → GQA** 路线 [1][2][3]，以及在潜在低维空间联合压缩键值的 **MLA** 路线 [4]。
 
 ---
 
-## 四种结构
+## 四种头结构对比
 
-| 结构 | 头关系 | KV cache 规模特征 | 主要约束 |
+设每层包含 $n_{\text{head}}$ 个查询头、$n_{\text{kv}}$ 个键值头，单头维度为 $d_{\text{head}}$，序列长度为 $T$。对于显式头方案（MHA、MQA、GQA），单条序列在单层需缓存的键值元素总数为：
+
+$$
+N_{\text{KV}}^{\text{explicit}} = 2\,T\,n_{\text{kv}}\,d_{\text{head}}
+$$
+
+查询向量仅参与当前步匹配、无需为未来保存，因此缩减缓存容量的杠杆全部落在历史键值表示上。四种结构的头组织方式与单词元单层缓存元素数对比如下：
+
+| 结构 | 键值组织方式 | 单词元单层缓存元素数 | 核心权衡 |
 | --- | --- | --- | --- |
-| MHA | $n_{\text{kv}}=n_{\text{head}}$ | 同头维度下，前三者中最大 | 每个 Query 头有独立 KV 头 |
-| MQA | $n_{\text{kv}}=1$ | 同头维度下，前三者中最小 | 所有 Query 头共享一组 KV |
-| GQA | $1<n_{\text{kv}}<n_{\text{head}}$ | 介于二者之间 | 每组 Query 头共享 KV |
-| MLA | KV 被投影到低维潜表示 | 由潜表示与位置部分决定 | 需要匹配具体模型分解与 kernel |
+| **MHA**[1] | $n_{\text{kv}} = n_{\text{head}}$，查询头与键值头一一对应 | $2\,n_{\text{head}}\,d_{\text{head}}$ | 表达自由度最高，缓存体积与读流量最大 |
+| **MQA**[2] | $n_{\text{kv}} = 1$，全部查询头共享唯一一组键值头 | $2\,d_{\text{head}}$ | 压缩比达到 $n_{\text{head}}$ 倍，但键值容量缩减剧烈，易出现质量波动 |
+| **GQA**[3] | $1 < n_{\text{kv}} < n_{\text{head}}$，每组 $g = n_{\text{head}} / n_{\text{kv}}$ 个查询头共享一套键值 | $2\,n_{\text{kv}}\,d_{\text{head}}$ | 在缓存缩减与表达容量间连续可调，成为主流折中方案 |
+| **MLA**[4] | 键值联合投影至维度 $d_c$ 的低秩潜向量，另配共享位置键 $d_R$ | $d_c + d_R$ | 各头从共享潜向量恢复各自键值内容，在极低缓存下保持高秩表达 |
 
-MHA、MQA、GQA 对单条序列的单层 KV 元素数量为：
-
-$$
-2Tn_{\text{kv}}d_{\text{head}}
-$$
-
-从 MHA 改成 GQA 可以按 $n_{\text{kv}}/n_{\text{head}}$ 的比例降低这一主项，但实际缓存还包含 block 元数据、对齐、量化 scale 和可能的并行副本。
-
-Query 通常只用于当前步读取历史，历史 token 的 Q 不必缓存；每层 K/V 则会被后续生成反复读取。因此减少 KV 头数改变的是需要保存和搬运的历史表示，而不是「少计算几个当前 Query」。
-
----
-
-## GQA 的映射
-
-若 $n_{\text{head}}=32$、$n_{\text{kv}}=8$，每 4 个 Query 头共享一个 KV 头。实现不必真的复制 KV 4 次；kernel 可通过从 0 开始的头索引映射读取对应 KV：
-
-$$
-h_{\text{kv}}=\left\lfloor\frac{h_qn_{\text{kv}}}{n_{\text{head}}}\right\rfloor
-$$
-
-这里要求 $n_{\text{head}}$ 能被 $n_{\text{kv}}$ 整除，且 $0\le h_q<n_{\text{head}}$。不能整除时，映射和模型定义需要明确，不能自行假设均匀分组。
-
-### 共享 KV 不等于共享注意力权重
-
-记 $g(h)$ 为 Query 头 $h$ 所属的 KV 组。在单步位置 $t$，省略位置变换的读取公式为：
-
-$$
-\alpha_{t,j}^{(h)}
-=\operatorname{softmax}_{j\le t}
-\left(\frac{(q_t^{(h)})^\top k_j^{(g(h))}}{\sqrt{d_{\text{head}}}}\right),
-\qquad
-o_t^{(h)}=\sum_{j\le t}\alpha_{t,j}^{(h)}v_j^{(g(h))}
-$$
-
-同组头用相同的 $k_j,v_j$，但 $q_t^{(h)}$ 来自不同投影，通常得到不同权重和输出。上方交互图应按「多条 Query 读取同一组 KV」理解，不能把整组输出直接合并成一条。
-
-GQA 不改变因果 mask；每个 Query 头仍读取全部允许的历史。对于长度 $T$ 的训练序列，标准全连接注意力仍有 $O(n_{\text{head}}T^2d_{\text{head}})$ 主导计算，而非自动变成线性注意力。
-
-### 从元素数算到真实容量单位
-
-假设 $B=1$、$L=32$、$T=8\,192$、$n_{\text{head}}=32$、$d_{\text{head}}=128$，K/V 均为每元素 2 字节，不含元数据：
-
-$$
-M_{\text{KV}}=2BLTn_{\text{kv}}d_{\text{head}}b_{\text{elem}}
-$$
-
-| 方案 | KV 头数 | 全部 32 层的理论 KV 字节数 | 二进制单位 |
-| --- | --- | --- | --- |
-| MHA | 32 | 4,294,967,296 | 4 GiB |
-| GQA | 8 | 1,073,741,824 | 1 GiB |
-| MQA | 1 | 134,217,728 | 128 MiB |
-
-这是容量算例，不是吞吐测量。若批量增加到 4，且每条请求长度相同、无前缀共享，以上结果乘 4；分布式复制、分页和低精度元数据另算。
-
----
-
-## MLA 不能只看成「更小的 GQA」
-
-MLA 把历史表示压缩为潜向量，并在计算 Attention 时恢复或吸收部分投影。RoPE 相关部分可能单独保存，因为旋转位置结构与矩阵吸收存在约束。不同模型的 MLA 细节并不完全相同，应以模型论文和当前实现为准。
-
-以 DeepSeek-V2 的低秩 KV 内容分支为例，$x_j\in\mathbb{R}^{d_{\text{model}}}$ 经降维得到 $c_j\in\mathbb{R}^{d_c}$；对一个头，设内容 K、V 的宽度均为 $d_{\text{head}}$：
-
-$$
-c_j=W^{DKV}x_j,\qquad
-k_j^C=U_Kc_j,\qquad v_j^C=U_Vc_j
-$$
-
-$W^{DKV}\in\mathbb{R}^{d_c\times d_{\text{model}}}$，$U_K,U_V\in\mathbb{R}^{d_{\text{head}}\times d_c}$。内容分数可以改写为：
-
-$$
-(q_t^C)^\top k_j^C
-=(q_t^C)^\top U_Kc_j
-=(U_K^\top q_t^C)^\top c_j
-$$
-
-因此不必把每个历史 $c_j$ 全部恢复成 K 再打分。Value 的线性映射也可移出加权求和：
-
-$$
-\sum_j\alpha_{t,j}U_Vc_j
-=U_V\left(\sum_j\alpha_{t,j}c_j\right)
-$$
-
-以上是给定参数化内部的代数恒等式，不表示任意已训练 MHA 都可以无损低秩压缩。它与 GQA 的区别是「多个头从共享潜表示恢复不同内容」，而不是仅共享相同的显式 KV 头。
-
-若在完整 K 上加入位置旋转 $R_j$，分数中会出现 $(q_t)^\top R_t^\top R_jU_Kc_j$，历史位置 $j$ 相关的矩阵妨碍一次性把 $U_K$ 吸收到当前 Query 投影。因此 DeepSeek-V2 另设携带 RoPE 的分支，令位置 K 为所有头共享的 $k_j^R\in\mathbb{R}^{d_R}$：
-
-$$
-s_{t,j}
-=\frac{(q_t^C)^\top k_j^C+(q_t^R)^\top k_j^R}
-{\sqrt{d_{\text{head}}+d_R}}
-$$
-
-每层每个历史 token 缓存 $c_j$ 和 $k_j^R$，共 $d_c+d_R$ 个元素；不是两份 $d_c$，也不是只存潜向量而完全忽略位置。位置分支如何旋转见 [RoPE](./rope.md)。
-
-系统上需要回答：
-
-- cache 实际保存哪些分量；
-- 投影是否被权重吸收；
-- Prefill 与 Decode 分别增加哪些计算；
-- TP 如何切分潜表示和头；
-- FlashAttention 或 PagedAttention kernel 是否原生支持。
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 920 396" role="img" aria-labelledby="ahs-t-cmp ahs-d-cmp">
+			<title id="ahs-t-cmp">MHA、GQA、MQA 与 MLA 四种注意力头结构对比</title>
+			<desc id="ahs-d-cmp">2 乘 2 四格同构对比四种结构在 4 个查询头下的键值组织与缓存元素量：01 MHA 为四个查询头分别配独立键值头；02 GQA 将四个查询头分为两组共享两个键值头；03 MQA 令全部查询头共享单一键值头；04 MLA 将键值联合压缩为单条低秩潜向量 c_j 并行搭配独立共享的旋转位置键 k_j^R，计算时通过矩阵吸收避免展开存储完整键值。</desc>
+			<defs>
+				<marker id="ahs-ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ahs-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="436" height="176" rx="10"/>
+			<text class="t-kicker t-ctx" x="32" y="38">01 · MHA（多头独立：n_kv = n_head）</text>
+			<text class="t-xs t-m" x="436" y="38" text-anchor="end">缓存：2 n_head d_head</text>
+			<rect class="r-user" x="40" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="78" y="74" text-anchor="middle">Q₁</text>
+			<rect class="r-user" x="142" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="180" y="74" text-anchor="middle">Q₂</text>
+			<rect class="r-user" x="244" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="282" y="74" text-anchor="middle">Q₃</text>
+			<rect class="r-user" x="346" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="384" y="74" text-anchor="middle">Q₄</text>
+			<path class="ln" d="M78 84V120" marker-end="url(#ahs-ah)"/>
+			<path class="ln" d="M180 84V120" marker-end="url(#ahs-ah)"/>
+			<path class="ln" d="M282 84V120" marker-end="url(#ahs-ah)"/>
+			<path class="ln" d="M384 84V120" marker-end="url(#ahs-ah)"/>
+			<rect class="r-ctx" x="40" y="124" width="76" height="34" rx="5"/><text class="t-xs t-mono t-ctx t-sb" x="78" y="145" text-anchor="middle">K₁ / V₁</text>
+			<rect class="r-ctx" x="142" y="124" width="76" height="34" rx="5"/><text class="t-xs t-mono t-ctx t-sb" x="180" y="145" text-anchor="middle">K₂ / V₂</text>
+			<rect class="r-ctx" x="244" y="124" width="76" height="34" rx="5"/><text class="t-xs t-mono t-ctx t-sb" x="282" y="145" text-anchor="middle">K₃ / V₃</text>
+			<rect class="r-ctx" x="346" y="124" width="76" height="34" rx="5"/><text class="t-xs t-mono t-ctx t-sb" x="384" y="145" text-anchor="middle">K₄ / V₄</text>
+			<text class="t-xs t-m" x="234" y="178" text-anchor="middle">1 : 1 独占键值，容量最大</text>
+			<rect class="zone" x="468" y="16" width="436" height="176" rx="10"/>
+			<text class="t-kicker t-ok" x="484" y="38">02 · GQA（分组共享：1 &lt; n_kv &lt; n_head）</text>
+			<text class="t-xs t-ok" x="888" y="38" text-anchor="end">缓存：2 n_kv d_head</text>
+			<rect class="r-user" x="492" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="530" y="74" text-anchor="middle">Q₁</text>
+			<rect class="r-user" x="594" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="632" y="74" text-anchor="middle">Q₂</text>
+			<rect class="r-user" x="696" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="734" y="74" text-anchor="middle">Q₃</text>
+			<rect class="r-user" x="798" y="56" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="836" y="74" text-anchor="middle">Q₄</text>
+			<path class="ln" d="M530 84V102H632V84"/>
+			<path class="ln" d="M581 102V120" marker-end="url(#ahs-ah)"/>
+			<path class="ln" d="M734 84V102H836V84"/>
+			<path class="ln" d="M785 102V120" marker-end="url(#ahs-ah)"/>
+			<rect class="r-ok" x="524" y="124" width="114" height="34" rx="5"/><text class="t-xs t-mono t-ok t-b" x="581" y="145" text-anchor="middle">组 1：K₁ / V₁</text>
+			<rect class="r-ok" x="728" y="124" width="114" height="34" rx="5"/><text class="t-xs t-mono t-ok t-b" x="785" y="145" text-anchor="middle">组 2：K₂ / V₂</text>
+			<text class="t-xs t-m" x="686" y="178" text-anchor="middle">同组查询不同，注意力权重仍各自独立</text>
+			<rect class="zone" x="16" y="206" width="436" height="176" rx="10"/>
+			<text class="t-kicker t-wn" x="32" y="228">03 · MQA（单组共享：n_kv = 1）</text>
+			<text class="t-xs t-wn" x="436" y="228" text-anchor="end">缓存：2 d_head</text>
+			<rect class="r-user" x="40" y="246" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="78" y="264" text-anchor="middle">Q₁</text>
+			<rect class="r-user" x="142" y="246" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="180" y="264" text-anchor="middle">Q₂</text>
+			<rect class="r-user" x="244" y="246" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="282" y="264" text-anchor="middle">Q₃</text>
+			<rect class="r-user" x="346" y="246" width="76" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="384" y="264" text-anchor="middle">Q₄</text>
+			<path class="ln" d="M78 274V292H384V274"/>
+			<path class="ln" d="M180 274V292"/>
+			<path class="ln" d="M282 274V292"/>
+			<path class="ln" d="M232 292V310" marker-end="url(#ahs-ah)"/>
+			<rect class="r-wn" x="164" y="314" width="136" height="34" rx="5"/><text class="t-xs t-mono t-wn t-b" x="232" y="335" text-anchor="middle">共享唯一 K / V</text>
+			<text class="t-xs t-m" x="234" y="368" text-anchor="middle">极致压缩键值缓存，表达瓶颈最明显</text>
+			<rect class="zone" x="468" y="206" width="436" height="176" rx="10"/>
+			<text class="t-kicker t-model" x="484" y="228">04 · MLA（低秩联合压缩 + 解耦 RoPE）</text>
+			<text class="t-xs t-model" x="888" y="228" text-anchor="end">缓存：d_c + d_R</text>
+			<rect class="r-user" x="492" y="246" width="176" height="28" rx="5"/><text class="t-xs t-mono t-user t-b" x="580" y="264" text-anchor="middle">吸收后查询 U_Kᵀ q_t^C</text>
+			<rect class="r-obs" x="716" y="246" width="158" height="28" rx="5"/><text class="t-xs t-mono t-obs t-b" x="795" y="264" text-anchor="middle">位置查询 q_t^R</text>
+			<path class="ln-model" d="M580 274V310" marker-end="url(#ahs-ah-mod)"/>
+			<path class="ln" d="M795 274V310" marker-end="url(#ahs-ah)"/>
+			<rect class="r-model" x="492" y="314" width="176" height="34" rx="5"/><text class="t-xs t-mono t-model t-b" x="580" y="335" text-anchor="middle">潜向量 c_j（宽 d_c）</text>
+			<rect class="r-exec" x="716" y="314" width="158" height="34" rx="5"/><text class="t-xs t-mono t-exec t-b" x="795" y="335" text-anchor="middle">共享位置键 k_j^R（宽 d_R）</text>
+			<text class="t-xs t-m" x="686" y="368" text-anchor="middle">只缓存 c_j 与 k_j^R，各头通过独立 U_K/U_V 恢复差异内容</text>
+		</svg>
+	</div>
+	<figcaption>示意：MHA、GQA 与 MQA 通过减少显式键值头数压缩缓存；MLA 改在潜空间联合压缩键值，并用独立解耦分支承载旋转位置信息。</figcaption>
+</figure>
 
 ---
 
-## 质量与性能边界
+## 显式头共享的映射与容量
 
-更少的 KV 头通常减少缓存与 Decode 读流量，但不保证在所有模型、硬件和 workload 上按比例提速。瓶颈还可能位于权重读取、调度、采样、CPU 前端或通信。
+在分组查询注意力（GQA，Grouped-Query Attention）中，当 $n_{\text{head}}$ 可被 $n_{\text{kv}}$ 整除时，第 $h_q$ 个查询头（$0 \le h_q < n_{\text{head}}$）映射到的键值头编号为 [3]：
 
-质量比较必须控制参数量、训练 token、训练配方和评测集。一个已有 MHA 权重也不能通过部署时简单合并 KV 头而无损转换为 GQA。
+$$
+g(h_q) = \left\lfloor \frac{h_q \, n_{\text{kv}}}{n_{\text{head}}} \right\rfloor
+$$
 
-GQA 原论文为已有 MHA checkpoint 提供了组内 K/V 投影均值初始化与继续训练的配方。论文使用原预训练计算的一小部分进行 uptraining，并在其模型和任务上展示质量与解码速度的折中；这不是无需训练的等价变换，也不是任何模型只追加固定比例训练就能恢复质量的定律。
+以 $n_{\text{head}} = 32$、$n_{\text{kv}} = 8$ 为例，每 $4$ 个查询头共用 $1$ 组键值。单步位置 $t$ 上，第 $h$ 个查询头的读取运算写作：
 
-从演进轴看，MQA 先把 KV 共享推到极端，GQA 增加可调的组数恢复部分容量，MLA 则改变保存表示的参数化。这些方法都针对解码缓存问题，但不是「年份越晚、质量和速度越高」的统一排序。
+$$
+\alpha_{t,j}^{(h)} = \operatorname{softmax}_{j \le t}\!\left(\frac{(q_t^{(h)})^\top k_j^{(g(h))}}{\sqrt{d_{\text{head}}}}\right), \qquad o_t^{(h)} = \sum_{j \le t} \alpha_{t,j}^{(h)} v_j^{(g(h))}
+$$
+
+### 共享键值与独立权重
+
+虽然同组查询头读取同一份历史键值 $(k_j^{(g(h))}, v_j^{(g(h))})$，但每个查询头仍拥有独立的查询投影矩阵 $W_h^Q$，生成的查询向量 $q_t^{(h)}$ 互不相同。因此同组头得到的注意力权重分布 $\alpha_{t,j}^{(h)}$ 和输出 $o_t^{(h)}$ 依然各自独立。此外，头共享仅缩减键值缓存体积，并未改变因果交互图，长度为 $T$ 的全序列训练计算阶数仍为 $O(n_{\text{head}} T^2 d_{\text{head}})$。
+
+对于已有 MHA 权重，不能在推理期简单平均合并键值头而不重训；原论文通过将组内原始键/值投影矩阵取均值作为初始化，再追加少量继续训练，使模型在接近 MHA 质量的同时获得大幅缩减的键值缓存 [3]。
+
+### 容量算例
+
+设批大小 $B = 1$、层数 $L = 32$、序列长度 $T = 8\,192$、查询头数 $n_{\text{head}} = 32$、单头维度 $d_{\text{head}} = 128$，每个标量占 $b_{\text{elem}} = 2$ 字节（16 位浮点）。理论总键值缓存字节数为：
+
+$$
+M_{\text{KV}} = 2\,B\,L\,T\,n_{\text{kv}}\,d_{\text{head}}\,b_{\text{elem}}
+$$
+
+代入不同键值头数，整条序列在 32 层上的纯键值容量对照如下：
+
+| 方案 | 键值头数 $n_{\text{kv}}$ | 理论总字节数 | 等效容量 | 相对 MHA 比例 |
+| --- | ---: | ---: | ---: | ---: |
+| **MHA** | $32$ | $4\,294\,967\,296$ | $4\text{ GiB}$ | $100\%$ |
+| **GQA** | $8$ | $1\,073\,741\,824$ | $1\text{ GiB}$ | $25\%$ |
+| **MQA** | $1$ | $134\,217\,728$ | $128\text{ MiB}$ | $3.125\%$ |
 
 ---
 
-## CPU 实验设计
+## MLA 低秩联合压缩与解耦 RoPE
 
-CPU 可以构造同一组小 Tensor，分别执行显式 KV 复制与索引共享，验证输出一致性和缓存元素数量。还可以测量不同 $n_{\text{kv}}$ 下的内存流量趋势。该实验不能代表 GPU fused attention 的吞吐，但能验证头映射与容量公式。
+显式头共享把多个头绑在同一组键和值上，必然损失跨头键值的多样性。DeepSeek-V2 提出的**多头潜在注意力（MLA，Multi-head Latent Attention）**换了一条参数化路径：将每个历史词元的键与值联合压缩进同一低维潜向量，再由每个头通过独立的上投影矩阵恢复各自的内容表示 [4]。
+
+### 低秩投影与矩阵吸收恒等式
+
+设位置 $j$ 的输入隐藏状态为 $x_j \in \mathbb{R}^{d_{\text{model}}}$，先由共享降维矩阵 $W^{DKV} \in \mathbb{R}^{d_c \times d_{\text{model}}}$ 压缩为低秩潜向量 $c_j \in \mathbb{R}^{d_c}$（通常 $d_c \ll n_{\text{head}} d_{\text{head}}$），再由第 $h$ 个头的独立上投影矩阵 $U_K^{(h)}, U_V^{(h)} \in \mathbb{R}^{d_{\text{head}} \times d_c}$ 恢复内容键与内容值：
+
+$$
+c_j = W^{DKV} x_j, \qquad k_j^{C,(h)} = U_K^{(h)} c_j, \qquad v_j^{C,(h)} = U_V^{(h)} c_j
+$$
+
+推理阶段若真的把每个历史 $c_j$ 逐一乘以 $U_K^{(h)}, U_V^{(h)}$ 还原，计算与存储优势就会丧失。MLA 的精妙之处在于利用矩阵乘法结合律完成**权重吸收（Weight Absorption）**：
+
+$$
+(q_t^{C,(h)})^\top k_j^{C,(h)} = (q_t^{C,(h)})^\top U_K^{(h)} c_j = \left((U_K^{(h)})^\top q_t^{C,(h)}\right)^\top c_j
+$$
+
+$$
+o_t^{(h)} = \sum_{j \le t} \alpha_{t,j}^{(h)} U_V^{(h)} c_j = U_V^{(h)} \left(\sum_{j \le t} \alpha_{t,j}^{(h)} c_j\right)
+$$
+
+上投影矩阵 $U_K^{(h)}$ 直接向右吸收进当前步的查询投影，$U_V^{(h)}$ 移到加权求和之外并可吸收进输出投影 $W^O$。如此一来，整个历史序列只需缓存紧凑潜向量 $c_j$，每个头却依然拥有彼此不同的键空间与值空间。
+
+### 解耦旋转位置编码
+
+一旦在内容键 $k_j^C$ 上施加旋转位置编码（RoPE），上述矩阵吸收就会被破坏：位置 $t$ 的查询与位置 $j$ 的键内积变为 $(q_t^C)^\top R_t^\top R_j U_K c_j$，夹在中间的相对旋转矩阵 $R_{j-t}$ 随历史位置 $j$ 变化，无法再把 $U_K$ 一次性吸收进静态查询权重中。
+
+MLA 的解法是**解耦内容与位置分支（Decoupled RoPE）**[4]：内容分支 $(q_t^{C,(h)}, k_j^{C,(h)})$ 不做旋转，保持可吸收性；另设一条低维位置分支，为每个头分配维度为 $d_R$ 的旋转查询 $q_t^{R,(h)}$，而所有头共享同一旋转位置键 $k_j^R = \operatorname{RoPE}(W^{KR} x_j) \in \mathbb{R}^{d_R}$。拼接后单头打分分解为两项内积之和：
+
+$$
+s_{t,j}^{(h)} = \frac{(q_t^{C,(h)})^\top k_j^{C,(h)} + (q_t^{R,(h)})^\top k_j^R}{\sqrt{d_{\text{head}} + d_R}}
+$$
+
+每层每个历史词元只需缓存潜向量 $c_j$ 与共享位置键 $k_j^R$，共 $d_c + d_R$ 个元素。以 DeepSeek-V2 配置 $n_{\text{head}} = 128$、$d_{\text{head}} = 128$、$d_c = 512$、$d_R = 64$ 为例：
+
+- 标准 MHA 每层每词元需存 $2 \times 128 \times 128 = 32\,768$ 个元素；
+- MLA 每层每词元仅存 $512 + 64 = 576$ 个元素，仅为 MHA 的 **$1.76\%$**，等效于仅保存 $2.25$ 组显式 GQA 键值头，却维持了全部 $128$ 个头的独立内容上投影能力 [4]。
+
+需要区分的是，上述权重吸收是给定低秩参数化后的代数恒等式，它要求模型按 MLA 结构从头训练或专门转换，并非对任意已训练 MHA 权重的无损后处理压缩。
 
 ---
 
 ## 参考文献
 
-- Vaswani, A. et al. (2017). [*Attention Is All You Need*](https://arxiv.org/abs/1706.03762).
-- Shazeer, N. (2019). [*Fast Transformer Decoding: One Write-Head is All You Need*](https://arxiv.org/abs/1911.02150). MQA 与增量解码的内存带宽动机。
-- Ainslie, J. et al. (2023). [*GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints*](https://arxiv.org/abs/2305.13245). 分组、均值初始化与 uptraining；质量结论需连同训练与推理实验读取。
-- DeepSeek-AI. (2024). [*DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model*](https://arxiv.org/abs/2405.04434). MLA 部分定义联合压缩与解耦 RoPE。本文讨论 DeepSeek-V2 的设计，不把它当作所有 MLA 变体的规范。
+- [1] [Vaswani et al. (2017) Attention Is All You Need](https://arxiv.org/abs/1706.03762)：提出标准多头注意力（MHA）结构。
+- [2] [Shazeer (2019) Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150)：提出多查询注意力（MQA），通过单组共享键值缓解自回归解码的缓存瓶颈。
+- [3] [Ainslie et al. (2023) GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245)：提出分组查询注意力（GQA）及基于均值初始化的增量微调方法。
+- [4] [DeepSeek-AI (2024) DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model](https://arxiv.org/abs/2405.04434)：提出多头潜在注意力（MLA），联合低秩键值压缩与解耦 RoPE 实现极低缓存占用。
