@@ -17,7 +17,7 @@ pageClass: cs-article
 - **单证据与多证据**：导航或单点事实查询只需命中一条即可，综述与多跳问答则要求同时找回多份互补文档。
 - **无相关文档查询**：协议中必须明确将 $\mathcal{R}_q = \emptyset$ 的查询剔除、计零，还是单列为「无答案拒检切片」评估。
 
-大规模语料不可能对每个查询穷举标注全部文档，经典评测采用**评估池（Pooling）**方法：只汇总若干基线系统返回的前 $d$ 条结果交由人工标注，池外未标注文档一律视作不相关。**这一假设一旦应用于未参与建池的新模型，就会产生严重的评估池偏差（Pooling Bias）**[1]——新检索器（尤其是与传统词法系统风格迥异的稠密向量模型）找回的真实相关文档若恰好不在旧池内，会被当成错误结果压低分数。
+大规模语料不可能对每个查询穷举标注全部文档，经典评测采用**评估池**（Pooling）方法：只汇总若干基线系统返回的前 $d$ 条结果交由人工标注，池外未标注文档一律视作不相关。**这一假设一旦应用于未参与建池的新模型，就会产生严重的评估池偏差**（Pooling Bias）[1]——新检索器（尤其是与传统词法系统风格迥异的稠密向量模型）找回的真实相关文档若恰好不在旧池内，会被当成错误结果压低分数。
 
 面对不完整标注，不能只凭传统 MAP 或 Precision 下定论，应同步报告已标注覆盖率（前 $K$ 条中池内文档占比），或采用对未标注文档更稳健的 **bpref**（仅比较已知相关文档与已知不相关文档的相对先后顺序）[1]；跨领域选型则应在异构零样本基准（如 BEIR）[2] 上验证稀疏、稠密与混合通道的泛化落差，而不是只在单一训练同域集合上调参。
 
@@ -47,14 +47,14 @@ $$
 
 ### MRR 与 MAP
 
-当用户或下游模块高度依赖靠前位次时，需要引入位置敏感的排序指标。设 $\operatorname{rank}_q$ 为首个相关结果在返回列表中的排名（若截断位次 $K$ 内无相关结果则倒数排名记 $0$），**平均倒数排名（MRR，Mean Reciprocal Rank）**定义为 [3]：
+当用户或下游模块高度依赖靠前位次时，需要引入位置敏感的排序指标。设 $\operatorname{rank}_q$ 为首个相关结果在返回列表中的排名（若截断位次 $K$ 内无相关结果则倒数排名记 $0$），**平均倒数排名**（MRR，Mean Reciprocal Rank）定义为 [3]：
 
 $$
 \operatorname{RR}(q) = \frac{1}{\operatorname{rank}_q},\qquad
 \operatorname{MRR} = \frac{1}{|\mathcal{Q}|} \sum_{q \in \mathcal{Q}} \operatorname{RR}(q)
 $$
 
-MRR 只看第一条命中的位置，完全忽略第 2 条及以后相关文档的排布。**平均精确率均值（MAP，Mean Average Precision）**则对每一条相关文档命中时的截断精确率求平均，覆盖完整排序列表：
+MRR 只看第一条命中的位置，完全忽略第 2 条及以后相关文档的排布。**平均精确率均值**（MAP，Mean Average Precision）则对每一条相关文档命中时的截断精确率求平均，覆盖完整排序列表：
 
 $$
 \operatorname{AP}(q) = \frac{1}{|\mathcal{R}_q|} \sum_{i=1}^{K} \operatorname{Precision@i}(q) \cdot \mathbb{1}[d_i \in \mathcal{R}_q],\qquad
@@ -72,7 +72,7 @@ $$
 
 ### nDCG 位次折损
 
-**归一化折损累积增益（nDCG，Normalized Discounted Cumulative Gain）**同时刻画相关性等级差异与位次衰减 [4][5]。设第 $i$ 位结果的相关等级为 $\operatorname{rel}_i \ge 0$，截断于 $K$ 的折损累积增益与归一化形式分别为：
+**归一化折损累积增益**（nDCG，Normalized Discounted Cumulative Gain）同时刻画相关性等级差异与位次衰减 [4][5]。设第 $i$ 位结果的相关等级为 $\operatorname{rel}_i \ge 0$，截断于 $K$ 的折损累积增益与归一化形式分别为：
 
 $$
 \operatorname{DCG@K} = \sum_{i=1}^{K} \frac{2^{\operatorname{rel}_i} - 1}{\log_2(i + 1)},\qquad

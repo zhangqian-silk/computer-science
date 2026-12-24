@@ -6,7 +6,7 @@ pageClass: cs-article
 
 深层 Transformer 动辄堆叠数十至上百层，每层包含多头注意力与前馈网络两个子层。如果没有结构性的信号稳定机制，激活幅值与反向梯度在数十次非线性复合后会迅速爆炸或衰减至零。
 
-**残差连接（Residual Connection）**提供跨层直通的恒等路径 [1]，**归一化（Normalization）**沿特征维度钳制每个词元的表示尺度 [2][3]，**Dropout** 则在训练期以随机置零抑制过拟合 [4]。三者的排列顺序与数值性质共同决定了深层网络能否稳定收敛。
+**残差连接**（Residual Connection）提供跨层直通的恒等路径 [1]，**归一化**（Normalization）沿特征维度钳制每个词元的表示尺度 [2][3]，**Dropout** 则在训练期以随机置零抑制过拟合 [4]。三者的排列顺序与数值性质共同决定了深层网络能否稳定收敛。
 
 ---
 
@@ -16,7 +16,7 @@ Transformer 中的归一化沿单个词元的隐藏特征维 $d$ 独立归约，
 
 ### 数学定义与统计量差异
 
-对单个词元隐藏向量 $x \in \mathbb{R}^d$，**层归一化（LayerNorm）**先减去均值实现去中心化，再除以标准差实现缩放，最后经可学习增益 $\gamma \in \mathbb{R}^d$ 与偏置 $\beta \in \mathbb{R}^d$ 恢复表达自由度 [2]：
+对单个词元隐藏向量 $x \in \mathbb{R}^d$，**层归一化**（LayerNorm）先减去均值实现去中心化，再除以标准差实现缩放，最后经可学习增益 $\gamma \in \mathbb{R}^d$ 与偏置 $\beta \in \mathbb{R}^d$ 恢复表达自由度 [2]：
 
 $$
 \mu = \frac{1}{d}\sum_{i=1}^{d} x_i, \qquad \sigma^2 = \frac{1}{d}\sum_{i=1}^{d}(x_i - \mu)^2
@@ -26,7 +26,7 @@ $$
 \operatorname{LN}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
 $$
 
-其中 $\epsilon > 0$ 防止分母趋近于零。**均方根归一化（RMSNorm）**则观察到 LayerNorm 稳定训练的主要功劳来自重缩放不变性而非去中心化，直接省去均值计算与平移项 [3]：
+其中 $\epsilon > 0$ 防止分母趋近于零。**均方根归一化**（RMSNorm）则观察到 LayerNorm 稳定训练的主要功劳来自重缩放不变性而非去中心化，直接省去均值计算与平移项 [3]：
 
 $$
 \operatorname{RMSNorm}(x) = \gamma \odot \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} x_i^2 + \epsilon}}
@@ -113,7 +113,7 @@ $$
 
 ### QK-Norm 尺度约束
 
-当模型参数规模与训练吞吐继续放大时，即便采用 Pre-LN，在训练中后期仍可能出现**注意力分数尖峰与损失突刺（Loss Spike）**。根源在于查询与键的投影权重范数持续增长，导致 $q_i^\top k_j / \sqrt{d_k}$ 的幅值远超预期，$\operatorname{softmax}$ 塌缩为近似 one-hot 分布，注意力熵骤降并引发梯度失控 [6][7]。
+当模型参数规模与训练吞吐继续放大时，即便采用 Pre-LN，在训练中后期仍可能出现**注意力分数尖峰与损失突刺**（Loss Spike）。根源在于查询与键的投影权重范数持续增长，导致 $q_i^\top k_j / \sqrt{d_k}$ 的幅值远超预期，$\operatorname{softmax}$ 塌缩为近似 one-hot 分布，注意力熵骤降并引发梯度失控 [6][7]。
 
 **QK-Norm** 在计算点积之前、对每个头的查询与键向量各自施加一次独立的 LayerNorm 或 RMSNorm [6][7]：
 
@@ -127,7 +127,7 @@ $$
 
 ## Dropout 与阶段差异
 
-**Dropout** 在训练前向中以丢弃概率 $p \in [0, 1)$ 随机屏蔽神经元激活，强迫网络不依赖单一脆弱通路。为了使推理期关闭随机性时无需额外缩放权重，现代实现普遍采用**反向缩放（Inverted Dropout）**[4]：
+**Dropout**在训练前向中以丢弃概率 $p \in [0, 1)$ 随机屏蔽神经元激活，强迫网络不依赖单一脆弱通路。为了使推理期关闭随机性时无需额外缩放权重，现代实现普遍采用**反向缩放**（Inverted Dropout）[4]：
 
 $$
 m_i \sim \operatorname{Bernoulli}(1 - p), \qquad \tilde{x}_i = \frac{m_i x_i}{1 - p}
