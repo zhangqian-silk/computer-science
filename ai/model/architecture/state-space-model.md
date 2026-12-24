@@ -1,237 +1,166 @@
-# 状态空间模型：用结构化状态扫描长序列
+---
+pageClass: cs-article
+---
 
-SSM 用有限状态承接历史，再将状态读出为当前输出。经典线性时不变系统具有递推与卷积两种等价视图；S4 利用结构化矩阵使长序列计算可行，Mamba 则让部分参数依赖输入，改变内容选择能力。三者不是同一公式换名称，交互图只隔离最简单的标量固定系统。
+# 状态空间模型
 
-<StateSpaceScanExplorer />
-
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$x(t),h(t),y(t)$ 是连续输入、状态与输出，$x_t,h_t,y_t$ 是离散序列；$A,B,C,D$ 是系统矩阵，$\Delta$ 是离散步长，$\bar{A},\bar{B}$ 是离散化参数；$K_j$ 是第 $j$ 个卷积核系数，带下标 $t$ 的参数表示输入相关的选择性参数。
-:::
+**状态空间模型（SSM，State Space Model）** 源自控制论中的连续线性动力系统，它通过固定维度的隐状态承接序列历史，并将状态映射为当前输出 [1][2]。它试图兼得两种传统主干的长处：推理期像循环神经网络一样仅维护恒定大小的隐状态（无需随上下文线性增长的 KV 缓存），训练期又像卷积或注意力网络一样支持整段并行计算。
 
 ---
 
-## 连续系统与离散递推
+## 连续方程与离散化
 
-连续时间线性系统写为：
-
-$$
-\frac{d h(t)}{dt}=Ah(t)+Bx(t)
-$$
+连续时间线性时不变（LTI，Linear Time-Invariant）状态空间系统由状态微分方程与观测输出方程定义 [1]：
 
 $$
-y(t)=Ch(t)+Dx(t)
+\frac{d h(t)}{dt} = A h(t) + B x(t), \qquad y(t) = C h(t) + D x(t)
 $$
 
-选择离散步长 $\Delta$ 后，可得到：
+其中 $x(t)$ 为输入信号，$h(t) \in \mathbb{R}^{N}$ 为 $N$ 维隐状态，$y(t)$ 为输出；状态转移矩阵 $A$ 控制历史记忆的自主演化，$B$ 控制输入写入，$C$ 控制状态读出，$D$ 提供输入到输出的残差直通。
+
+随机初始化的矩阵 $A$ 在长序列上依然会遭遇梯度消失。**HiPPO（High-Order Polynomial Projection Operators）** 理论给出了数学上最优的初始化结构：将历史输入函数在线投影到一组正交多项式基（如勒让德多项式）上，推导出特定结构的 $A$ 矩阵，使有限维状态 $h(t)$ 在任意时刻都以最小平方误差压缩整段历史轨迹 [3]。
+
+为了处理离散词元序列 $x_1, \ldots, x_T$，引入离散步长 $\Delta > 0$，采用零阶保持（ZOH，Zero-Order Hold，假设每步区间内输入恒定）将连续参数转换为离散递推矩阵 $\bar{A}, \bar{B}$ [1][2]：
 
 $$
-h_t=\bar{A}h_{t-1}+\bar{B}x_t
+\bar{A} = \exp(\Delta A), \qquad \bar{B} = (\Delta A)^{-1}\bigl(\exp(\Delta A) - I\bigr) \cdot \Delta B
 $$
 
 $$
-y_t=Ch_t+Dx_t
+h_t = \bar{A} h_{t-1} + \bar{B} x_t, \qquad y_t = C h_t + D x_t
 $$
 
-$A$ 控制状态自身演化，$B$ 把输入写入状态，$C$ 读取状态，$D$ 提供输入到输出的直接路径。若这些参数在所有时间步固定，该系统是线性时不变（LTI）的。
-
-在零阶保持离散化中，一个时间段内把输入视为常数：
-
-$$
-\bar{A}=e^{\Delta A},\qquad
-\bar{B}=\int_0^\Delta e^{As}B\,ds
-$$
-
-因此 $\Delta$ 不只是采样间隔，也决定旧状态衰减和新输入写入的尺度。离散化方式必须与连续参数的稳定性约束共同考虑。
+步长 $\Delta$ 不仅是时间采样间隔，还直接控制旧记忆衰减与新输入写入的权重比例：$\Delta$ 越大，新输入权重越强、旧状态遗忘越快；$\Delta \to 0$ 时 $\bar{A} \to I$，系统几乎忽略当前输入而原样保留旧状态。
 
 ---
 
-## 递推与卷积是两种计算视图
+## 递推与卷积双视图
 
-将递推展开：
-
-$$
-y_t
-=
-C\bar{A}^{t}\!h_0
-+
-\sum_{j=0}^{t-1}
-C\bar{A}^{j}\bar{B}x_{t-j}
-+
-Dx_t
-$$
-
-忽略初始状态项，可定义卷积核：
+当参数 $A, B, C, \Delta$ 跨时间步固定（LTI）时，将离散递推从 $h_0 = 0$ 逐项展开，第 $t$ 步输出可以写成历史输入的加权和：
 
 $$
-K_j=C\bar{A}^{j}\bar{B}
+y_t = \sum_{j=0}^{t-1} C \bar{A}^{j} \bar{B}\, x_{t-j} + D x_t
 $$
 
-于是整段输出等价于：
+定义长度为 $T$ 的全局因果卷积核 $\overline{K} = \bigl(C\bar{B},\; C\bar{A}\bar{B},\; \ldots,\; C\bar{A}^{T-1}\bar{B}\bigr)$，整段序列输出即等价为一次一维卷积（训练时可借助快速傅里叶变换 FFT 在 $O(T \log T)$ 内并行算出）[1]：
 
 $$
-Y=K*X+XD^\top
+Y = \overline{K} * X + X D^\top
 $$
 
-这里 X、Y 按时间逐行堆叠，$XD^\top$ 表示对每个列向量输入执行 $Dx_t$ 的直通项；只有 D=0 时才能省略。
+用一个标量算例即可验证两种视图的精确等价。设 $A = -1, B = C = 1, D = 0, \Delta = 1$，则 $\bar{A} = e^{-1} \approx 0.368$，$\bar{B} = 1 - e^{-1} \approx 0.632$。给定输入 $(x_1, x_2, x_3) = (1, 0, 1)$ 与 $h_0 = 0$：
 
-训练时可利用卷积或并行 scan 处理整段序列；自回归推理时只维护固定大小状态 $h_t$。这种训练并行、推理递推的双重视图是 SSM 的核心优势。
+- **递推视图**：$h_1 = 0.632$，$h_2 = 0.368 \times 0.632 \approx 0.233$，$h_3 = 0.368 \times 0.233 + 0.632 \times 1 \approx 0.718$。
+- **卷积视图**：预先算出核系数 $K_0 = 0.632$、$K_1 = 0.368 \times 0.632 \approx 0.233$、$K_2 = 0.368^2 \times 0.632 \approx 0.086$，一步点积即得 $y_3 = K_0 x_3 + K_1 x_2 + K_2 x_1 = 0.632 + 0 + 0.086 = 0.718$。
 
-### 一个标量系统的完整展开
-
-设：
-
-$$
-A=-1,\qquad B=C=1,\qquad D=0,\qquad\Delta=1
-$$
-
-则：
-
-$$
-\bar{A}=e^{-1}\approx0.368,\qquad
-\bar{B}=\int_0^1e^{-s}ds=1-e^{-1}\approx0.632
-$$
-
-从 $h_0=0$ 开始，输入序列为 $(x_1,x_2,x_3)=(1,0,1)$：
-
-$$
-h_1=0.368\times0+0.632\times1=0.632
-$$
-
-$$
-h_2=0.368\times0.632+0.632\times0\approx0.233
-$$
-
-$$
-h_3=0.368\times0.233+0.632\times1\approx0.718
-$$
-
-因为 $C=1,D=0$，所以 $y_t=h_t$。对应卷积核前 3 项为：
-
-$$
-K_0=0.632,\qquad
-K_1=0.368\times0.632\approx0.233,\qquad
-K_2=0.368^2\times0.632\approx0.086
-$$
-
-第三步输出也可以一次写成：
-
-$$
-y_3=K_0x_3+K_1x_2+K_2x_1
-\approx0.632+0+0.086=0.718
-$$
-
-递推与卷积得到相同结果：递推按时间保存一个状态，卷积则预先展开每个历史输入对当前输出的响应权重。
-
-一般稠密 $A$ 仍然昂贵且难以稳定处理长依赖。S4 通过对状态矩阵施加结构，使卷积核和状态更新可计算、可优化。
+一般稠密矩阵计算 $\bar{A}^j$ 依然昂贵。**S4（Structured State Space Sequence Model）** 将 HiPPO 矩阵分解为「对角阵加低秩项（DPLR）」结构，借助柯西核把全局卷积核构造降至近线性复杂度，首次让状态空间模型在超长序列基准上展现出实用竞争力 [1]。
 
 ---
 
-## 选择性状态空间
+## 选择性与并行扫描
 
-固定 LTI 参数对所有 token 使用同一动力学，难以根据内容决定「保留什么、忽略什么」。Mamba 类选择性 SSM 让部分参数由输入产生，例如：
+### Mamba 选择性机制
 
-$$
-\Delta_t=f_\Delta(x_t),\qquad
-B_t=f_B(x_t),\qquad
-C_t=f_C(x_t)
-$$
-
-离散更新变成：
+固定 LTI 参数对序列中每个词元一视同仁，导致 S4 在**内容感知型任务**（如从噪音段落中精准记住并复述某个关键标识）上明显落后于注意力机制。**Mamba** 打破了时不变约束，让步长与读写投影直接由当前输入动态生成 [2]：
 
 $$
-h_t=\bar{A}_t h_{t-1}+\bar{B}_t x_t,\qquad
-y_t=C_t h_t+Dx_t
+\Delta_t = \operatorname{softplus}\!\left(W_\Delta x_t + b_\Delta\right), \qquad B_t = W_B x_t, \qquad C_t = W_C x_t
 $$
 
-输入依赖的 $\Delta_t,B_t,C_t$ 类似内容门控：模型可为重要 token 写入更多状态、为无关 token 减少影响。它不显式构造 token 两两分数矩阵。
+$$
+h_t = \bar{A}_t h_{t-1} + \bar{B}_t x_t, \qquad y_t = C_t h_t + D x_t
+$$
+
+输入依赖的 $\Delta_t, B_t, C_t$ 构成了高效的内容选择闸门：遇到关键信息时拉大 $\Delta_t$ 与 $B_t$ 将其写入隐状态，遇到无关填充噪音时压小 $\Delta_t$ 让旧记忆几乎原封不动穿过当前步 [2]。
+
+### 并行扫描与融合内核
+
+参数随时间变化后，全局卷积核 $\overline{K}$ 不复存在，无法再用 FFT 卷积训练。Mamba 依托**线性递推的结合律**改用并行关联扫描（Parallel Associative Scan）恢复整段并行 [2]。
+
+将每一步仿射状态更新 $h_t = a_t h_{t-1} + b_t$ 记作算子二元组 $(a_t, b_t)$，相邻两步的复合运算定义为：
+
+$$
+(a_2, b_2) \circ (a_1, b_1) = (a_2 a_1,\; a_2 b_1 + b_2)
+$$
+
+该二元运算严格满足结合律 $\bigl((a_3, b_3) \circ (a_2, b_2)\bigr) \circ (a_1, b_1) = (a_3, b_3) \circ \bigl((a_2, b_2) \circ (a_1, b_1)\bigr)$，因此可以通过深度仅 $O(\log T)$ 的二叉树形前缀和在 GPU 上并行算出所有位置的状态。配合将离散化、扫描与读出融合在高速片上共享内存（SRAM）中完成的硬件感知内核，避免把膨胀后的中间状态张量反复写回慢速高带宽显存（HBM），Mamba 才真正把理论线性复杂度转化为实际高吞吐 [2]。
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 344" role="img" aria-labelledby="ssm-t-dual ssm-d-dual">
+			<title id="ssm-t-dual">选择性状态空间模型的推理循环递推与训练并行关联扫描双视图</title>
+			<desc id="ssm-d-dual">左栏展示推理期 O(1) 恒定状态循环递推：当前词元经输入映射动态生成步长 Δ_t 与 B_t、C_t，原地更新唯一固定维状态槽 h_t 并直接读出 y_t，不随上下文增长额外缓存；右栏展示训练期并行关联扫描树：各步仿射算子 (a_t, b_t) 依据结合律在片上高速内存中按 log T 层两两归约合成全部前缀状态，兼顾线性计算与并行吞吐。</desc>
+			<defs>
+				<marker id="ssm-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ssm-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ssm-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="388" height="312" rx="10"/>
+			<text class="t-kicker t-ok" x="32" y="38">01 · 推理视图 · 恒定状态循环递推（O(1) 步内存）</text>
+			<rect class="r-user" x="36" y="72" width="76" height="44" rx="7"/>
+			<text class="t-xs t-b t-ink" x="74" y="92" text-anchor="middle">输入 xₜ</text>
+			<text class="t-xs t-m" x="74" y="108" text-anchor="middle">当前单步</text>
+			<path class="ln" d="M116 94H154" marker-end="url(#ssm-ah-m)"/>
+			<rect class="r-exec" x="160" y="64" width="120" height="60" rx="8"/>
+			<text class="t-xs t-b t-exec" x="220" y="88" text-anchor="middle">选择性参数生成</text>
+			<text class="t-xs t-mono t-m" x="220" y="108" text-anchor="middle">Δₜ , Bₜ , Cₜ = f(xₜ)</text>
+			<path class="ln" d="M220 128V166" marker-end="url(#ssm-ah-m)"/>
+			<rect class="r-ok" x="128" y="172" width="184" height="66" rx="10"/>
+			<text class="t-s t-b t-ok" x="220" y="198" text-anchor="middle">固定维状态槽 hₜ</text>
+			<text class="t-xs t-mono t-ink" x="220" y="220" text-anchor="middle">hₜ = Āₜ hₜ₋₁ + B̄ₜ xₜ</text>
+			<path class="ln-ok" d="M128 205 C88 205, 88 264, 152 264 H220 V242" marker-end="url(#ssm-ah-ok)"/>
+			<text class="t-xs t-ok" x="78" y="250">原地覆写</text>
+			<path class="ln-model" d="M316 205H342" marker-end="url(#ssm-ah-mod)"/>
+			<rect class="r-model" x="346" y="182" width="44" height="46" rx="7"/>
+			<text class="t-xs t-b t-model" x="368" y="209" text-anchor="middle">yₜ</text>
+			<text class="t-xs t-m" x="210" y="308" text-anchor="middle">无需 KV 缓存，每层状态体积与历史长度彻底解耦</text>
+			<rect class="zone-subtle" x="420" y="16" width="444" height="312" rx="10"/>
+			<text class="t-kicker t-model" x="436" y="38">02 · 训练视图 · 并行关联扫描（O(log T) 深度归约）</text>
+			<rect class="tok-hi" x="444" y="68" width="84" height="36" rx="6"/><text class="t-xs t-mono t-ctx" x="486" y="90" text-anchor="middle">s₁=(a₁,b₁)</text>
+			<rect class="tok-hi" x="546" y="68" width="84" height="36" rx="6"/><text class="t-xs t-mono t-ctx" x="588" y="90" text-anchor="middle">s₂=(a₂,b₂)</text>
+			<rect class="tok-hi" x="648" y="68" width="84" height="36" rx="6"/><text class="t-xs t-mono t-ctx" x="690" y="90" text-anchor="middle">s₃=(a₃,b₃)</text>
+			<rect class="tok-hi" x="750" y="68" width="84" height="36" rx="6"/><text class="t-xs t-mono t-ctx" x="792" y="90" text-anchor="middle">s₄=(a₄,b₄)</text>
+			<path class="ln-model" d="M486 108 L534 150" marker-end="url(#ssm-ah-mod)"/>
+			<path class="ln-model" d="M588 108 L544 150" marker-end="url(#ssm-ah-mod)"/>
+			<path class="ln-model" d="M690 108 L738 150" marker-end="url(#ssm-ah-mod)"/>
+			<path class="ln-model" d="M792 108 L748 150" marker-end="url(#ssm-ah-mod)"/>
+			<rect class="r-model" x="484" y="156" width="112" height="38" rx="7"/><text class="t-xs t-mono t-b t-model" x="540" y="179" text-anchor="middle">s₂ ∘ s₁</text>
+			<rect class="r-model" x="688" y="156" width="112" height="38" rx="7"/><text class="t-xs t-mono t-b t-model" x="744" y="179" text-anchor="middle">s₄ ∘ s₃</text>
+			<path class="ln-model" d="M540 198 L636 238" marker-end="url(#ssm-ah-mod)"/>
+			<path class="ln-model" d="M744 198 L648 238" marker-end="url(#ssm-ah-mod)"/>
+			<rect class="r-obs" x="544" y="244" width="196" height="40" rx="8"/>
+			<text class="t-xs t-b t-obs" x="642" y="268" text-anchor="middle">全前缀状态在片上 SRAM 并行输出</text>
+			<text class="t-xs t-m" x="642" y="308" text-anchor="middle">相邻算子结合：(a₂,b₂) ∘ (a₁,b₁) = (a₂a₁ , a₂b₁+b₂)</text>
+		</svg>
+	</div>
+	<figcaption>示意：选择性 SSM 在推理期以恒定大小隐状态逐步递推，在训练期借仿射结合律与片上融合扫描实现整段序列并行。</figcaption>
+</figure>
+
+后续的 **Mamba-2** 进一步揭示了**结构化状态空间对偶性（SSD，Structured State Space Duality）**：当状态转移退化为标量乘以单位阵时，选择性 SSM 与一类带半可分掩码的线性注意力严格等价，从而可直接借用 GPU 张量核心的高效分块矩阵乘法加速训练 [4]。
 
 ---
 
-## Selective Scan
+## 对比与混合架构
 
-输入相关参数破坏了固定卷积核，不能再用单次普通卷积计算整段序列。Selective Scan 利用递推的结合结构，在硬件上并行组织扫描，并避免把所有大中间状态写回慢速内存。
+把选择性 SSM 与全局自注意力并置，可以清晰看到二者是一对**内存容量与精确召回之间的结构权衡**：
 
-这说明 SSM 的优势不只来自渐近复杂度，还依赖 kernel 与内存布局。若实现退化为串行时间循环，理论线性连接并不会自动带来训练吞吐。
-
-并行 scan 的基础是状态变换可以结合。对标量递推：
-
-$$
-h_t=a_th_{t-1}+b_t
-$$
-
-把一步表示为二元组 $(a_t,b_t)$，连续两步可以合成为：
-
-$$
-(a_2,b_2)\circ(a_1,b_1)
-=
-(a_2a_1,a_2b_1+b_2)
-$$
-
-这种合成满足结合律，因此可以用树形扫描并行计算不同前缀的合成结果。选择性 SSM 中 $a_t,b_t$ 可以依赖输入；虽然固定卷积核不再成立，结合扫描仍能组织整段训练计算。
-
-推广到矩阵仿射变换时，组合为 $(A_2A_1,A_2b_1+b_2)$。结合律本身不保证稠密矩阵组合便宜；结构化或逐元素状态转移才有相应成本优势。因此不能只凭「可 scan」就推断实现高效。
-
----
-
-## 训练与增量推理
-
-完整 SSM block 仍包含输入投影、门控或非线性、状态更新、输出投影、残差和归一化。训练时的数据流通常是：
-
-1. 整段 token embedding 进入输入投影；
-2. 每个位置生成选择性参数和待写入内容；
-3. Selective Scan 计算各位置状态与输出；
-4. 多层 block 继续变换，任务头产生 logits；
-5. 输入位置状态预测后一 token，在有效目标上计算交叉熵并反向传播。
-
-纯 SSM 递推只需当前状态；含短因果卷积的 Mamba block 还需卷积缓冲，两者大小均由结构而非历史长度决定。新 token 产生对应参数并更新状态：
-
-$$
-h_t\leftarrow\bar{A}_th_{t-1}+\bar{B}_tx_t
-$$
-
-| 阶段 | 处理范围 | 跨步状态 |
+| 维度 | 全局自注意力（Transformer） | 选择性状态空间（Mamba） |
 | --- | --- | --- |
-| 训练 | 整段序列，可用并行 scan | 保存反向传播所需中间量 |
-| Prefill | 整段提示，建立最终状态 | 每层一个末端 SSM 状态 |
-| Decode | 每次一个新 token | 更新每层固定大小状态 |
+| 历史载体 | 逐词元保留全部历史键值 | 压缩进固定维度隐状态（及短卷积缓冲） |
+| 训练序列交互 | $O(T^2)$ 两两精确匹配 | $O(T)$ 并行扫描或分块对偶矩阵乘 |
+| 推理每层状态 | 随上下文长度线性膨胀的 KV 缓存 | 恒定 $O(d \cdot N)$ 状态，与长度无关 |
+| 精确长距检索 | 直接按内容随机访问任意历史词元 | 依赖压缩容量，极端大海捞针易被覆写 |
 
-它不需要保存随上下文增长的 Attention KV cache，但固定大小状态意味着历史细节必须被压缩。若任务要求精确找回很早位置的任意 token，状态是否保留了所需信息必须通过实验验证。
+**固定维度状态不是免费午餐。** 尽管 SSM 在长序列吞吐与显存上优势明显，但在「精准复制数万词前出现过的随机编号」或强上下文学习任务上，有损压缩的隐状态天然逊于显式保存全部历史键值对的注意力层 [5]。
 
----
-
-## 与 Attention 的差异
-
-Attention 保留逐 token 历史并让当前 Query 直接读取，SSM 把历史压缩到固定维状态。前者的缓存随历史增长，后者的状态大小主要由模型配置决定；但固定状态需要不断覆盖与压缩，精确找回某个任意历史细节可能更困难。较低状态成本不是免费拥有相同读取能力。
-
-S4 的贡献要结合结构化长序列建模与核计算理解，Mamba 的贡献要结合内容选择任务和语言建模实验理解。训练速度、增量推理速度和质量是三个指标，不能仅用「线性复杂度」概括三者。
-
-| 维度 | Self-Attention | 选择性 SSM |
-| --- | --- | --- |
-| 信息读取 | 当前 query 显式匹配历史 key | 历史被压缩进状态 |
-| 训练连接 | 通常 $n^2$ 两两交互 | 线性扫描 |
-| 自回归状态 | 随上下文增长的 KV cache | 固定维度状态 |
-| 任意位置访问 | 直接 | 需由状态保留 |
-| 内容选择 | Attention 权重 | 输入依赖状态参数 |
-
-SSM 省去完整连接矩阵，却必须把历史压缩进有限状态；Attention 保留显式 token 记忆，却付出计算与缓存成本。混合架构可以在不同层组合两种接口。
-
----
-
-## 评估边界
-
-SSM 仍需要 embedding、非线性、残差、归一化和任务头，完整模型通常由多个 SSM block 堆叠。评估时不能只报告「线性复杂度」，还要比较：
-
-- 相同质量下的训练吞吐与峰值显存；
-- prefill 和逐 token decode 延迟；
-- 状态维度与模型参数量；
-- 长距离复制、检索和跨段整合能力；
-- 目标硬件是否有高效 scan kernel。
-
-固定大小状态尤其需要检查早期细节是否在长序列中被覆盖。相关实验设计见[长上下文评估](../evaluation/long-context-evaluation.md)。
+工业界由此演化出**混合 Transformer-SSM 架构**（典型代表如 **Jamba** [5]）：以较高比例的 Mamba 层承担主体序列建模与长程语境汇总，每隔若干层穿插一层标准注意力层提供精确的跨位置随机检索能力，并辅以混合专家（MoE）扩展参数容量。这样既把全模型的 KV 缓存压缩到纯 Transformer 的几分之一，又守住了长上下文精确召回与复杂推理的质量底线 [5]。
 
 ---
 
 ## 参考文献
 
-- Gu, A., Goel, K., and Ré, C. (2022). [*Efficiently Modeling Long Sequences with Structured State Spaces*](https://arxiv.org/abs/2111.00396).
-- Gu, A., and Dao, T. (2024). [*Mamba: Linear-Time Sequence Modeling with Selective State Spaces*](https://arxiv.org/abs/2312.00752).
+- [1] [Gu, Goel & Ré (2022) · Efficiently Modeling Long Sequences with Structured State Spaces](https://arxiv.org/abs/2111.00396)：提出 S4 模型，通过对角加低秩分解打通连续状态方程与全局并行卷积计算。
+- [2] [Gu & Dao (2024) · Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/abs/2312.00752)：引入输入依赖的选择性状态参数与硬件感知并行关联扫描内核。
+- [3] [Gu et al. (2020) · HiPPO: Recurrent Memory with Optimal Polynomial Projections](https://arxiv.org/abs/2008.07669)：提出基于正交多项式投影的最优历史压缩算子，为深层状态空间模型提供长程记忆初始化理论。
+- [4] [Dao & Gu (2024) · Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality](https://arxiv.org/abs/2405.21060)：提出结构化状态空间对偶性（SSD）与 Mamba-2，统一选择性 SSM 与线性注意力的分块矩阵乘法实现。
+- [5] [Lieber et al. (2024) · Jamba: A Hybrid Transformer-Mamba Language Model](https://arxiv.org/abs/2403.19887)：系统验证交替堆叠 Mamba 层与注意力层的混合大模型架构，在显存效率与长上下文召回间取得平衡。
