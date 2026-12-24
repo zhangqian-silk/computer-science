@@ -113,7 +113,7 @@ $$
 
 ### 字节归一化与掩码
 
-跨分词器比较时，应将总负对数似然改按原始文本的字节数或字符数归一化，并以 $2$ 为底换算为信息论比特单位，得到**比特每字节（BPB，Bits-per-Byte）**或**比特每字符（BPC，Bits-per-Character）**[1][3]：
+跨分词器比较时，应将总负对数似然改按原始文本的字节数或字符数归一化，并以 $2$ 为底换算为信息论比特单位，得到**比特每字节**（BPB，Bits-per-Byte）或**比特每字符**（BPC，Bits-per-Character）[1][3]：
 
 $$
 \operatorname{BPB}(x) = \frac{1}{L_{\text{byte}}(x)\,\log 2} \sum_{t=1}^{T} -\log P_\theta(w_t \mid w_{<t})
@@ -121,7 +121,7 @@ $$
 
 其中 $L_{\text{byte}}(x)$ 为原文编码后的 UTF-8 字节数，$\log 2 \approx 0.6931$ 将自然对数单位（nat）换算为比特（bit）。沿用前例，$12.0\text{ nats}$ 除以 $32\text{ B} \times \log 2$，无论词元数 $T$ 是 $6$ 还是 $10$，均得到 $\operatorname{BPB} \approx 0.541\text{ bits/byte}$。BPB 依赖一条前提：分词器对原文的编码须近似无损；若预处理把不同大小写、标点或生僻字符折叠为 `<UNK>` 或相同序列，模型预测的只是简化后的映射字符串，换算出的 BPB 不能直接等同于原始字节串的概率密度。
 
-另一类常见混淆来自掩码语言模型（MLM，Masked Language Model）。MLM 每次在双向遮蔽输入上恢复单个被盖住的位置，逐位置累加得到的**伪对数似然（PLL，Pseudo-Log-Likelihood）**定义为 [4]：
+另一类常见混淆来自掩码语言模型（MLM，Masked Language Model）。MLM 每次在双向遮蔽输入上恢复单个被盖住的位置，逐位置累加得到的**伪对数似然**（PLL，Pseudo-Log-Likelihood）定义为 [4]：
 
 $$
 \operatorname{PLL}(w_{1:T}) = \sum_{t=1}^{T} \log P_\theta\!\left(w_t \mid w_{\setminus t}\right)
@@ -137,7 +137,7 @@ $$
 
 - **非重叠硬切分**：把长文档切成互不重叠的长度 $W$ 片段。每个新片段开头的词元都会失去本可利用的左侧历史，造成周期性的冷启动惩罚，人为抬高 PPL。
 - **朴素重叠全计分**：按步长 $S < W$ 滑动窗口并对每个窗口内的全部词元计分。中间位置的词元被重复计入多次，而头尾词元计分次数较少，破坏了样本权重均衡。
-- **带步长滑动窗口（Strided Sliding Window）**：窗口每次右移固定步长 $S$，左侧 $W - S$ 个旧词元仅作为条件上下文传入而不计入损失，**仅对右侧新露出的 $S$ 个词元计分**。
+- **带步长滑动窗口**（Strided Sliding Window）：窗口每次右移固定步长 $S$，左侧 $W - S$ 个旧词元仅作为条件上下文传入而不计入损失，**仅对右侧新露出的 $S$ 个词元计分**。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">

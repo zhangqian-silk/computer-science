@@ -41,7 +41,7 @@ $$
 
 设词表为 $\mathcal{V}$，每个词 $w \in \mathcal{V}$ 拥有输入向量 $v_w \in \mathbb{R}^d$ 与输出向量 $u_w \in \mathbb{R}^d$。
 
-**连续词袋模型（CBOW，Continuous Bag-of-Words）**先将上下文词的输入向量求均值得到隐藏状态 $h_t$，再以全词表 Softmax 预测中心词 $w_t$ [1]：
+**连续词袋模型**（CBOW，Continuous Bag-of-Words）先将上下文词的输入向量求均值得到隐藏状态 $h_t$，再以全词表 Softmax 预测中心词 $w_t$ [1]：
 
 $$
 h_t = \frac{1}{|\mathcal{C}_t|} \sum_{w \in \mathcal{C}_t} v_w,
@@ -49,7 +49,7 @@ h_t = \frac{1}{|\mathcal{C}_t|} \sum_{w \in \mathcal{C}_t} v_w,
 P(w_t \mid \mathcal{C}_t) = \frac{\exp(u_{w_t}^\top h_t)}{\sum_{w \in \mathcal{V}} \exp(u_w^\top h_t)}
 $$
 
-**跳字模型（Skip-gram）**反转监督方向：输入单个中心词 $w_t$，独立预测窗口内的每一个上下文词 $w_{t+j}$，最大化整段语料的对数似然 [1]：
+**跳字模型**（Skip-gram）反转监督方向：输入单个中心词 $w_t$，独立预测窗口内的每一个上下文词 $w_{t+j}$，最大化整段语料的对数似然 [1]：
 
 $$
 \max_{\theta} \sum_{t=1}^{T} \sum_{\substack{-m \le j \le m \\ j \ne 0,\; 1 \le t+j \le T}} \log P(w_{t+j} \mid w_t),

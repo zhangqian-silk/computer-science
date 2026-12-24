@@ -84,18 +84,18 @@ $$
 
 ### BLEU 与 ROUGE
 
-**BLEU（Bilingual Evaluation Understudy）**最初面向机器翻译设计，以修正后的 $n$-gram 精确率几何平均为核心，并乘以长度惩罚避免模型输出极短句子来刷高精确率 [2]：
+**BLEU**（Bilingual Evaluation Understudy）最初面向机器翻译设计，以修正后的 $n$-gram 精确率几何平均为核心，并乘以长度惩罚避免模型输出极短句子来刷高精确率 [2]：
 
 $$
 \operatorname{BLEU} = \operatorname{BP} \cdot \exp\!\left(\sum_{n=1}^{N} w_n \log p_n\right),\qquad
 \operatorname{BP} = \begin{cases} 1, & c > r \\ \exp(1 - r/c), & 0 < c \le r \end{cases}
 $$
 
-其中 $N$ 通常取 $4$，$w_n = 1/N$ 为各阶权重，$p_n$ 为第 $n$ 阶修正精确率，$c$ 为候选总长度，$r$ 为有效参考长度。**「修正精确率」的关键在于频次截断**：候选文本中任意一个 $n$-gram 的计入次数，不能超过参考译文中的最大出现次数。
+其中 $N$ 通常取 $4$，$w_n = 1/N$ 为各阶权重，$p_n$ 为第 $n$ 阶修正精确率，$c$ 为候选总长度，$r$ 为有效参考长度。 **「修正精确率」的关键在于频次截断**：候选文本中任意一个 $n$-gram 的计入次数，不能超过参考译文中的最大出现次数。
 
 以空格分词为例，设参考文本为 `the cat is on the mat`（$r = 6$），模型生成的退化候选为 `the the the the`（$c = 4$）。候选共有 $4$ 个 1-gram，但参考中 `the` 最多只出现 $2$ 次，因此修正 1-gram 精确率被截断为 $p_1 = 2/4 = 0.5$，而不是朴素的 $4/4 = 1.0$；由于候选的 2-gram 全为 `the the` 且参考中未出现，不平滑时 $p_2 = 0$，整条 BLEU 归零。标准语料级 BLEU 先汇总整份语料的匹配总数再求比值，不等于逐句 BLEU 的算术平均；且不同分词脚本与大小写处理会造成数分漂移，报告时应固定标准实现（如 SacreBLEU 签名）[3]。
 
-**ROUGE（Recall-Oriented Understudy for Gisting Evaluation）**面向摘要评测，重点衡量参考要点被候选覆盖的比例 [4]。ROUGE-1 与 ROUGE-2 分别统计 unigram 与 bigram 重合，ROUGE-L 基于最长公共子序列（LCS）衡量词序一致性。Recall 口径以参考单元数为分母，Precision 口径以候选单元数为分母，F1 兼顾二者；报告时必须同时写明具体变体、分词器与聚合口径。
+**ROUGE**（Recall-Oriented Understudy for Gisting Evaluation）面向摘要评测，重点衡量参考要点被候选覆盖的比例 [4]。ROUGE-1 与 ROUGE-2 分别统计 unigram 与 bigram 重合，ROUGE-L 基于最长公共子序列（LCS）衡量词序一致性。Recall 口径以参考单元数为分母，Precision 口径以候选单元数为分母，F1 兼顾二者；报告时必须同时写明具体变体、分词器与聚合口径。
 
 ### BERTScore 盲区
 
@@ -112,14 +112,14 @@ $$
 
 ## 忠实性与事实性
 
-面向知识库问答、文档摘要与检索增强生成（RAG）时，必须把**忠实性（Faithfulness）**与**事实性（Factuality）**彻底拆开 [6]：
+面向知识库问答、文档摘要与检索增强生成（RAG）时，必须把**忠实性**（Faithfulness）与**事实性**（Factuality）彻底拆开 [6]：
 
 - **忠实性**：回答中的每一条陈述是否都能由**当前给定的输入来源**直接推导出，即便来源本身过时或属于虚拟设定；
 - **事实性**：回答是否与**外部真实世界或权威知识库**一致，不依赖某份局部输入是否提及；
 - **引用准确性**：回答中标注的引用编号是否确实指向支撑该句的原文片段；
 - **信息完整性**：给定来源里直接回答用户问题的关键条件是否被静默遗漏。
 
-整体段落打分极易被流畅文风带偏，严谨的核验应下沉到**原子声明（Atomic Claim）**粒度 [7]：先把模型生成的长回答拆成若干不可再分的独立事实声明 $a_1, \dots, a_m$，再逐条对照给定来源或权威证据判定是否得到支持，计算支持率（如 FActScore）：
+整体段落打分极易被流畅文风带偏，严谨的核验应下沉到**原子声明**（Atomic Claim）粒度 [7]：先把模型生成的长回答拆成若干不可再分的独立事实声明 $a_1, \dots, a_m$，再逐条对照给定来源或权威证据判定是否得到支持，计算支持率（如 FActScore）：
 
 $$
 \operatorname{FActScore}(y) = \frac{1}{|A_y|} \sum_{a \in A_y} \mathbb{1}[\text{证据支持 } a]
@@ -156,7 +156,7 @@ $$
 
 在同一测试集 $\mathcal{D} = \{x_1, \dots, x_n\}$ 上比较模型 A 与模型 B 时，常见错误是分别计算两者的独立置信区间再看是否重叠。由于两个模型面对的是完全相同的题目，题目本身的难易方差在两者之间高度正相关；独立区间会把题目难度方差混入差值方差，大幅降低检出力。
 
-**配对 Bootstrap 重采样（Paired Bootstrap Resampling）**直接保留逐题配对结构 [8]：在每轮重采样 $b = 1, \dots, B$（如 $B = 10\,000$）中，从题目索引 $\{1, \dots, n\}$ 有放回抽取 $n$ 个索引构成重采样集 $\mathcal{I}_b$，同时取出两个模型在这些索引上的得分并求差值：
+**配对 Bootstrap 重采样**（Paired Bootstrap Resampling）直接保留逐题配对结构 [8]：在每轮重采样 $b = 1, \dots, B$（如 $B = 10\,000$）中，从题目索引 $\{1, \dots, n\}$ 有放回抽取 $n$ 个索引构成重采样集 $\mathcal{I}_b$，同时取出两个模型在这些索引上的得分并求差值：
 
 $$
 \Delta_b = M\!\left(A_{\mathcal{I}_b}\right) - M\!\left(B_{\mathcal{I}_b}\right)

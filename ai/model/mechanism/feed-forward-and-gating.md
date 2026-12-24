@@ -4,7 +4,7 @@ pageClass: cs-article
 
 # 前馈网络与门控激活
 
-在每个 Transformer 层中，注意力子层负责沿序列维度搬运和汇聚上下文信息，紧随其后的**前馈网络（FFN，Feed-Forward Network）**则对每个位置独立执行非线性通道重组 [1]。在标准稠密解码器中，FFN 往往占据整层约三分之二的参数量与矩阵计算量，是模型存储静态知识与非线性表达能力的主要载体。
+在每个 Transformer 层中，注意力子层负责沿序列维度搬运和汇聚上下文信息，紧随其后的**前馈网络**（FFN，Feed-Forward Network）则对每个位置独立执行非线性通道重组 [1]。在标准稠密解码器中，FFN 往往占据整层约三分之二的参数量与矩阵计算量，是模型存储静态知识与非线性表达能力的主要载体。
 
 从原始两层感知机到现代主流的门控线性单元（SwiGLU / GeGLU），FFN 的演进围绕两个核心问题展开：**如何通过输入依赖的门控机制增强通道交互，以及如何理解升维—激活—降维背后的键值记忆结构** [2][3][4][5]。
 
@@ -134,7 +134,7 @@ $$
 
 ## 键值记忆视角
 
-除了将其视为通用非线性函数逼近器，另一条富有洞见的理解框架把 FFN 视作**未归一化的神经网络键值记忆（Key-Value Memory）**[5]。将第一层矩阵 $W_1$ 按行拆为 $d_{\text{ff}}$ 个记忆键向量 $k_1, \ldots, k_{d_{\text{ff}}} \in \mathbb{R}^{d_{\text{model}}}$，将第二层矩阵 $W_2$ 按列拆为 $d_{\text{ff}}$ 个对应的值向量 $v_1, \ldots, v_{d_{\text{ff}}} \in \mathbb{R}^{d_{\text{model}}}$，标准 FFN 可以精确改写为：
+除了将其视为通用非线性函数逼近器，另一条富有洞见的理解框架把 FFN 视作**未归一化的神经网络键值记忆**（Key-Value Memory）[5]。将第一层矩阵 $W_1$ 按行拆为 $d_{\text{ff}}$ 个记忆键向量 $k_1, \ldots, k_{d_{\text{ff}}} \in \mathbb{R}^{d_{\text{model}}}$，将第二层矩阵 $W_2$ 按列拆为 $d_{\text{ff}}$ 个对应的值向量 $v_1, \ldots, v_{d_{\text{ff}}} \in \mathbb{R}^{d_{\text{model}}}$，标准 FFN 可以精确改写为：
 
 $$
 \operatorname{FFN}(x) = \sum_{j=1}^{d_{\text{ff}}} \phi(k_j^\top x) \, v_j

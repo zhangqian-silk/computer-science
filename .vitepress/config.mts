@@ -10,7 +10,7 @@ import { csThemeInlineScript } from './theme/theme-registry'
 const repoName = 'computer-science'
 
 const sectionMeta = [
-	{ key: 'ai', text: 'AI', link: '/ai/model/' },
+	{ key: 'ai', text: 'AI', link: '/ai/model/foundations/math-notation' },
 	{ key: 'fundamentals', text: '基础', link: '/fundamentals/README' },
 	{ key: 'language', text: '语言', link: '/language/golang/README' },
 	{ key: 'middleware', text: '中间件', link: '/middleware/redis/redis' },
@@ -172,12 +172,10 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 	return [
 		{
 			text: 'Model',
-			link: '/ai/model/',
 			collapsed: activeLayer !== 'model',
 			items: [
 				{
 					text: '基础',
-					link: '/ai/model/foundations/',
 					collapsed: true,
 					items: [
 						{ text: '数学与符号约定', link: '/ai/model/foundations/math-notation' },
@@ -190,7 +188,6 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 				},
 				{
 					text: '表示',
-					link: '/ai/model/representation/',
 					collapsed: true,
 					items: [
 						{ text: 'Tokenization', link: '/ai/model/representation/tokenization' },
@@ -204,7 +201,6 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 				},
 				{
 					text: '机制',
-					link: '/ai/model/mechanism/',
 					collapsed: true,
 					items: [
 						{ text: 'Attention', link: '/ai/model/mechanism/attention' },
@@ -216,13 +212,11 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 						{ text: '稀疏注意力', link: '/ai/model/mechanism/sparse-attention' },
 						{ text: '归一化、残差与 Dropout', link: '/ai/model/mechanism/normalization-and-residual' },
 						{ text: '前馈网络与门控激活', link: '/ai/model/mechanism/feed-forward-and-gating' },
-						{ text: 'MoE', link: '/ai/model/mechanism/moe' },
-						{ text: 'LoRA', link: '/ai/model/mechanism/lora' }
+						{ text: 'MoE', link: '/ai/model/mechanism/moe' }
 					]
 				},
 				{
 					text: '架构',
-					link: '/ai/model/architecture/',
 					collapsed: true,
 					items: [
 						{ text: 'N-gram', link: '/ai/model/architecture/n-gram' },
@@ -233,19 +227,33 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 						{ text: 'Transformer', link: '/ai/model/architecture/transformer' },
 						{ text: 'BERT', link: '/ai/model/architecture/bert' },
 						{ text: 'GPT', link: '/ai/model/architecture/gpt' },
-						{ text: '状态空间模型', link: '/ai/model/architecture/state-space-model' }
+						{ text: '状态空间模型', link: '/ai/model/architecture/state-space-model' },
+						{ text: '视觉语言模型', link: '/ai/model/architecture/vlm' },
+						{ text: '扩散模型与流匹配', link: '/ai/model/architecture/diffusion' }
+					]
+				},
+				{
+					text: '训练与对齐',
+					collapsed: true,
+					items: [
+						{ text: '缩放定律与预训练', link: '/ai/model/training/scaling-laws' },
+						{ text: '指令微调', link: '/ai/model/training/sft' },
+						{ text: 'LoRA 与参数高效微调', link: '/ai/model/training/lora' },
+						{ text: '偏好对齐：RLHF、DPO 与 GRPO', link: '/ai/model/training/alignment' },
+						{ text: '推理模型与测试期缩放', link: '/ai/model/training/reasoning-and-test-time-scaling' },
+						{ text: '知识蒸馏', link: '/ai/model/training/distillation' }
 					]
 				},
 				{
 					text: '评估',
-					link: '/ai/model/evaluation/',
 					collapsed: true,
 					items: [
 						{ text: '语言模型评估', link: '/ai/model/evaluation/language-model-evaluation' },
 						{ text: '向量表示分析', link: '/ai/model/evaluation/embedding-geometry' },
 						{ text: '检索评估', link: '/ai/model/evaluation/retrieval-evaluation' },
 						{ text: '生成评估', link: '/ai/model/evaluation/generation-evaluation' },
-						{ text: '长上下文评估', link: '/ai/model/evaluation/long-context-evaluation' }
+						{ text: '长上下文评估', link: '/ai/model/evaluation/long-context-evaluation' },
+						{ text: '基准污染、校准与可靠性评估', link: '/ai/model/evaluation/benchmark-and-calibration' }
 					]
 				}
 			]
@@ -323,7 +331,7 @@ const navItems: DefaultTheme.NavItem[] = [
 		text: 'AI',
 		activeMatch: '^/ai/',
 		items: [
-			{ text: 'Model', link: '/ai/model/' },
+			{ text: 'Model', link: '/ai/model/foundations/math-notation' },
 			{ text: 'Infra', link: '/ai/infra/mini-transformer-and-kv-cache' },
 			{ text: 'Agent', link: '/ai/agent/paradigms' }
 		]
