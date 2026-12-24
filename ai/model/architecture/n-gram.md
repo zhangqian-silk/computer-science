@@ -1,478 +1,238 @@
-# N-gram：用有限上下文估计语言概率
+---
+pageClass: cs-article
+---
 
-N-gram 用有限历史近似完整语言条件分布，再从计数估计概率。它的核心学习问题不是存储更多词组，而是怎样在数据有限时给未见事件留出质量，并保持每个历史下概率和为 1。本页从链式法则走到平滑与 Kneser–Ney，作为后续神经模型的可解释基线。
+# N-gram 语言模型
 
-<NGramSmoothingExplorer />
-
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$\mathcal{V}$ 是固定词表，$w_t$ 是第 $t$ 个 token，$T$ 是序列长度，$n$ 是 N-gram 阶数，$h$ 是局部历史；$C(\cdot)$ 表示计数，$P(\cdot)$ 表示概率；$k$ 是加法平滑强度，$D$ 是绝对折扣，$\alpha,\lambda$ 是回退或插值权重。
-:::
+**N-gram** 通过截断历史长度，把离散词序列的联合概率近似为固定窗口下的条件概率乘积，再从语料计数中估计参数。它面临的核心难题不在于记住更多词组，而在于数据有限时如何为未见组合保留合理概率质量，同时维持每个历史下所有候选词的概率和严格等于 $1$ [1]。
 
 ---
 
-## 从链式法则到有限窗口
+## 概率分解与似然估计
 
-任意序列 $w_1,w_2,\ldots,w_T$ 的联合概率都可以按链式法则分解：
-
-$$
-P(w_1,\ldots,w_T)
-=
-\prod_{t=1}^{T}P(w_t\mid w_{<t})
-$$
-
-直接估计 $P(w_t\mid w_{<t})$ 需要区分几乎所有可能的历史。N-gram 使用 $n-1$ 阶马尔可夫近似，只保留最近的 $n-1$ 个 token：
+长度为 $T$ 的离散词元（Token）序列 $w_1, w_2, \ldots, w_T$ 的联合概率，按概率链式法则恒等分解为逐步条件概率的连乘：
 
 $$
-P(w_t\mid w_{<t})
-\approx
-P(w_t\mid w_{t-n+1:t-1})
+P(w_1, \ldots, w_T) = \prod_{t=1}^{T} P(w_t \mid w_{<t})
 $$
 
-| 名称 | $n$ | 预测时使用的历史 | 例子 |
-| --- | ---: | --- | --- |
-| Unigram | 1 | 不使用上下文 | $P(\text{学习})$ |
-| Bigram | 2 | 前 1 个 token | $P(\text{学习}\mid\text{爱})$ |
-| Trigram | 3 | 前 2 个 token | $P(\text{学习}\mid\text{我，爱})$ |
-
-句首和句尾通常加入 `<BOS>` 与 `<EOS>`：
+直接对任意长度的前缀 $w_{<t}$ 统计计数会引发严重的组合稀疏。N-gram 引入 $n-1$ 阶马尔可夫假设，仅保留目标词左侧最近的 $n-1$ 个词元作为历史 $h = w_{t-n+1:t-1}$：
 
 $$
-P(\text{<BOS> 我 爱 学习 <EOS>})
-=
-P(\text{我}\mid\text{<BOS>})
-P(\text{爱}\mid\text{我})
-P(\text{学习}\mid\text{爱})
-P(\text{<EOS>}\mid\text{学习})
+P(w_t \mid w_{<t}) \approx P(w_t \mid w_{t-n+1:t-1})
 $$
 
-边界符使模型能够学习句子怎样开始和停止。分词方式、大小写、标点以及低频词如何映射到 `<UNK>`，都会改变计数事件，因此属于模型定义的一部分。
+按窗口阶数 $n$ 划分，$n=1$ 为一元模型（Unigram，不依赖上文），$n=2$ 为二元模型（Bigram，依赖前 $1$ 个词元），$n=3$ 为三元模型（Trigram，依赖前 $2$ 个词元）。句首补入 $n-1$ 个起始符 `<BOS>`、句尾补入结束符 `<EOS>`，使句首预测与句子终止都成为标准条件事件。
+
+设固定词表为 $\mathcal{V}$，$C(h, w)$ 表示序列 $(h, w)$ 在语料中的出现次数，$C(h) = \sum_{w' \in \mathcal{V}} C(h, w')$ 表示历史 $h$ 的总次数。最大似然估计（MLE，Maximum Likelihood Estimation）直接取相对频率：
+
+$$
+P_{\mathrm{MLE}}(w \mid h) = \frac{C(h, w)}{C(h)}
+$$
+
+以包含三条句子的极小语料为例：「`<BOS>` 我 爱 学习 `<EOS>`」「`<BOS>` 我 爱 编程 `<EOS>`」「`<BOS>` 你 爱 学习 `<EOS>`」。历史「爱」共出现 $3$ 次，后继「学习」出现 $2$ 次、「编程」出现 $1$ 次、「数学」出现 $0$ 次，则 $P_{\mathrm{MLE}}(\text{学习}\mid\text{爱}) = 2/3$，$P_{\mathrm{MLE}}(\text{编程}\mid\text{爱}) = 1/3$，$P_{\mathrm{MLE}}(\text{数学}\mid\text{爱}) = 0$。
+
+**只要测试句中出现一个未见 N-gram，连乘就会把整句概率打成零，负对数似然随之发散为无穷大。** 需要注意未见组合与未登录词的边界：前者指词表内已知词的新搭配，靠平滑解决；后者指词表外的新词，需先通过固定词表、子词切分或 `<UNK>` 映射纳入 $\mathcal{V}$。当历史 $h$ 本身计数 $C(h)=0$ 时，MLE 分母为零而无定义，同样必须依赖平滑或低阶回退。
 
 ---
 
-## 最大似然估计
+## 平滑与回退机制
 
-记 $\mathcal{V}$ 为固定词表，$h$ 为长度不超过 $n-1$ 的历史，$C(h,w)$ 为序列 $(h,w)$ 的计数，则最大似然估计为：
+平滑并非随意给零概率事件补一个小常数，而是**从已见事件中按规则扣出部分概率质量，再把释放出的总量分配给低频和未见事件**，严格保证对任意历史 $h$ 满足 $P(w \mid h) \ge 0$ 且 $\sum_{w \in \mathcal{V}} P(w \mid h) = 1$ [1]。
 
-$$
-P_{\mathrm{MLE}}(w\mid h)
-=
-\frac{C(h,w)}{C(h)}
-$$
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 340" role="img" aria-labelledby="ng-t-smooth ng-d-smooth">
+			<title id="ng-t-smooth">N-gram 折扣平滑与低阶回退的概率质量守恒重分配</title>
+			<desc id="ng-d-smooth">三栏并列展示同一历史下四个候选词的概率分布柱演变：左栏 MLE 将全部概率集中在已见词水与茶上，未见词咖啡与牛奶高度为零；中栏对已见词柱顶施加绝对折扣，切出的概率质量汇入底部释放池；右栏依据低阶续接概率将释放池按比例注入未见词柱，四柱总高度保持严格为 1。</desc>
+			<defs>
+				<marker id="ng-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ng-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ng-ah-ex" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="248" height="308" rx="10"/>
+			<rect class="zone" x="316" y="16" width="248" height="308" rx="10"/>
+			<rect class="zone" x="616" y="16" width="248" height="308" rx="10"/>
+			<text class="t-kicker t-ctx" x="32" y="38">01 · MLE 原始计数</text>
+			<text class="t-xs t-m" x="32" y="56">C(h)=4，未见词概率坍缩为 0</text>
+			<line class="ln-soft" x1="36" y1="244" x2="244" y2="244"/>
+			<rect class="r-ctx-hi" x="48" y="94" width="36" height="150" rx="4"/>
+			<text class="t-xs t-b t-ctx" x="66" y="86" text-anchor="middle">0.75</text>
+			<text class="t-xs t-ink" x="66" y="264" text-anchor="middle">水</text>
+			<rect class="r-ctx" x="100" y="194" width="36" height="50" rx="4"/>
+			<text class="t-xs t-sb t-ctx" x="118" y="186" text-anchor="middle">0.25</text>
+			<text class="t-xs t-ink" x="118" y="264" text-anchor="middle">茶</text>
+			<rect class="r-bd" x="152" y="240" width="36" height="4" rx="2"/>
+			<text class="t-xs t-b t-bd" x="170" y="232" text-anchor="middle">0 ✕</text>
+			<text class="t-xs t-m" x="170" y="264" text-anchor="middle">咖啡</text>
+			<rect class="r-bd" x="204" y="240" width="36" height="4" rx="2"/>
+			<text class="t-xs t-b t-bd" x="222" y="232" text-anchor="middle">0 ✕</text>
+			<text class="t-xs t-m" x="222" y="264" text-anchor="middle">牛奶</text>
+			<text class="t-xs t-m" x="140" y="300" text-anchor="middle">总和 = 1.00（测试遇未见即断链）</text>
+			<path class="ln" d="M268 164H310" marker-end="url(#ng-ah-m)"/>
+			<text class="t-xs t-m" x="289" y="154" text-anchor="middle">折扣 D</text>
+			<text class="t-kicker t-exec" x="332" y="38">02 · 绝对折扣切帽（D=0.5）</text>
+			<text class="t-xs t-m" x="332" y="56">从已见词顶部各扣 D/C(h)=0.125</text>
+			<line class="ln-soft" x1="336" y1="244" x2="544" y2="244"/>
+			<rect class="r-ctx-hi" x="352" y="119" width="38" height="125" rx="4"/>
+			<rect class="r-exec dash" x="352" y="94" width="38" height="25" rx="3"/>
+			<text class="t-xs t-b t-exec" x="371" y="86" text-anchor="middle">-0.125</text>
+			<text class="t-xs t-ink" x="371" y="264" text-anchor="middle">水 0.625</text>
+			<rect class="r-ctx" x="414" y="219" width="38" height="25" rx="4"/>
+			<rect class="r-exec dash" x="414" y="194" width="38" height="25" rx="3"/>
+			<text class="t-xs t-b t-exec" x="433" y="186" text-anchor="middle">-0.125</text>
+			<text class="t-xs t-ink" x="433" y="264" text-anchor="middle">茶 0.125</text>
+			<path class="ln-exec" d="M394 106C438 106 472 130 492 156" marker-end="url(#ng-ah-ex)"/>
+			<path class="ln-exec" d="M456 206C474 206 484 198 492 188" marker-end="url(#ng-ah-ex)"/>
+			<rect class="r-wn" x="470" y="160" width="84" height="54" rx="8"/>
+			<text class="t-xs t-b t-wn" x="512" y="182" text-anchor="middle">释放质量池</text>
+			<text class="t-xs t-mono t-wn" x="512" y="200" text-anchor="middle">λ(h) = 0.25</text>
+			<text class="t-xs t-m" x="440" y="300" text-anchor="middle">已见留 0.75 + 释放 0.25 = 1.00</text>
+			<path class="ln-ok" d="M568 164H610" marker-end="url(#ng-ah-ok)"/>
+			<text class="t-xs t-ok" x="589" y="154" text-anchor="middle">回退</text>
+			<text class="t-kicker t-ok" x="632" y="38">03 · 按低阶分布归一化再分配</text>
+			<text class="t-xs t-m" x="632" y="56">将 0.25 按 0.20 : 0.15 注入未见词</text>
+			<line class="ln-soft" x1="636" y1="244" x2="844" y2="244"/>
+			<rect class="r-ctx-hi" x="648" y="119" width="36" height="125" rx="4"/>
+			<text class="t-xs t-sb t-ctx" x="666" y="111" text-anchor="middle">0.625</text>
+			<text class="t-xs t-ink" x="666" y="264" text-anchor="middle">水</text>
+			<rect class="r-ctx" x="700" y="219" width="36" height="25" rx="4"/>
+			<text class="t-xs t-sb t-ctx" x="718" y="211" text-anchor="middle">0.125</text>
+			<text class="t-xs t-ink" x="718" y="264" text-anchor="middle">茶</text>
+			<rect class="r-ok" x="752" y="215" width="36" height="29" rx="4"/>
+			<text class="t-xs t-b t-ok" x="770" y="207" text-anchor="middle">0.143</text>
+			<text class="t-xs t-ok" x="770" y="264" text-anchor="middle">咖啡</text>
+			<rect class="r-ok" x="804" y="223" width="36" height="21" rx="4"/>
+			<text class="t-xs t-b t-ok" x="822" y="215" text-anchor="middle">0.107</text>
+			<text class="t-xs t-ok" x="822" y="264" text-anchor="middle">牛奶</text>
+			<text class="t-xs t-ok t-sb" x="740" y="300" text-anchor="middle">总和 = 1.00（所有候选均获正质量 ✓）</text>
+		</svg>
+	</div>
+	<figcaption>示意：折扣回退从已见词柱顶切出固定质量进入释放池，再按低阶概率比例注入未见候选词，全过程保持条件分布总和严格为 1。</figcaption>
+</figure>
 
-其中：
+### 加法与 Good–Turing
 
-$$
-C(h)=\sum_{w'\in\mathcal{V}}C(h,w')
-$$
-
-### 最小计数推演
-
-语料包含三句话：
-
-- `<BOS> 我 爱 学习 <EOS>`；
-- `<BOS> 我 爱 编程 <EOS>`；
-- `<BOS> 你 爱 学习 <EOS>`。
-
-历史「爱」一共出现 3 次，后继词计数为：
-
-| 后继词 $w$ | $C(\text{爱},w)$ | $P_{\mathrm{MLE}}(w\mid\text{爱})$ |
-| --- | ---: | ---: |
-| 学习 | 2 | $2/3$ |
-| 编程 | 1 | $1/3$ |
-| 数学 | 0 | $0$ |
-
-因此：
-
-$$
-P(\text{学习}\mid\text{爱})=\frac{2}{3},\qquad
-P(\text{编程}\mid\text{爱})=\frac{1}{3}
-$$
-
-「爱数学」即使语言上合理，只要没有在训练语料中出现，MLE 仍会给出 0。由于句子概率是各条件概率的乘积，一个未见 N-gram 就会使整句概率变为 0。
-
-未见 N-gram 与未登录词是两个问题：前者由平滑处理；后者通常先通过固定词表、子词切分或 `<UNK>` 映射转化为词表内事件。
-
----
-
-## 概率质量为何需要重新分配
-
-需要区分「当前语料没见过」与「定义上不可能」。某词对计数为零通常只是有限样本现象；若整条测试序列有一个条件概率为零，乘积就为零，NLL 无穷大。因此平滑不是给模型随意增加噪声，而是对有限观测的不确定性作估计。
-
-所有计数都为零的历史下，MLE 分母为零，不能定义为所有候选概率都为 0。加法平滑在正系数下给出均匀分布，回退则利用较短历史。交互组件显式显示未定义 MLE，避免把数值占位符误读为概率模型。
-
-平滑不是简单地「给零概率补一个小数」，而是从已见事件中释放一部分概率质量，再分配给低频或未见事件。任何合法方法都必须满足：
-
-$$
-P(w\mid h)\geq 0,\qquad
-\sum_{w\in\mathcal{V}}P(w\mid h)=1
-$$
-
-```mermaid
-flowchart LR
-	C["N-gram 计数"] --> M["MLE 分布"]
-	M --> D["折扣已见事件"]
-	D --> R["释放概率质量"]
-	R --> L["依据低阶统计重新分配"]
-	L --> P["归一化条件分布"]
-```
-
-不同平滑方法的核心差异，是「释放多少」以及「按照什么规则重新分配」。
-
----
-
-## 加法平滑：最直观的概率重分配
-
-加 $k$ 平滑为每个候选后继增加相同的伪计数：
-
-$$
-P_{\text{add-}k}(w\mid h)
-=
-\frac{C(h,w)+k}{C(h)+k|\mathcal{V}|},\qquad k>0
-$$
-
-$k=1$ 时称为 Laplace 平滑。分母增加 $k|\mathcal{V}|$，保证所有候选概率之和仍然为 1。
-
-### 数值推演
-
-假设历史「喝」出现 3 次，其后「水」出现 2 次、「茶」出现 1 次。固定后继词表为：
+**加 $k$ 平滑**为词表中每个候选后继加上相同的伪计数 $k > 0$（$k=1$ 即 Laplace 平滑）：
 
 $$
-\mathcal{V}=\{\text{水},\text{茶},\text{咖啡},\text{<EOS>}\},\qquad |\mathcal{V}|=4
+P_{\text{add-}k}(w \mid h) = \frac{C(h, w) + k}{C(h) + k|\mathcal{V}|}
 $$
 
-MLE 给出：
+当词表很大而历史计数较小时，加法平滑会严重过平滑。例如 $|\mathcal{V}| = 100\,000$、$C(h)=10$、$k=1$ 时，即便某个词出现过 $10$ 次，其平滑概率也只有 $11 / 100\,010 \approx 1.10 \times 10^{-4}$，仅比从未见过的词（$1.00 \times 10^{-5}$）高约 $11$ 倍，大量未见词夺走了绝大部分质量，且所有未见词被当成同等合理 [1]。
+
+**Good–Turing 估计**不再用固定常数，而是依据频次的频次 $N_c$（恰好出现 $c$ 次的不同 N-gram 种类数）来调整计数 [2]。其核心直觉是用「只出现一次的事件数量 $N_1$」估算未见事件的总概率质量，并对出现 $c$ 次的事件计算折算计数 $c^*$：
 
 $$
-P_{\mathrm{MLE}}(\text{水}\mid\text{喝})=\frac{2}{3},\qquad
-P_{\mathrm{MLE}}(\text{咖啡}\mid\text{喝})=0
+c^* = (c + 1)\frac{N_{c+1}}{N_c}
 $$
 
-应用 Laplace 平滑后：
+对于计数 $c=0$ 的未见事件，全部未见事件共享的总概率质量约为 $N_1 / N$（$N$ 为语料总 N-gram 出现次数）。由于高计数段 $N_c$ 稀疏易出现 $N_{c+1}=0$，工程上通常只对低于阈值的低频事件做 Good–Turing 折扣，高频事件直接保留原始计数，如 Katz Backoff 的做法 [1]。
+
+### 回退与线性插值
+
+利用较短历史有两种经典组合策略：**回退（Backoff）**只在当前高阶事件计数为零时退回低阶；**插值（Interpolation）**无论高阶是否出现，始终混合各阶分布 [1]。
+
+折扣回退定义为：
 
 $$
-P_{\mathrm{Laplace}}(\text{水}\mid\text{喝})
-=\frac{2+1}{3+4}=\frac{3}{7}
-$$
-
-$$
-P_{\mathrm{Laplace}}(\text{咖啡}\mid\text{喝})
-=\frac{0+1}{3+4}=\frac{1}{7}
-$$
-
-完整分布为：
-
-| 后继词 | 平滑后计数 | 条件概率 |
-| --- | ---: | ---: |
-| 水 | 3 | $3/7$ |
-| 茶 | 2 | $2/7$ |
-| 咖啡 | 1 | $1/7$ |
-| `<EOS>` | 1 | $1/7$ |
-
-概率和为 $1$，零概率消失；但「水」从 $2/3\approx0.667$ 降到 $3/7\approx0.429$，说明加一操作明显稀释了已见事件。
-
-### 为什么大词表会过平滑
-
-当 $|\mathcal{V}|=100\,000$、$C(h)=10$ 时，即使某个后继出现了 10 次，Laplace 估计也只有：
-
-$$
-\frac{10+1}{10+100\,000}\approx 1.10\times10^{-4}
-$$
-
-未见后继的概率则为：
-
-$$
-\frac{1}{10+100\,000}\approx 1.00\times10^{-5}
-$$
-
-大量未见事件共同占用了过多概率质量，见过 10 次与从未见过的事件只相差约 11 倍。较小的 $k$ 可以减弱这种现象，却仍然把所有未见事件视为同等合理。
-
----
-
-## 回退与插值：利用较短的历史
-
-高阶 N-gram 更具体，但计数稀疏；低阶 N-gram 覆盖更广，但丢失了上下文。回退与插值都组合多阶统计，使用方式并不相同。
-
-### 回退
-
-回退仅在高阶事件不可用时调用低阶模型。一个简化的折扣回退形式为：
-
-$$
-P_{\mathrm{bo}}(w\mid h)
-=
+P_{\mathrm{bo}}(w \mid h) =
 \begin{cases}
-P_{\mathrm{disc}}(w\mid h), & C(h,w)>0\\
-\alpha(h)P_{\mathrm{bo}}(w\mid h'), & C(h,w)=0
+P_{\mathrm{disc}}(w \mid h), & C(h, w) > 0 \\
+\alpha(h)\, P_{\mathrm{bo}}(w \mid h'), & C(h, w) = 0
 \end{cases}
 $$
 
-$h'$ 是删除最左侧 token 后的较短历史。$\alpha(h)$ 不能随意指定，它必须把高阶模型释放的剩余概率质量，按照低阶分布在未见事件上的相对比例进行归一化。
+其中 $h'$ 是截掉最左侧词元后的较短历史，归一化系数 $\alpha(h)$ 必须将高阶释放的质量按低阶分布在未见集合上的占比重新分配。沿用上图例子：候选词为「水、茶、咖啡、牛奶」，高阶计数 $C(h,\cdot)=(3,1,0,0)$、绝对折扣 $D=0.5$，已见词得到 $P_{\mathrm{disc}}(\text{水}\mid h)=0.625$、$P_{\mathrm{disc}}(\text{茶}\mid h)=0.125$，释放质量为 $0.25$。若低阶分布为 $(0.45, 0.20, 0.20, 0.15)$，未见词在低阶中的质量和为 $0.20 + 0.15 = 0.35$，则「咖啡」分得 $0.25 \times 0.20 / 0.35 \approx 0.143$，「牛奶」分得 $0.25 \times 0.15 / 0.35 \approx 0.107$，四项之和恰好为 $1$。
 
-这要求低阶分布在未见集合上有正质量。若所有候选都已见，或未见集合的低阶质量为零，就不能把折扣质量留给不存在的回退支持；应改变折扣/平滑策略或采用插值，避免零分母和概率和小于 1。
-
-假设候选词为「水、茶、咖啡、牛奶」，高阶历史 $h$ 的计数为：
+线性插值则始终对各阶概率做凸组合：
 
 $$
-C(h,\cdot)=(3,1,0,0),\qquad C(h)=4
+P_{\mathrm{interp}}(w_t \mid w_{t-2}, w_{t-1}) = \lambda_3 P_3(w_t \mid w_{t-2}, w_{t-1}) + \lambda_2 P_2(w_t \mid w_{t-1}) + \lambda_1 P_1(w_t)
 $$
 
-使用绝对折扣 $D=0.5$，已见事件获得：
+其中 $\lambda_i \ge 0$ 且 $\sum_i \lambda_i = 1$，权重在验证集上估计。在相同高阶分布 $(0.75, 0.25, 0, 0)$ 与低阶分布 $(0.45, 0.20, 0.20, 0.15)$ 下，取 $\lambda_{\text{high}}=0.7, \lambda_{\text{low}}=0.3$，已见词「水」变为 $0.7\times 0.75 + 0.3\times 0.45 = 0.660$，「茶」为 $0.235$，未见词「咖啡」与「牛奶」分别为 $0.060$ 与 $0.045$。
+
+### Kneser–Ney 平滑
+
+普通回退和插值在低阶沿用词频 $C(w)$，这会产生明显的搭配偏差：某些高频词只绑定在单一固定词组里（例如「金山」出现 $1\,000$ 次，几乎全跟在「旧」后面），在陌生上下文中其实极少出现；相反，「苹果」总频次较低，却能接在「吃、买、红、切」等多种词之后 [3][4]。
+
+**Kneser–Ney 平滑把低阶分布重新定义为词的续接多样性（Continuation Probability），而非总词频** [1][3]。定义 $N_{1+}(\ast, w) = |\{v : C(v, w) > 0\}|$ 为语料中出现在 $w$ 之前的不同前缀种类数，$N_{1+}(\ast, \ast) = |\{(v, w) : C(v, w) > 0\}|$ 为所有不同 Bigram 的种类总数，续接概率为：
 
 $$
-P_{\mathrm{disc}}(\text{水}\mid h)=\frac{3-0.5}{4}=0.625
+P_{\mathrm{cont}}(w) = \frac{N_{1+}(\ast, w)}{N_{1+}(\ast, \ast)}
 $$
 
-$$
-P_{\mathrm{disc}}(\text{茶}\mid h)=\frac{1-0.5}{4}=0.125
-$$
-
-两者合计 $0.75$，因此有 $0.25$ 的概率质量留给未见事件。若低阶分布为：
-
-| 候选词 | $P_{\mathrm{lower}}(w)$ |
-| --- | ---: |
-| 水 | $0.45$ |
-| 茶 | $0.20$ |
-| 咖啡 | $0.20$ |
-| 牛奶 | $0.15$ |
-
-未见事件在低阶模型中的总质量为 $0.20+0.15=0.35$，所以回退分配为：
+在二元插值式 Kneser–Ney 中，对 $C(h) > 0$ 且 $0 < D < 1$：
 
 $$
-P_{\mathrm{bo}}(\text{咖啡}\mid h)
-=0.25\times\frac{0.20}{0.35}\approx0.143
+P_{\mathrm{KN}}(w \mid h) = \frac{\max(C(h, w) - D, 0)}{C(h)} + \lambda(h)\, P_{\mathrm{cont}}(w)
 $$
 
-$$
-P_{\mathrm{bo}}(\text{牛奶}\mid h)
-=0.25\times\frac{0.15}{0.35}\approx0.107
-$$
-
-最终分布 $(0.625,0.125,0.143,0.107)$ 的和为 1。这个例子说明：回退并不是发现计数为 0 后直接照搬低阶概率，而是要对剩余概率质量重新归一化。
-
-Katz Backoff 使用 Good–Turing 等方法折扣已见事件，再把释放的质量交给低阶模型；高计数事件保留高阶统计，低计数和未见事件更多依赖低阶分布。
-
-### 插值
-
-插值始终同时使用不同阶的模型，即使高阶事件已经出现：
+设 $N_{1+}(h, \ast) = |\{w : C(h, w) > 0\}|$ 为历史 $h$ 已见的不同后继数，由归一化条件推出释放质量权重：
 
 $$
-P_{\mathrm{interp}}(w_t\mid w_{t-2},w_{t-1})
-=
-\lambda_3P_3(w_t\mid w_{t-2},w_{t-1})
-+\lambda_2P_2(w_t\mid w_{t-1})
-+\lambda_1P_1(w_t)
+\lambda(h) = \frac{D\, N_{1+}(h, \ast)}{C(h)}
 $$
 
-其中 $\lambda_i\geq0$ 且 $\sum_i\lambda_i=1$。权重通常在验证集上估计，也可以依赖上下文计数动态变化。
+设语料共有 $20$ 种不同 Bigram，「金山」只接在 $1$ 种前缀后（$P_{\mathrm{cont}} = 0.05$），「苹果」接在 $4$ 种前缀后（$P_{\mathrm{cont}} = 0.20$）；对某个 $C(h)=10$、$N_{1+}(h,\ast)=2$、$D=0.75$ 的历史，释放权重 $\lambda(h) = 0.75 \times 2 / 10 = 0.15$。面对未见后继，「苹果」获得 $0.15 \times 0.20 = 0.030$，显著高于「金山」的 $0.0075$。高阶递归时，每一低阶同样使用高一阶诱导出的续接计数；工程上广泛使用的 **Modified Kneser–Ney** 会为计数 $1$、$2$ 和 $\ge 3$ 的事件分别设置三个折扣参数，以更贴合长尾频率分布 [1][5]。
 
-继续使用前面的高阶分布，令高阶 MLE 为 $(0.75,0.25,0,0)$、低阶分布为 $(0.45,0.20,0.20,0.15)$，并取高阶权重 $0.7$：
-
-$$
-P_{\mathrm{interp}}=0.7P_{\mathrm{high}}+0.3P_{\mathrm{lower}}
-$$
-
-得到：
-
-| 候选词 | 计算 | 插值概率 |
-| --- | --- | ---: |
-| 水 | $0.7\times0.75+0.3\times0.45$ | $0.660$ |
-| 茶 | $0.7\times0.25+0.3\times0.20$ | $0.235$ |
-| 咖啡 | $0.7\times0+0.3\times0.20$ | $0.060$ |
-| 牛奶 | $0.7\times0+0.3\times0.15$ | $0.045$ |
-
-插值中，低阶信息会影响所有候选；回退中，低阶信息主要接管高阶模型无法可靠估计的部分。
-
-需要注意，若某个词在所有阶都没有出现，单纯插值仍会得到 0。此时仍需要 `<UNK>`、子词建模或额外平滑。
-
----
-
-## Kneser–Ney：低阶概率应表达续接能力
-
-普通低阶模型使用词频 $C(w)$。这会产生一个问题：某个词可能总频率很高，却只出现在一种固定搭配中，因此未必适合作为新上下文的后继。
-
-例如：
-
-- 「金山」出现 1000 次，但几乎都接在「旧」之后；
-- 「苹果」出现 500 次，却分别接在「吃、买、红、切」等多种词之后。
-
-面对一个未见上下文，词频模型可能偏向「金山」；续接能力则会偏向能出现在更多不同前缀后的「苹果」。
-
-### 续接概率
-
-定义：
-
-$$
-N_{1+}(\ast,w)=|\{v:C(v,w)>0\}|
-$$
-
-它表示 $w$ 曾经出现在多少种不同前缀之后。所有不同 Bigram 类型的数量为：
-
-$$
-N_{1+}(\ast,\ast)=|\{(v,w):C(v,w)>0\}|
-$$
-
-续接概率为：
-
-$$
-P_{\mathrm{cont}}(w)
-=
-\frac{N_{1+}(\ast,w)}{N_{1+}(\ast,\ast)}
-$$
-
-若语料共有 20 种不同 Bigram，「金山」只接在 1 种前缀后，而「苹果」接在 4 种前缀后，则：
-
-$$
-P_{\mathrm{cont}}(\text{金山})=\frac{1}{20}=0.05
-$$
-
-$$
-P_{\mathrm{cont}}(\text{苹果})=\frac{4}{20}=0.20
-$$
-
-即使「金山」的绝对词频更高，它在未知上下文中的低阶概率仍低于「苹果」。
-
-### 二元插值式 Kneser–Ney
-
-对 $C(h)>0$ 的历史、整数计数及 $0<D<1$，使用绝对折扣：
-
-$$
-P_{\mathrm{KN}}(w\mid h)
-=
-\frac{\max(C(h,w)-D,0)}{C(h)}
-+\lambda(h)P_{\mathrm{cont}}(w)
-$$
-
-第一项保留折扣后的已见计数，第二项按照续接概率分配释放的质量。记：
-
-$C(h)=0$ 时直接用低阶分布，不执行除零。以下权重推导依赖所有正计数大于 D；其他折扣应按实际释放质量计算。
-
-$$
-N_{1+}(h,\ast)=|\{w:C(h,w)>0\}|
-$$
-
-已见事件折扣后的总质量为：
-
-$$
-\sum_{w:C(h,w)>0}\frac{C(h,w)-D}{C(h)}
-=
-\frac{C(h)-D\,N_{1+}(h,\ast)}{C(h)}
-$$
-
-因此释放的质量，也就是低阶项权重，为：
-
-$$
-\lambda(h)
-=
-1-\frac{C(h)-D\,N_{1+}(h,\ast)}{C(h)}
-=
-\frac{D\,N_{1+}(h,\ast)}{C(h)}
-$$
-
-若 $C(h)=10$、历史 $h$ 有 2 种不同后继、$D=0.75$，则：
-
-$$
-\lambda(h)=\frac{0.75\times2}{10}=0.15
-$$
-
-对于未见 Bigram，折扣项为 0。「金山」与「苹果」从低阶项获得的概率分别为：
-
-$$
-0.15\times0.05=0.0075,\qquad
-0.15\times0.20=0.03
-$$
-
-### 三元递归
-
-Trigram 的插值式 Kneser–Ney 继续沿较短历史递归：
-
-$$
-\begin{aligned}
-P_{\mathrm{KN}}(w_i\mid w_{i-2},w_{i-1})
-={}&
-\frac{\max(C(w_{i-2},w_{i-1},w_i)-D,0)}{C(w_{i-2},w_{i-1})}\\
-&+\lambda(w_{i-2},w_{i-1})P_{\mathrm{KN}}(w_i\mid w_{i-1})
-\end{aligned}
-$$
-
-递归中的低阶计数不是简单的原始 Bigram 频次，而是由更高阶上下文诱导出的续接计数。这一点使 Kneser–Ney 与「普通绝对折扣后再接一个 Unigram」有本质区别。
-
-实际系统常使用 Modified Kneser–Ney：根据计数为 1、2、3 及以上的事件使用不同折扣值，以更细致地匹配频率分布。
-
----
-
-## 方法对比
-
-评价平滑要同时看未见事件和已见事件：给零计数更多质量会减少其他事件的份额。Kneser–Ney 以不同前缀下的续接多样性构造低阶分布，改善的不是词频估计本身，而是低阶分布在高阶事件稀疏时该表达什么。它的经验优势仍依赖阶数、语料、剪枝和参数选择；应以 held-out NLL 比较，而非只看一个例子。
-
-| 方法 | 已见事件如何处理 | 未见事件依据 | 主要特点 |
+| 平滑方法 | 已见事件处理 | 未见事件依据 | 核心特征与局限 |
 | --- | --- | --- | --- |
-| MLE | 保留原始相对频率 | 概率为 0 | 简单，但无法泛化到未见组合 |
-| 加 $k$ | 所有事件增加相同伪计数 | 均匀先验 | 易理解，大词表下容易过平滑 |
-| Katz Backoff | 对已见事件折扣 | 较低阶分布 | 高阶可用时优先使用高阶统计 |
-| 线性插值 | 混合各阶概率 | 各阶共同提供 | 已见事件也会吸收低阶信息 |
-| Kneser–Ney | 绝对折扣 | 续接概率 | 区分总词频与上下文多样性 |
+| MLE | 保留原始频率 | 概率为 $0$ | 遇未见组合整句概率坍缩为零 |
+| 加 $k$ / Laplace | 全体加伪计数 $k$ | 均匀先验 | 大词表下严重过平滑 |
+| Good–Turing / Katz | 按 $N_{c+1}/N_c$ 折扣低频项 | 较低阶频率分布 | 需处理高频段 $N_{c+1}=0$ 稀疏问题 |
+| 线性插值 | 各阶分布加权混合 | 各阶共同提供 | 已见事件也吸收低阶平滑信息 |
+| Kneser–Ney | 绝对折扣 $D$ | 前缀多样性续接概率 | 在稀疏高阶场景下泛化最稳健 [1][5] |
 
 ---
 
-## 训练、生成与评估
+## 训练与困惑度评估
 
-训练不依赖梯度下降，而是完成计数、折扣参数估计和概率表构建：
+N-gram 训练不涉及梯度下降，核心步骤是单遍统计各阶滑窗计数、在验证集上估计折扣参数，并构建压缩概率与回退表（如 KenLM 的大规模排序归并实现 [5]）：
 
-```
-TRAIN-N-GRAM(corpus, n)
-	counts ← empty count tables for orders 1..n
-	for each sentence in corpus do
-		tokens ← REPEAT(<BOS>, n - 1) + TOKENIZE(sentence) + [<EOS>]
-		for t ← n to LENGTH(tokens) do
-			for order ← 1 to n do
-				window ← tokens[t - order + 1..t]
-				counts[order][window] ← counts[order][window] + 1
-			end for
-		end for
-	end for
+```python
+from collections import Counter
 
-	parameters ← ESTIMATE-DISCOUNTS(counts)
-	return BUILD-PROBABILITY-TABLES(counts, parameters)
+def train_ngram_counts(corpus: list[list[str]], order: int) -> list[Counter]:
+    counts = [Counter() for _ in range(order + 1)]
+    prefix = ["<BOS>"] * (order - 1)
+    for sentence in corpus:
+        tokens = prefix + sentence + ["<EOS>"]
+        for t in range(order - 1, len(tokens)):
+            for k in range(1, order + 1):
+                ngram = tuple(tokens[t - k + 1 : t + 1])
+                counts[k][ngram] += 1
+    return counts
 ```
 
-索引从 1 开始，预测位置从首个真实 token 到 EOS；虚拟 BOS 只作历史，不作目标，各阶共用同一目标位置集合。
+循环起始位置 `order - 1` 保证虚拟 `<BOS>` 只充当历史前缀、不作为预测目标，同时使所有阶数共享同一组目标词位置。自回归生成时，截取最近 $n-1$ 个词元查表获取条件分布，若当前历史未命中则逐级缩短历史回退，采样或取最大概率后继，直到产生 `<EOS>`。
 
-生成时，模型截取最近 $n-1$ 个 token，查询条件分布并采样或选择概率最大的后继；若使用回退模型，则逐级缩短历史，直到获得可用分布。生成 `<EOS>` 后停止。
-
-测试集平均负对数似然为：
+模型质量按测试集平均负对数似然与困惑度（PPL，Perplexity）衡量：
 
 $$
-\mathcal{L}
-=
--\frac{1}{T}\sum_{t=1}^{T}\log P(w_t\mid w_{t-n+1:t-1})
+\mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P(w_t \mid w_{t-n+1:t-1}), \qquad \operatorname{PPL} = \exp(\mathcal{L})
 $$
 
-困惑度为：
-
-$$
-\operatorname{PPL}=\exp(\mathcal{L})
-$$
-
-不同分词方案和词表会改变 token 数与概率空间，因此 PPL 不能脱离这些条件直接比较，详见[语言模型评估](../evaluation/language-model-evaluation.md)。平滑强度与插值权重也应在验证集上选择，不能用测试集调参。
+由于分词规则与词表大小直接决定样本总长度 $T$ 和概率空间，不同分词器或词表上的 PPL 不能直接横向比较；折扣参数和插值权重必须在独立验证集上选择。
 
 ---
 
-## 模型边界
+## 工程边界与局限
 
-N-gram 的优势是训练快、概率可解释、错误容易定位，适合作为轻量补全、拼写纠错、语音识别融合与神经模型的对照基线。其限制来自有限离散上下文：
+N-gram 训练和查表极快、概率归因完全透明，至今仍在输入法候选排序、拼写纠错、语音识别浅层融合以及神经语言模型对照基线中发挥作用。但其离散计数本质决定了四条难以跨越的边界：
 
-- $n$ 增大时，可能组合数按 $|\mathcal{V}|^n$ 增长；
-- 语义相近的词不能自然共享统计强度；
-- 超出窗口的依赖被直接丢弃；
-- 领域变化会使计数和折扣参数迅速失效；
-- 平滑只能重新分配已有概率质量，不能凭空获得语义知识。
-
-[NPLM](./nplm.md)保留固定窗口，却用连续词向量和神经网络让相似上下文共享参数；[RNN](./rnn.md)进一步用递归状态承载变长历史；[Transformer](./transformer.md)则通过 Attention 缩短长距离 token 之间的信息路径。
+- **维数灾难**：阶数 $n$ 增大时，潜在词组空间按 $|\mathcal{V}|^n$ 指数爆炸，绝大多数高阶组合在有限语料中计数为零。
+- **缺乏语义共享**：词元被视为离散符号，「猫在睡觉」与「狗在睡觉」无法共享任何统计强度。
+- **硬窗口截断**：超出最近 $n-1$ 步的远距离主谓一致、指代或主题约束被直接丢弃。
+- **平滑无法凭空创造知识**：无论折扣与回退多精巧，都只能在已有计数之间重新分配概率质量，无法从分布共现中习得连续语义特征。
 
 ---
 
 ## 参考文献
 
-- Katz, S. M. (1987). *Estimation of Probabilities from Sparse Data for the Language Model Component of a Speech Recognizer*.
-- Kneser, R., and Ney, H. (1995). *Improved Backing-Off for M-gram Language Modeling*.
-- Chen, S. F., and Goodman, J. (1999). [*An Empirical Study of Smoothing Techniques for Language Modeling*](https://doi.org/10.1006/csla.1999.0128).
-- Jurafsky, D., and Martin, J. H. *Speech and Language Processing*.
+- [1] [Chen & Goodman (1999) · An Empirical Study of Smoothing Techniques for Language Modeling](https://doi.org/10.1006/csla.1999.0128)：系统推导并实证对比加法平滑、Good–Turing、Katz 回退、线性插值、Kneser–Ney 与 Modified Kneser–Ney。
+- [2] [Good (1953) · The Population Frequencies of Species and the Estimation of Population Parameters](https://www.jstor.org/stable/2333344)：提出 Good–Turing 频次折算估计的原始统计论文。
+- [3] [Ney, Essen & Kneser (1994) · On Structuring Probabilistic Dependences in Stochastic Language Modelling](https://doi.org/10.1006/csla.1994.1001)：建立绝对折扣与低阶分布构造的理论框架，奠定 Kneser–Ney 平滑基础。
+- [4] [Chen & Goodman (1996) · An Empirical Study of Smoothing Techniques for Language Modeling (ACL)](https://aclanthology.org/P96-1041/)：平滑方法对比研究的 ACL 首发版本。
+- [5] [Heafield et al. (2013) · Scalable Modified Kneser-Ney Language Model Estimation](https://aclanthology.org/P13-2121/)：阐述流式磁盘归并构建大规模 Modified Kneser–Ney 语言模型的工程实现。

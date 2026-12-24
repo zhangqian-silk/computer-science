@@ -1,222 +1,241 @@
-# Transformer：用全局交互构建可堆叠序列主干
+---
+pageClass: cs-article
+---
 
-Transformer 将序列交互与逐位置通道变换交替堆叠，用残差和归一化维持统一层间接口。它不是「只有 Attention」：位置、FFN、mask、读出头和训练目标共同决定行为。以下主推导采用 Pre-LN，交互图同时对照原论文的 Post-LN，避免把现代实现倒写成原始设计。
+# Transformer 架构
 
-<TransformerBlockFlow />
-
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$B,n,d_{\text{model}}$ 是 batch、序列长度与隐藏维度；$n_{\text{head}},n_{\text{kv}},d_{\text{head}}$ 是 Attention 头数、KV 头数与单头维度；$H^{(\ell)}$ 是第 $\ell$ 层隐藏状态，$Q,K,V,M$ 是 Query、Key、Value 与 mask；$L$ 表示层数，$b$ 表示缓存元素字节数。
-:::
+**Transformer** 彻底抛弃了循环递推主干，转而将「跨位置全局交互的多头注意力」与「逐位置独立变换的前馈网络」交替堆叠，再以残差连接和归一化维持统一的层间接口 [1]。任意两位置间的信息路径长度从此缩短为常数 $O(1)$，训练阶段得以跨整条序列全面并行；但它的完整行为并非只由注意力公式决定，归一化位置、位置编码、可见性掩码与读出目标共同塑造了不同架构家族。
 
 ---
 
-## 输入与位置
+## 层结构与归一化
 
-对加性绝对位置变体，token ID 查表后与位置向量相加：
+设批大小为 $B$、序列长度为 $n$、隐藏宽度为 $d_{\text{model}}$、注意力头数为 $n_{\text{head}}$、单头维度为 $d_{\text{head}} = d_{\text{model}} / n_{\text{head}}$、前馈网络中间宽度为 $d_{\text{ff}}$。离散词元查嵌入表并结合位置信息（加性绝对位置向量，或在注意力层内部施加相对偏置与旋转位置编码）后，形成输入隐藏张量 $H^{(0)} \in \mathbb{R}^{B \times n \times d_{\text{model}}}$。
+
+### Pre-LN 与 Post-LN
+
+原始论文采用 **Post-LN** 结构，将层归一化（LayerNorm）置于残差相加之后 [1]；现代深层模型普遍转向 **Pre-LN** 结构，将归一化前移到每个子层的输入端 [2]：
 
 $$
-H^{(0)}=E[x_1,\ldots,x_n]+P
+\text{Pre-LN}:\quad
+\tilde{H}^{(\ell)} = H^{(\ell-1)} + \operatorname{MHA}\!\left(\operatorname{LN}\!\left(H^{(\ell-1)}\right)\right),\qquad
+H^{(\ell)} = \tilde{H}^{(\ell)} + \operatorname{FFN}\!\left(\operatorname{LN}\!\left(\tilde{H}^{(\ell)}\right)\right)
 $$
 
-这里 P 只表示加性位置向量。相对偏置加入 score，RoPE 旋转 Q/K，不能代入上式；只用非加性位置机制时，输入可为 Embedding 本身。因果 mask 也能提供顺序约束。
+$$
+\text{Post-LN}:\quad
+\tilde{H}^{(\ell)} = \operatorname{LN}\!\left(H^{(\ell-1)} + \operatorname{MHA}\!\left(H^{(\ell-1)}\right)\right),\qquad
+H^{(\ell)} = \operatorname{LN}\!\left(\tilde{H}^{(\ell)} + \operatorname{FFN}\!\left(\tilde{H}^{(\ell)}\right)\right)
+$$
+
+**Pre-LN 在残差主干上保留了一条不被任何归一化截断的恒等直通路径。** 理论与实证分析表明，Post-LN 在初始化阶段的输出层附近梯度方差极大，必须依赖精细的学习率预热（Warmup）才能收敛；Pre-LN 使各层梯度尺度在训练初期就保持平稳，即便加深到上百层也能稳定优化，代价是深层残差累积可能削弱顶层表示的相对更新幅度，需要在末层额外补充一次最终归一化 [2]。
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 328" role="img" aria-labelledby="tr-t-ln tr-d-ln">
+			<title id="tr-t-ln">Pre-LN 与 Post-LN Transformer Block 残差路径与子层分工对照</title>
+			<desc id="tr-d-ln">左右两栏对称对比 Pre-LN 与 Post-LN 结构。左栏 Pre-LN 中绿色恒等残差主干直线贯通输入到输出，LN 位于多头注意力与前馈网络支路内部，反向梯度无阻直达底层；右栏 Post-LN 中 LN 直接串联在残差加法之后，每次叠加都截断主干，深层初始化易引发梯度失稳。</desc>
+			<defs>
+				<marker id="tr-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="tr-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="tr-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="414" height="296" rx="10"/>
+			<text class="t-kicker t-ok" x="32" y="38">01 · Pre-LN（现代深层主流 · 梯度直通主干）</text>
+			<rect class="r-user" x="32" y="72" width="56" height="36" rx="6"/>
+			<text class="t-xs t-mono t-b t-ink" x="60" y="94" text-anchor="middle">Hˡ⁻¹</text>
+			<path class="ln-ok" d="M92 90H390" marker-end="url(#tr-ah-ok)"/>
+			<circle class="r-ok" cx="218" cy="90" r="12"/>
+			<text class="t-s t-b t-ok" x="218" y="95" text-anchor="middle">+</text>
+			<circle class="r-ok" cx="356" cy="90" r="12"/>
+			<text class="t-s t-b t-ok" x="356" y="95" text-anchor="middle">+</text>
+			<rect class="r-ok" x="396" y="72" width="24" height="36" rx="5"/>
+			<text class="t-xs t-mono t-b t-ok" x="408" y="94" text-anchor="middle">Hˡ</text>
+			<text class="t-xs t-ok t-sb" x="286" y="72" text-anchor="middle">无截断恒等残差公路</text>
+			<path class="ln" d="M114 90V178H132" marker-end="url(#tr-ah-m)"/>
+			<path class="ln" d="M204 178H218V106" marker-end="url(#tr-ah-m)"/>
+			<rect class="r-obs" x="136" y="128" width="68" height="28" rx="5"/>
+			<text class="t-xs t-b t-obs" x="170" y="146" text-anchor="middle">LN / RMS</text>
+			<rect class="r-model" x="136" y="162" width="68" height="32" rx="6"/>
+			<text class="t-xs t-b t-model" x="170" y="182" text-anchor="middle">MHA 通信</text>
+			<path class="ln" d="M250 90V178H268" marker-end="url(#tr-ah-m)"/>
+			<path class="ln" d="M340 178H356V106" marker-end="url(#tr-ah-m)"/>
+			<rect class="r-obs" x="272" y="128" width="68" height="28" rx="5"/>
+			<text class="t-xs t-b t-obs" x="306" y="146" text-anchor="middle">LN / RMS</text>
+			<rect class="r-exec" x="272" y="162" width="68" height="32" rx="6"/>
+			<text class="t-xs t-b t-exec" x="306" y="182" text-anchor="middle">FFN 加工</text>
+			<rect class="card-soft" x="32" y="232" width="382" height="62" rx="8"/>
+			<text class="t-xs t-b t-ok" x="48" y="254">梯度行为：∂Hˡ / ∂Hˡ⁻¹ = I + 支路雅可比</text>
+			<text class="t-xs t-m" x="48" y="276">初始化即平稳，可省去脆弱预热，需在末层额外补一次 LN</text>
+			<rect class="zone-subtle" x="450" y="16" width="414" height="296" rx="10"/>
+			<text class="t-kicker t-wn" x="466" y="38">02 · Post-LN（2017 原始设计 · 主干被 LN 截断）</text>
+			<rect class="r-user" x="466" y="72" width="52" height="36" rx="6"/>
+			<text class="t-xs t-mono t-b t-ink" x="492" y="94" text-anchor="middle">Hˡ⁻¹</text>
+			<path class="ln-wn" d="M522 90H830" marker-end="url(#tr-ah-wn)"/>
+			<circle class="r-wn" cx="590" cy="90" r="12"/>
+			<text class="t-s t-b t-wn" x="590" y="95" text-anchor="middle">+</text>
+			<rect class="r-wn" x="624" y="74" width="40" height="32" rx="5"/>
+			<text class="t-xs t-b t-wn" x="644" y="94" text-anchor="middle">LN</text>
+			<circle class="r-wn" cx="742" cy="90" r="12"/>
+			<text class="t-s t-b t-wn" x="742" y="95" text-anchor="middle">+</text>
+			<rect class="r-wn" x="776" y="74" width="40" height="32" rx="5"/>
+			<text class="t-xs t-b t-wn" x="796" y="94" text-anchor="middle">LN</text>
+			<rect class="r-ctx" x="836" y="72" width="22" height="36" rx="4"/>
+			<text class="t-xs t-mono t-b t-ctx" x="847" y="94" text-anchor="middle">Hˡ</text>
+			<path class="ln" d="M532 90V164H544" marker-end="url(#tr-ah-m)"/>
+			<path class="ln" d="M590 144V106" marker-end="url(#tr-ah-m)"/>
+			<rect class="r-model" x="548" y="148" width="76" height="32" rx="6"/>
+			<text class="t-xs t-b t-model" x="586" y="168" text-anchor="middle">MHA 通信</text>
+			<path class="ln" d="M684 90V164H696" marker-end="url(#tr-ah-m)"/>
+			<path class="ln" d="M742 144V106" marker-end="url(#tr-ah-m)"/>
+			<rect class="r-exec" x="700" y="148" width="76" height="32" rx="6"/>
+			<text class="t-xs t-b t-exec" x="738" y="168" text-anchor="middle">FFN 加工</text>
+			<rect class="card-soft" x="466" y="232" width="382" height="62" rx="8"/>
+			<text class="t-xs t-b t-wn" x="482" y="254">梯度行为：每层 LN 雅可比串联，顶层梯度方差偏大</text>
+			<text class="t-xs t-m" x="482" y="276">需严格配合学习率 Warmup，但浅层稳定收敛后表示紧致</text>
+		</svg>
+	</div>
+	<figcaption>示意：Pre-LN 把归一化移入支路保留了无截断恒等残差通路，使深层模型无需脆弱预热即可稳定训练；Post-LN 在每次相加后重新归一化主干。</figcaption>
+</figure>
+
+### 子层分工与张量流转
+
+一个完整 Block 把序列处理清晰拆成两项正交运算：
+
+- **多头注意力（MHA）负责跨位置通信**：对输入投影生成查询 $Q$、键 $K$、值 $V$ 并拆分至 $n_{\text{head}}$ 个独立子空间，执行缩放点积注意力 $\operatorname{softmax}\!\left(QK^\top / \sqrt{d_{\text{head}}} + M\right)V$，其中 $M$ 为可见性掩码。只有这一步在词元之间交换信息。
+- **前馈网络（FFN）负责逐位置特征重组**：每个词元独立通过 $\operatorname{FFN}(x) = W_2\,\phi(W_1 x + b_1) + b_2$（现代变体常采用门控结构如 SwiGLU，并以 RMSNorm 取代 LayerNorm），升维至 $d_{\text{ff}}$（经典取 $4 d_{\text{model}}$）筛选组合后再压回 $d_{\text{model}}$。
+
+| 计算阶段 | 张量形状 | 核心作用 |
+| --- | --- | --- |
+| 层输入隐藏状态 | $[B, n, d_{\text{model}}]$ | 各位置当前表示 |
+| 多头投影与重排 | $[B, n_{\text{head}}, n, d_{\text{head}}]$ | 在独立子空间并行表示查询、键与值 |
+| 注意力权重矩阵 | $[B, n_{\text{head}}, n, n]$ | 决定每位置从可见历史读取多少信息 |
+| 多头拼接与输出投影 | $[B, n, d_{\text{model}}]$ | 融合跨位置上下文并回加残差 |
+| 前馈网络中间层 | $[B, n, d_{\text{ff}}]$ | 逐位置扩展通道与非线性变换 |
+| 层输出隐藏状态 | $[B, n, d_{\text{model}}]$ | 保持维度恒定以支持任意深度堆叠 |
 
 ---
 
-## 一个 pre-LN Block
+## 三类架构与掩码
 
-主残差流保持 $[B,n,d_{\text{model}}]$，子层暂时改变内部布局再投影回来。头拆分不是序列切分，FFN 升维不是增加 token。
+共享同一套 Block 部件，仅通过改变**注意力可见性掩码 $M$** 与**训练目标**，Transformer 便分化为三类主流架构接口 [1][3]：
 
-一次 Attention 直接连接所有可见位置，不意味着一层已经完成任意复杂推理。后续层读取的是已更新表示，可以逐步组合关系；深度、宽度和上下文长度增加的是不同能力与成本，不应混为「更大模型」。
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 284" role="img" aria-labelledby="tr-t-mask tr-d-mask">
+			<title id="tr-t-mask">Encoder-only、Decoder-only 与 Encoder-Decoder 的可见性掩码对照</title>
+			<desc id="tr-d-mask">三栏并排呈现 4x4 注意力可见性矩阵（绿色表示允许读取、红色表示置为负无穷遮蔽）：左栏 Encoder-only 全矩阵双向可见；中栏 Decoder-only 仅下三角及对角线可见，严格屏蔽未来词元；右栏 Encoder-Decoder 中源端双向可见、目标端自注意力采用下三角因果掩码，且目标端通过交叉注意力全量读取全部源端表示。</desc>
+			<rect class="zone" x="16" y="16" width="262" height="252" rx="10"/>
+			<text class="t-kicker t-ok" x="32" y="38">01 · ENCODER-ONLY</text>
+			<text class="t-xs t-m" x="32" y="56">全双向可见（如 BERT）</text>
+			<text class="t-xs t-mono t-m" x="78" y="80">k₁    k₂    k₃    k₄</text>
+			<text class="t-xs t-mono t-m" x="48" y="104">q₁</text>
+			<text class="t-xs t-mono t-m" x="48" y="134">q₂</text>
+			<text class="t-xs t-mono t-m" x="48" y="164">q₃</text>
+			<text class="t-xs t-mono t-m" x="48" y="194">q₄</text>
+			<rect class="tok-ok" x="72" y="88" width="32" height="24" rx="3"/><rect class="tok-ok" x="108" y="88" width="32" height="24" rx="3"/><rect class="tok-ok" x="144" y="88" width="32" height="24" rx="3"/><rect class="tok-ok" x="180" y="88" width="32" height="24" rx="3"/>
+			<rect class="tok-ok" x="72" y="118" width="32" height="24" rx="3"/><rect class="tok-ok" x="108" y="118" width="32" height="24" rx="3"/><rect class="tok-ok" x="144" y="118" width="32" height="24" rx="3"/><rect class="tok-ok" x="180" y="118" width="32" height="24" rx="3"/>
+			<rect class="tok-ok" x="72" y="148" width="32" height="24" rx="3"/><rect class="tok-ok" x="108" y="148" width="32" height="24" rx="3"/><rect class="tok-ok" x="144" y="148" width="32" height="24" rx="3"/><rect class="tok-ok" x="180" y="148" width="32" height="24" rx="3"/>
+			<rect class="tok-ok" x="72" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="108" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="144" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="180" y="178" width="32" height="24" rx="3"/>
+			<text class="t-xs t-m" x="147" y="230" text-anchor="middle">每位置同时读左右全文</text>
+			<text class="t-xs t-ok t-sb" x="147" y="250" text-anchor="middle">适合分类、标注与向量检索</text>
+			<rect class="zone" x="304" y="16" width="262" height="252" rx="10"/>
+			<text class="t-kicker t-model" x="320" y="38">02 · DECODER-ONLY</text>
+			<text class="t-xs t-m" x="320" y="56">下三角因果掩码（如 GPT）</text>
+			<text class="t-xs t-mono t-m" x="366" y="80">k₁    k₂    k₃    k₄</text>
+			<text class="t-xs t-mono t-m" x="336" y="104">q₁</text>
+			<text class="t-xs t-mono t-m" x="336" y="134">q₂</text>
+			<text class="t-xs t-mono t-m" x="336" y="164">q₃</text>
+			<text class="t-xs t-mono t-m" x="336" y="194">q₄</text>
+			<rect class="tok-ok" x="360" y="88" width="32" height="24" rx="3"/><rect class="tok-bd" x="396" y="88" width="32" height="24" rx="3"/><rect class="tok-bd" x="432" y="88" width="32" height="24" rx="3"/><rect class="tok-bd" x="468" y="88" width="32" height="24" rx="3"/>
+			<rect class="tok-ok" x="360" y="118" width="32" height="24" rx="3"/><rect class="tok-ok" x="396" y="118" width="32" height="24" rx="3"/><rect class="tok-bd" x="432" y="118" width="32" height="24" rx="3"/><rect class="tok-bd" x="468" y="118" width="32" height="24" rx="3"/>
+			<rect class="tok-ok" x="360" y="148" width="32" height="24" rx="3"/><rect class="tok-ok" x="396" y="148" width="32" height="24" rx="3"/><rect class="tok-ok" x="432" y="148" width="32" height="24" rx="3"/><rect class="tok-bd" x="468" y="148" width="32" height="24" rx="3"/>
+			<rect class="tok-ok" x="360" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="396" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="432" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="468" y="178" width="32" height="24" rx="3"/>
+			<text class="t-xs t-bd" x="448" y="104" text-anchor="middle">−∞</text>
+			<text class="t-xs t-bd" x="484" y="134" text-anchor="middle">−∞</text>
+			<text class="t-xs t-m" x="435" y="230" text-anchor="middle">仅读当前与过去，严格禁偷看</text>
+			<text class="t-xs t-model t-sb" x="435" y="250" text-anchor="middle">适合通用自回归生成与对话</text>
+			<rect class="zone" x="592" y="16" width="272" height="252" rx="10"/>
+			<text class="t-kicker t-ctx" x="608" y="38">03 · ENCODER-DECODER</text>
+			<text class="t-xs t-m" x="608" y="56">源双向 + 目标因果 + 交叉读取（T5）</text>
+			<text class="t-xs t-mono t-m" x="654" y="80">s₁    s₂    t₁    t₂</text>
+			<text class="t-xs t-mono t-m" x="622" y="104">s₁</text>
+			<text class="t-xs t-mono t-m" x="622" y="134">s₂</text>
+			<text class="t-xs t-mono t-m" x="622" y="164">t₁</text>
+			<text class="t-xs t-mono t-m" x="622" y="194">t₂</text>
+			<rect class="tok-hi" x="648" y="88" width="32" height="24" rx="3"/><rect class="tok-hi" x="684" y="88" width="32" height="24" rx="3"/><rect class="tok-muted" x="720" y="88" width="32" height="24" rx="3"/><rect class="tok-muted" x="756" y="88" width="32" height="24" rx="3"/>
+			<rect class="tok-hi" x="648" y="118" width="32" height="24" rx="3"/><rect class="tok-hi" x="684" y="118" width="32" height="24" rx="3"/><rect class="tok-muted" x="720" y="118" width="32" height="24" rx="3"/><rect class="tok-muted" x="756" y="118" width="32" height="24" rx="3"/>
+			<rect class="tok-hi" x="648" y="148" width="32" height="24" rx="3"/><rect class="tok-hi" x="684" y="148" width="32" height="24" rx="3"/><rect class="tok-ok" x="720" y="148" width="32" height="24" rx="3"/><rect class="tok-bd" x="756" y="148" width="32" height="24" rx="3"/>
+			<rect class="tok-hi" x="648" y="178" width="32" height="24" rx="3"/><rect class="tok-hi" x="684" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="720" y="178" width="32" height="24" rx="3"/><rect class="tok-ok" x="756" y="178" width="32" height="24" rx="3"/>
+			<text class="t-xs t-ctx" x="682" y="164" text-anchor="middle">Cross</text>
+			<text class="t-xs t-m" x="728" y="230" text-anchor="middle">源端独立编码，目标端条件解码</text>
+			<text class="t-xs t-ctx t-sb" x="728" y="250" text-anchor="middle">适合翻译、摘要与条件改写</text>
+		</svg>
+	</div>
+	<figcaption>示意：三类 Transformer 架构共享核心 Block，但注意力可见性掩码（全双向、下三角因果与源/目标混合）决定了截然不同的任务接口。</figcaption>
+</figure>
 
-对第 $\ell$ 层：
+| 架构家族 | 注意力可见性 | 典型预训练目标 | 代表模型 |
+| --- | --- | --- | --- |
+| Encoder-only | 序列内双向全可见 | 掩码语言建模、替换检测 | BERT、DeBERTa |
+| Decoder-only | 严格下三角因果掩码 | 下一词自回归预测 | GPT、Llama |
+| Encoder-Decoder | 源端双向、目标端因果加交叉读取 | 条件去噪与序列到序列生成 | 原始 Transformer、T5 [3] |
+
+长度为 $4$ 的因果掩码矩阵写为：
 
 $$
-\tilde{H}^{(\ell)}
-=
-H^{(\ell-1)}
-+
-\operatorname{MHA}\left(
-\operatorname{LN}(H^{(\ell-1)})
-\right)
-$$
-
-$$
-H^{(\ell)}
-=
-\tilde{H}^{(\ell)}
-+
-\operatorname{FFN}\left(
-\operatorname{LN}(\tilde{H}^{(\ell)})
-\right)
-$$
-
-FFN 独立作用于每个位置：
-
-$$
-\operatorname{FFN}(x)
-=
-W_2\phi(W_1x+b_1)+b_2
-$$
-
-各部件职责不同：
-
-| 部件 | 交换位置间信息 | 主要作用 |
-| --- | --- | --- |
-| Multi-Head Attention | 是 | 按内容读取其他位置 |
-| FFN | 否 | 在通道维扩展、非线性变换 |
-| Residual | - | 保留恒等路径并叠加更新 |
-| LayerNorm | - | 稳定每个 token 的特征尺度 |
-
-原始 post-LN 把 LayerNorm 放在残差加法之后。现代实现还可能使用 RMSNorm、SwiGLU、Grouped-Query Attention 等替换部件；这些不改变 block 的「跨位置读取 + 逐位置变换」骨架。
-
-### 一批 token 如何穿过 Block
-
-设 batch 大小为 $B$、序列长度为 $n$、隐藏维度为 $d_{\text{model}}$、Attention 头数为 $n_{\text{head}}$，则一层中的主要张量流为：
-
-| 步骤 | 典型形状 | 含义 |
-| --- | --- | --- |
-| 输入隐藏状态 | $B\times n\times d_{\text{model}}$ | 每个 token 的当前表示 |
-| 投影并拆分 $Q,K,V$ | $B\times n_{\text{head}}\times n\times d_{\text{head}}$ | 每个头的查询、索引和内容 |
-| Attention 分数 | $B\times n_{\text{head}}\times n\times n$ | 每个位置对其他位置的读取强度 |
-| 各头聚合并拼接 | $B\times n\times d_{\text{model}}$ | 融合跨位置上下文 |
-| FFN 中间层 | $B\times n\times d_{\mathrm{ff}}$ | 每个位置独立扩展通道 |
-| Block 输出 | $B\times n\times d_{\text{model}}$ | 供下一层继续处理 |
-
-Attention 改变的是 token 之间的信息来源，FFN 改变的是每个 token 内部的特征组合；残差保证两次更新都在原表示上增量叠加。层数增加后，一个 token 会经历多轮「读取上下文—重组特征」。
-
-对因果 Decoder，长度为 4 的可见性矩阵为：
-
-$$
-M=
-\begin{bmatrix}
-0 & -\infty & -\infty & -\infty\\
-0 & 0 & -\infty & -\infty\\
-0 & 0 & 0 & -\infty\\
+M = \begin{bmatrix}
+0 & -\infty & -\infty & -\infty \\
+0 & 0 & -\infty & -\infty \\
+0 & 0 & 0 & -\infty \\
 0 & 0 & 0 & 0
 \end{bmatrix}
 $$
 
-它在 softmax 前加到 Attention 分数上。第 3 行可以读取位置 1 至 3，却无法读取位置 4；因此整段张量可以一次前向计算，同时仍满足下一 token 预测的因果约束。
+在 Softmax 前将 $M$ 加到缩放点积分数上，被置为 $-\infty$ 的上三角位置归一化后权重严格归零。训练期整条目标序列因此可以一次前向并行算出全部位置的预测损失，而无需像循环网络那样按时间步串行等待。
 
 ---
 
-## Encoder 与 Decoder
+## 训练与推理形态
 
-原始 Decoder 包含 masked self-attention、读取源端的 cross-attention 和 FFN。Decoder-only 语言模型通常移除源端与 cross-attention，不能仅因为都叫 Decoder 就认为结构完全一样。Encoder-only 也不自动规定 MLM；训练目标是另一个选择轴。
+训练阶段所有真实词元已知，无论哪种架构都能以大批量矩阵乘法高效吃满算力。进入推理阶段后，三类结构的运行形态显著分化：
 
-~~~mermaid
-flowchart LR
-	S["源序列"] --> E["Encoder Stack"]
-	E --> M["源端表示"]
-	T["目标前缀"] --> D["Masked Decoder Stack"]
-	M --> C["Cross-Attention"]
-	C --> D
-	D --> O["下一 token 分布"]
-~~~
+- **Encoder-only 单次前向完结**：输入完整已知，只需执行一次双向编码即可由任务头输出结果，无须缓存历史状态。
+- **因果 Decoder 分裂为两阶段**：第一阶段 **Prefill（预填充）** 一次性并行处理整段提示词并写入各层键值缓存（KV Cache）；第二阶段 **Decode（逐词解码）** 每步只输入刚生成的 $1$ 个新词元，计算其查询向量并与历史缓存做注意力，再将新键值追加进缓存。
 
-Encoder 的 Self-Attention 通常双向可见，用于整段理解。Decoder 的 Self-Attention 使用因果 mask，只读取当前与过去；在 Encoder-Decoder 结构中，Decoder 另有 Cross-Attention 读取源端表示。
+由于每步生成的词元不可预知，Decode 阶段必然按步串行，且每步都要把全部权重与历史 KV Cache 从显存搬入计算单元，瓶颈从计算密集转为显存带宽受限。
 
-由此形成三类常见接口：
+忽略元数据与对齐开销时，单条样本的 KV Cache 显存占用为：
 
-| 结构 | 可见性 | 典型目标 | 代表 |
-| --- | --- | --- | --- |
-| Encoder-only | 输入内双向 | MLM、分类、标注 | BERT |
-| Decoder-only | 因果前缀 | 下一 token 预测 | GPT |
-| Encoder-Decoder | 源端双向、目标端因果 | 条件生成 | 原始 Transformer、T5 |
+$$
+\text{Memory}_{\text{KV}} = 2 \times L \times n \times n_{\text{kv}} \times d_{\text{head}} \times b
+$$
 
-它们共享 block 家族，但输入输出、mask 与目标函数不同，不能只按层数或参数量视为同一种模型。
+其中 $2$ 对应 Key 与 Value 两份张量，$L$ 为层数，$n$ 为当前上下文长度，$n_{\text{kv}}$ 为键值头数，$b$ 为单元素字节数。以典型模型配置 $L = 32$、$n_{\text{kv}} = 8$（采用分组查询注意力 GQA，Grouped-Query Attention [4]）、$d_{\text{head}} = 128$、FP16（$b = 2$）为例，每增加 $1$ 个词元需占用：
+
+$$
+2 \times 32 \times 8 \times 128 \times 2 = 131\,072\text{ bytes} = 128\text{ KiB}
+$$
+
+当上下文拉长到 $8\,192$ 个词元时，单条请求的缓存即达 $1\text{ GiB}$。GQA 通过让多个查询头共享同一组键值头，在不牺牲太多表达力的前提下成倍削减 $n_{\text{kv}}$，已成为现代长上下文解码器的标配 [4]。
 
 ---
 
-## 训练目标定义能力接口
+## 复杂度与边界
 
-Encoder-Decoder 的条件生成目标：
+单层 Transformer 的主要计算由两项构成：全局自注意力的两两交互开销为 $O(n^2 d_{\text{model}})$，前馈网络的逐位置投影开销为 $O(n d_{\text{model}}^2)$。短序列、宽模型场景下，FFN 的 $d_{\text{model}}^2$ 项主导总浮点计算量；随着上下文增长至数万乃至百万词元，$n^2$ 注意力项和线性膨胀的 KV Cache 会迅速成为显存与延迟上限。
 
-$$
-P(Y\mid X)=\prod_{t=1}^{m}P(y_t\mid y_{<t},X)
-$$
+硬件级优化（如分块在线 Softmax 融合算子避免物化 $n \times n$ 中间矩阵）、稀疏注意力、混合专家前馈层（MoE）以及状态空间混合主干分别瞄准上述不同瓶颈。同时需要清醒界定架构本身的能力边界：
 
-Decoder-only 的因果语言模型目标：
-
-$$
-P(x_1,\ldots,x_n)=\prod_{t=1}^{n}P(x_t\mid x_{<t})
-$$
-
-Encoder-only 常用掩码语言建模，根据双向上下文恢复被遮蔽 token。结构决定信息可见性，目标决定哪些预测误差产生训练信号；两者共同塑造模型，而不是只靠 Attention 公式。
-
-以 Decoder-only 训练样本为例：
-
-| 模型输入 | `<BOS>` | `天气` | `很` | `好` |
-| --- | --- | --- | --- | --- |
-| 监督目标 | `天气` | `很` | `好` | `<EOS>` |
-
-模型输出每个输入位置的词表 logits，与其后一 token 的标签计算交叉熵；也可说 Decoder 输入是目标序列右移并补 BOS。预测「很」的位置只读 `<BOS> 天气`，不会偷看「好」。
-
-Encoder-Decoder 训练时，Encoder 先对源序列执行一次双向前向；Decoder 读取完整的真实目标前缀，并通过 Cross-Attention 使用源端表示。Encoder-only 则通常一次处理被遮蔽的完整输入，只在被选位置或任务头位置计算损失。三种结构共享 Block 组件，但训练样本的构造方式不同。
-
----
-
-## 推理形态与训练有何不同
-
-Encoder-only 模型的输入在推理开始前已经完整可用，通常一次前向即可得到分类、标注或向量结果。Encoder-Decoder 模型先计算一次源端表示，再逐步运行 Decoder。因果 Decoder 则分成两个阶段：
-
-1. **Prefill**：并行处理完整提示，建立各层历史 key/value；
-2. **Decode**：每次只输入一个新 token，读取已有缓存并生成下一 token。
-
-训练时可一次计算整段因果序列，因为 mask 已阻止未来信息；Decode 时下一 token 依赖刚生成的结果，时间步无法提前确定，必须逐步推进。
-
-KV cache 保存各层历史 key/value，避免每步重算前缀。其大小随层数、上下文长度、KV 头数和 head 维度增长。长上下文系统因此同时面临：
-
-- prefill 的全局 Attention 计算；
-- decode 的串行步数；
-- KV cache 的容量和读带宽；
-- 位置超出训练范围后的稳定性。
-
-忽略对齐和元数据时，单个样本的 KV cache 近似占用：
-
-$$
-2\times L\times n\times n_{\text{kv}}\times d_{\text{head}}\times b
-$$
-
-$2$ 对应 key 与 value，$L$ 为层数，$n_{\text{kv}}$ 为 KV 头数，$b$ 为每个元素的字节数。例如 $L=32$、$n_{\text{kv}}=8$、$d_{\text{head}}=128$、FP16 时，每新增一个 token 约增加：
-
-$$
-2\times32\times8\times128\times2
-=131\,072\text{ bytes}
-$$
-
-即约 $128\text{ KiB}$。长度达到 8192 时，单样本缓存约为 $1\text{ GiB}$。Grouped-Query Attention 减少 $n_{\text{kv}}$，正是降低 Decode 缓存和带宽成本的一种方式。
-
-[Self-Attention](../mechanism/self-attention.md)解释缓存接口，[长上下文位置扩展](../mechanism/long-context.md)解释位置外推，[稀疏注意力](../mechanism/sparse-attention.md)解释受限连接图。
-
----
-
-## 复杂度应怎样理解
-
-原始论文在机器翻译上对比循环/卷积主干，强调并行性、依赖路径与结果；它不证明每种序列长度和硬件上 Attention 都比循环网络更便宜。短序列时投影与 FFN 可能主导，长序列时两两交互增长更快，最终需结合显存带宽与硬件实测判断。
-
-对序列长度 $n$、隐藏维度 $d_{\text{model}}$，全局 Attention 的主要连接代价近似 $O(n^2d_{\text{model}})$，FFN 常含 $O(nd_{\text{model}}^2)$ 的矩阵计算。短序列、大模型时 FFN 可能占更多 FLOPs；超长序列时 $n^2$ 项与中间矩阵成为瓶颈。
-
-理论复杂度不能替代硬件测量。FlashAttention 改善访存并保持精确结果；稀疏 Attention 减少连接；MoE 改变 FFN 的激活参数；状态空间模型换用另一种序列主干。这些方案处理不同成本来源。
-
----
-
-## 能力边界
-
-Transformer 的优势来自并行训练、短信息路径与统一 token 接口。它并不自动拥有：
-
-- 完整位置关系：因果 mask 只规定可见顺序，坐标与距离还取决于具体位置机制；
-- 事实可靠性：语言建模目标只要求预测分布；
-- 无限上下文：计算、缓存和训练分布都有边界；
-- 严格可解释性：Attention 权重不是因果证明；
-- 多模态对齐：图像 token 还需编码器、连接器和跨模态目标。
-
-视觉 token、跨模态连接器与对齐目标共同决定 Transformer 如何处理图像等输入，具体结构见[多模态对齐](../representation/multimodal-alignment.md)。
+- **位置感知不自动完备**：因果掩码只施加偏序约束，相对距离感知与长度外推强依赖具体位置编码设计。
+- **注意力权重不等于因果解释**：高注意力分数反映信息聚合相关性，而非严格的人类逻辑因果证明。
+- **统计拟合不自带事实核验**：语言建模目标只优化条件概率分布，无法凭架构本身避免幻觉或更新截止日期后的外部知识。
 
 ---
 
 ## 参考文献
 
-- Vaswani, A. et al. (2017). [*Attention Is All You Need*](https://arxiv.org/abs/1706.03762).
-- Xiong, R. et al. (2020). *On Layer Normalization in the Transformer Architecture*.
-- Raffel, C. et al. (2020). [*Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer*](https://jmlr.org/papers/v21/20-074.html).
+- [1] [Vaswani et al. (2017) · Attention Is All You Need](https://arxiv.org/abs/1706.03762)：正式提出 Transformer 编码-解码架构、缩放点积多头注意力与位置编码。
+- [2] [Xiong et al. (2020) · On Layer Normalization in the Transformer Architecture](https://arxiv.org/abs/2002.04745)：从理论上证明 Pre-LN 与 Post-LN 在初始化阶段的梯度尺度差异，解释深层 Pre-LN 稳定收敛机理。
+- [3] [Raffel et al. (2020) · Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer](https://jmlr.org/papers/v21/20-074.html)：系统对比 Encoder-only、Decoder-only 与 Encoder-Decoder 架构及去噪目标（T5）。
+- [4] [Ainslie et al. (2023) · GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245)：提出分组查询注意力，在保持多头质量的同时大幅压缩 KV Cache 体积与读取带宽。

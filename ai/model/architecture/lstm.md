@@ -1,252 +1,183 @@
-# LSTM：用门控状态改善长期依赖
+---
+pageClass: cs-article
+---
 
-LSTM 让「保存内部记忆」与「对外输出状态」分开：细胞状态通过门控加法更新，隐藏状态是其受控读出。它改进长期误差信号的传播条件，但仍是有限状态、逐时间递推的模型，并不保证所有长依赖都能学到。
+# 长短期记忆网络
 
-<RecurrentStateExplorer initial-mode="lstm" />
-
-下列公式采用现代常见的带遗忘门 LSTM。1997 年原始结构没有这一完整形式，遗忘门由后续工作引入。
-
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$x_t$ 是输入，$h_t$ 是对外隐藏状态，$c_t$ 是细胞状态；$f_t,i_t,o_t$ 分别是遗忘门、输入门、输出门，$\tilde{c}_t$ 是候选记忆；$\odot$ 表示逐元素乘法，$d_x,d_h$ 是输入与隐藏维度；$\bar{h}_t,\bar{c}_t$ 表示损失对对应状态的梯度。
-:::
+**长短期记忆网络（LSTM，Long Short-Term Memory）** 将「内部长期记忆」与「对外输出状态」拆成两条通道：细胞状态 $c_t$ 通过门控加性路径近恒等地跨越时间步，隐藏状态 $h_t$ 则是对细胞状态的受控读出 [1][2]。这一结构大幅改善了长程误差信号的传播条件，但它依然是固定容量、按时间串行递推的循环模型。
 
 ---
 
-## 一次状态更新
+## 细胞状态与三门控
 
-将当前输入 $x_t$ 与前一隐藏状态 $h_{t-1}$ 拼接。三个门和候选内容为：
-
-$$
-f_t=\sigma(W_f[x_t;h_{t-1}]+b_f)
-$$
+标准现代 LSTM（含遗忘门，无窥孔连接）在时间步 $t$ 将当前输入 $x_t \in \mathbb{R}^{d_x}$ 与上一步隐藏状态 $h_{t-1} \in \mathbb{R}^{d_h}$ 拼接，统一计算出遗忘门 $f_t$、输入门 $i_t$、输出门 $o_t$ 以及候选记忆 $\tilde{c}_t$ [2][3]：
 
 $$
-i_t=\sigma(W_i[x_t;h_{t-1}]+b_i)
+\begin{aligned}
+f_t &= \sigma\!\left(W_f [x_t; h_{t-1}] + b_f\right) \\
+i_t &= \sigma\!\left(W_i [x_t; h_{t-1}] + b_i\right) \\
+o_t &= \sigma\!\left(W_o [x_t; h_{t-1}] + b_o\right) \\
+\tilde{c}_t &= \tanh\!\left(W_c [x_t; h_{t-1}] + b_c\right)
+\end{aligned}
 $$
 
-$$
-o_t=\sigma(W_o[x_t;h_{t-1}]+b_o)
-$$
+随后以逐元素乘加更新细胞状态 $c_t \in \mathbb{R}^{d_h}$，并受控读出对外隐藏状态 $h_t \in \mathbb{R}^{d_h}$：
 
 $$
-\tilde{c}_t=\tanh(W_c[x_t;h_{t-1}]+b_c)
+c_t = f_t \odot c_{t-1} + i_t \odot \tilde{c}_t, \qquad h_t = o_t \odot \tanh(c_t)
 $$
 
-细胞状态和隐藏状态更新：
+其中 $\sigma(\cdot)$ 为输出落在 $(0, 1)$ 区间的 Sigmoid 函数，$\odot$ 为逐元素乘积。三个门控均按**特征维度独立取值**，允许网络在同一时刻保留部分维度的旧记忆，同时覆写另一些维度。
 
-$$
-c_t=f_t\odot c_{t-1}+i_t\odot\tilde{c}_t
-$$
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 336" role="img" aria-labelledby="lstm-t-cell lstm-d-cell">
+			<title id="lstm-t-cell">LSTM 细胞状态高速公路、三门控读写机理与 GRU 精简对照</title>
+			<desc id="lstm-d-cell">左侧主区展示 LSTM 单元内部：顶部一条粗实鼠尾草绿高速公路贯穿旧细胞状态 c_{t-1} 到新细胞状态 c_t，仅经过遗忘门逐元素相乘与输入门候选相加，绕开非线性激活；下方输入拼接向量分别驱动遗忘、输入与输出三扇控制闸门并读出隐藏状态 h_t。右侧独立栏以精简槽位对照 GRU：合并 c_t 与 h_t 为单一状态，用更新门 z_t 同步控制保留与写入。</desc>
+			<defs>
+				<marker id="lstm-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="lstm-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="lstm-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone" x="16" y="16" width="584" height="304" rx="10"/>
+			<text class="t-kicker t-ok" x="32" y="38">LSTM CELL · 细胞状态高速公路（仅做逐元素线性乘加）</text>
+			<rect class="r-ok" x="28" y="64" width="60" height="34" rx="6"/>
+			<text class="t-s t-b t-ok" x="58" y="86" text-anchor="middle">cₜ₋₁</text>
+			<path class="ln-ok" d="M92 81H168" marker-end="url(#lstm-ah-ok)"/>
+			<circle class="r-ok" cx="186" cy="81" r="14"/>
+			<text class="t-s t-b t-ok" x="186" y="86" text-anchor="middle">×</text>
+			<path class="ln-ok" d="M204 81H332" marker-end="url(#lstm-ah-ok)"/>
+			<circle class="r-ok" cx="350" cy="81" r="14"/>
+			<text class="t-s t-b t-ok" x="350" y="86" text-anchor="middle">+</text>
+			<path class="ln-ok" d="M368 81H516" marker-end="url(#lstm-ah-ok)"/>
+			<rect class="r-ok" x="522" y="64" width="60" height="34" rx="6"/>
+			<text class="t-s t-b t-ok" x="552" y="86" text-anchor="middle">cₜ</text>
+			<text class="t-xs t-ok t-sb" x="268" y="69" text-anchor="middle">近恒等直通（fₜ → 1）</text>
+			<path class="ln" d="M186 196V99" marker-end="url(#lstm-ah-m)"/>
+			<path class="ln" d="M292 196V162H334" marker-end="url(#lstm-ah-m)"/>
+			<path class="ln" d="M350 144V99" marker-end="url(#lstm-ah-m)"/>
+			<path class="ln" d="M408 196V162H366" marker-end="url(#lstm-ah-m)"/>
+			<path class="ln" d="M460 81V136" marker-end="url(#lstm-ah-m)"/>
+			<path class="ln" d="M498 196V176H476" marker-end="url(#lstm-ah-m)"/>
+			<path class="ln-model" d="M478 156H518" marker-end="url(#lstm-ah-mod)"/>
+			<circle class="r-exec" cx="350" cy="162" r="14"/>
+			<text class="t-s t-b t-exec" x="350" y="167" text-anchor="middle">×</text>
+			<rect class="card" x="434" y="140" width="52" height="32" rx="6"/>
+			<text class="t-xs t-b t-ink" x="460" y="160" text-anchor="middle">tanh·×</text>
+			<rect class="r-model" x="522" y="139" width="60" height="34" rx="6"/>
+			<text class="t-s t-b t-model" x="552" y="161" text-anchor="middle">hₜ</text>
+			<rect class="r-wn" x="148" y="198" width="76" height="44" rx="7"/>
+			<text class="t-xs t-b t-wn" x="186" y="218" text-anchor="middle">遗忘门 fₜ</text>
+			<text class="t-xs t-mono t-m" x="186" y="234" text-anchor="middle">σ(·) 留多少</text>
+			<rect class="r-exec" x="254" y="198" width="76" height="44" rx="7"/>
+			<text class="t-xs t-b t-exec" x="292" y="218" text-anchor="middle">输入门 iₜ</text>
+			<text class="t-xs t-mono t-m" x="292" y="234" text-anchor="middle">σ(·) 写多少</text>
+			<rect class="r-ctx" x="370" y="198" width="76" height="44" rx="7"/>
+			<text class="t-xs t-b t-ctx" x="408" y="218" text-anchor="middle">候选 c̃ₜ</text>
+			<text class="t-xs t-mono t-m" x="408" y="234" text-anchor="middle">tanh(·) 内容</text>
+			<rect class="r-obs" x="460" y="198" width="76" height="44" rx="7"/>
+			<text class="t-xs t-b t-obs" x="498" y="218" text-anchor="middle">输出门 oₜ</text>
+			<text class="t-xs t-mono t-m" x="498" y="234" text-anchor="middle">σ(·) 露多少</text>
+			<rect class="r-user" x="148" y="268" width="388" height="34" rx="7"/>
+			<text class="t-xs t-b t-ink" x="342" y="289" text-anchor="middle">拼接输入 [xₜ ; hₜ₋₁] 同时送入四组线性映射</text>
+			<rect class="zone-subtle" x="616" y="16" width="248" height="304" rx="10"/>
+			<text class="t-kicker t-model" x="632" y="38">GRU · 精简两门控对照</text>
+			<rect class="r-ctx" x="632" y="64" width="216" height="58" rx="8"/>
+			<text class="t-xs t-b t-ctx" x="740" y="86" text-anchor="middle">合并细胞与隐藏状态</text>
+			<text class="t-xs t-m" x="740" y="106" text-anchor="middle">仅维护单一状态 hₜ，省去输出门</text>
+			<rect class="r-obs" x="632" y="138" width="216" height="68" rx="8"/>
+			<text class="t-xs t-b t-obs" x="740" y="160" text-anchor="middle">更新门 zₜ 耦合遗忘与写入</text>
+			<text class="t-xs t-mono t-ink" x="740" y="182" text-anchor="middle">hₜ = (1−zₜ)⊙hₜ₋₁ + zₜ⊙h̃ₜ</text>
+			<rect class="r-wn" x="632" y="222" width="216" height="80" rx="8"/>
+			<text class="t-xs t-b t-wn" x="740" y="244" text-anchor="middle">重置门 rₜ 控候选依赖</text>
+			<text class="t-xs t-m" x="740" y="264" text-anchor="middle">3 组投影（LSTM 约 75% 参数）</text>
+			<text class="t-xs t-m" x="740" y="284" text-anchor="middle">h̃ₜ = tanh(W[xₜ ; rₜ⊙hₜ₋₁])</text>
+		</svg>
+	</div>
+	<figcaption>示意：LSTM 用独立细胞状态与三扇门控将长期保存、写入与外部读出解耦；GRU 将双状态合一并以单门耦合保留与写入，换取更低参数成本。</figcaption>
+</figure>
 
-$$
-h_t=o_t\odot\tanh(c_t)
-$$
+以单个标量维度演示三步门控读写。设初始状态 $c_0 = 0$，各步门控取值如下：
 
-| 变量 | 作用 |
-| --- | --- |
-| $f_t$ | 旧状态保留多少 |
-| $i_t$ | 候选内容写入多少 |
-| $\tilde{c}_t$ | 当前可写入的信息 |
-| $o_t$ | 细胞状态向外暴露多少 |
+| 时间步 $t$ | 遗忘门 $f_t$ | 输入门 $i_t$ | 候选值 $\tilde{c}_t$ | 输出门 $o_t$ | 细胞状态 $c_t$ | 隐藏状态 $h_t$ |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | $0.90$ | $0.80$ | $0.50$ | $0.70$ | $0.40$ | $0.266$ |
+| 2 | $0.95$ | $0.10$ | $0.20$ | $0.60$ | $0.40$ | $0.228$ |
+| 3 | $0.80$ | $0.70$ | $-0.30$ | $0.90$ | $0.11$ | $0.099$ |
 
-门值是逐维连续权重，不是整个时间步统一打开或关闭。
-
-```mermaid
-flowchart LR
-	C0["旧细胞状态 cₜ₋₁"] --> F["× 遗忘门 fₜ"]
-	X["输入 xₜ 与 hₜ₋₁"] --> G["计算 fₜ、iₜ、oₜ、c̃ₜ"]
-	G --> F
-	G --> I["iₜ × c̃ₜ"]
-	F --> ADD["相加得到 cₜ"]
-	I --> ADD
-	ADD --> O["oₜ × tanh(cₜ)"]
-	O --> H["新隐藏状态 hₜ"]
-```
+第 $1$ 步大幅写入（$c_1 = 0.90 \times 0 + 0.80 \times 0.50 = 0.40$）；第 $2$ 步调高遗忘门、压低输入门，使记忆几乎原封不动保留（$c_2 = 0.95 \times 0.40 + 0.10 \times 0.20 = 0.40$）；第 $3$ 步引入负向新证据覆写旧状态（$c_3 = 0.80 \times 0.40 - 0.70 \times 0.30 = 0.11$），同时打开输出门将更新后的结果暴露给下游。
 
 ---
 
-## 可加性路径为什么重要
+## 加性路径与反向传播
 
-常见的 $\partial c_t/\partial c_{t-1}=f_t$ 应理解为固定门值时的直接细胞路径。门又依赖旧隐藏状态，完整网络中还有其他导数路径；只观察 $f_t$ 不能计算完整训练梯度。
-
-在各步遗忘门都为 0.9 的示意条件下，20 步直接保留量为 $0.9^{20}\approx0.122$，不是 90%。想长期保存就需要门接近 1，并控制写入与输出；但门饱和也会影响其自身梯度。交互实验将门作为独立输入，是为了隔离这条路径，而非实现真实门网络。
-
-普通 RNN 的状态每步都经过新的仿射与非线性变换。LSTM 的细胞状态包含直接乘法与加法路径：
+普通 RNN 每一步都将状态乘以稠密矩阵 $W_{hh}$ 再压入 $\tanh$，导致跨步梯度不可避免地连乘衰减或爆炸。LSTM 的细胞状态只经历逐元素乘法与加法，固定门控值时，第 $r$ 个分量跨步的直接偏导简化为：
 
 $$
-\left.\frac{\partial c_{t,r}}{\partial c_{t-1,r}}\right|_{\text{direct}}=f_{t,r}
+\left.\frac{\partial c_{t, r}}{\partial c_{k, r}}\right|_{\text{direct}} = \prod_{j=k+1}^{t} f_{j, r}
 $$
 
-跨多个时间步的直接路径近似为：
+**只要相关维度上的遗忘门 $f_{j, r}$ 接近 $1$，误差信号就能沿细胞通道近乎无损地向早期时间步回传。** 工程上常将遗忘门偏置 $b_f$ 初始化为正数（如 $+1$），引导训练初期默认保持记忆通路畅通，随后再按任务需要学会主动清零无用状态 [2][3]。
+
+实际训练中的 BPTT 同样需要完整回传全部四条分支。记 $\bar{h}_t = \partial \mathcal{L} / \partial h_t$ 为当前任务头及未来门网络回传至 $h_t$ 的总梯度，$\bar{c}_t^{\mathrm{future}}$ 为未来沿直接细胞通道传回的梯度，则当前细胞总梯度与各分支梯度为：
 
 $$
-G^{\text{direct}}_{t,k,r}=\prod_{j=k+1}^{t}f_{j,r}
+\bar{c}_t = \bar{c}_t^{\mathrm{future}} + \bar{h}_t \odot o_t \odot \left(1 - \tanh^2(c_t)\right)
 $$
 
-当相关维度上的遗忘门接近 1 时，信息与梯度可以较少衰减地向后传播。模型也能在不需要某段信息时主动将门压低。
+$$
+\bar{f}_t = \bar{c}_t \odot c_{t-1}, \qquad \bar{i}_t = \bar{c}_t \odot \tilde{c}_t, \qquad \bar{\tilde{c}}_t = \bar{c}_t \odot i_t, \qquad \bar{c}_{t-1}^{\mathrm{direct}} = \bar{c}_t \odot f_t
+$$
 
-r 是状态分量；直接路径 Jacobian 是这些因子组成的对角矩阵，门向量本身不是整张 Jacobian。
+随后 $\bar{f}_t, \bar{i}_t, \bar{o}_t, \bar{\tilde{c}}_t$ 分别乘以各自激活函数导数并经权重转置流回 $[x_t; h_{t-1}]$，其中 $h_{t-1}$ 分量累加至 $\bar{h}_{t-1}$。
 
-这并不保证无限记忆：多个小于 1 的门仍会连乘衰减，写入竞争、状态容量与优化也会限制有效依赖长度。LSTM 是改善路径，不是消除长序列问题。
+需要注意的是，加性路径是**改善**而非彻底消除衰减：若各步遗忘门持续为 $0.9$，跨 $20$ 步后直接保留比例仍会降到 $0.9^{20} \approx 0.122$；当门值过度饱和贴近 $0$ 或 $1$ 时，Sigmoid 自身导数也会趋近于零。大规模消融实验表明，遗忘门与输出激活是 LSTM 性能最敏感的核心部件 [3]。
 
 ---
 
-## 一个门控过程
+## 参数与 GRU 对照
 
-处理句子「小明把书放下，几小时后他回来取走」时，模型可在读到「小明」时把人物信息写入部分细胞维度；处理中间描述时让对应遗忘门保持较高；读到「他」时通过输出门暴露人物状态。
-
-这个解释是机制直觉，不表示某个具体维度一定稳定对应「人物」。要验证长期依赖，应改变间隔、干扰项与实体位置，观察任务准确率而不是只展示一次门值。
-
-用单个标量维度可以看到门如何共同改写记忆。设 $c_0=0$：
-
-| 时间步 | $f_t$ | $i_t$ | $\tilde{c}_t$ | $o_t$ |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | $0.90$ | $0.80$ | $0.50$ | $0.70$ |
-| 2 | $0.95$ | $0.10$ | $0.20$ | $0.60$ |
-| 3 | $0.80$ | $0.70$ | $-0.30$ | $0.90$ |
-
-第一步写入新信息：
+单层 LSTM 的四组仿射变换在实现中常合并为一次矩阵乘法，共享参数矩阵 $W \in \mathbb{R}^{4 d_h \times (d_x + d_h)}$ 与偏置 $b \in \mathbb{R}^{4 d_h}$，总参数量为：
 
 $$
-c_1=0.90\times0+0.80\times0.50=0.40
+N_{\mathrm{LSTM}} = 4 d_h (d_x + d_h + 1)
+$$
+
+以 $d_x = 64, d_h = 128$ 为例，单层 LSTM 需要 $4 \times 128 \times 193 = 98\,816$ 个参数，恰好是同维度简单 Elman RNN（$24\,704$）的 $4$ 倍（部分框架分别保存输入偏置与循环偏置，会多出 $4 d_h$ 个标量）。
+
+**门控循环单元（GRU，Gated Recurrent Unit）** 在保持门控思想的前提下简化了内部结构 [4]：它取消独立的细胞状态，只维护单一隐藏状态 $h_t$，用更新门 $z_t$ 同时承担遗忘旧状态与写入新候选的职责，另设重置门 $r_t$ 控制候选计算对旧状态的依赖程度：
+
+$$
+z_t = \sigma\!\left(W_z [x_t; h_{t-1}] + b_z\right), \qquad r_t = \sigma\!\left(W_r [x_t; h_{t-1}] + b_r\right)
 $$
 
 $$
-h_1=0.70\tanh(0.40)\approx0.266
+\tilde{h}_t = \tanh\!\left(W_h [x_t; r_t \odot h_{t-1}] + b_h\right), \qquad h_t = (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t
 $$
 
-第二步几乎保留旧状态，只少量写入：
+| 维度 | LSTM | GRU |
+| --- | --- | --- |
+| 内部状态 | 双状态 $(c_t, h_t)$，记忆与输出分离 | 单状态 $h_t$，记忆直接对外暴露 |
+| 门控数量 | 3 个（遗忘、输入、输出） | 2 个（更新、重置） |
+| 单层参数量 | $4 d_h(d_x + d_h + 1)$ | $3 d_h(d_x + d_h + 1)$ |
+| 读写控制 | 遗忘与写入独立调节 | 通过 $(1 - z_t)$ 与 $z_t$ 严格互补 |
 
-$$
-c_2=0.95\times0.40+0.10\times0.20=0.40
-$$
-
-虽然当前候选为正，输入门较小，写入量只有 $0.02$；遗忘路径保留 $0.38$，两者相加后记忆基本不变。第三步写入负候选：
-
-$$
-c_3=0.80\times0.40+0.70\times(-0.30)=0.11
-$$
-
-$$
-h_3=0.90\tanh(0.11)\approx0.099
-$$
-
-这个过程同时展示了三种操作：保留旧记忆、抑制无关写入、用新证据覆盖已有状态。输出门只影响 $h_t$ 的可见部分，不直接改变已经写入的 $c_t$。
+在多数序列建模基准上，LSTM 与 GRU 的最终精度接近，GRU 凭少约 $25\%$ 的参数量在小数据和低延迟场景更有优势，而 LSTM 在需要精确计数或长期隔离内部记忆与外部输出的任务上略占上风 [3][5]。
 
 ---
 
-## 序列训练与梯度回传
+## 在线状态与边界
 
-LSTM 与普通 RNN 一样使用 BPTT。前向阶段按时间保存每一步的门值、候选状态、$c_t$ 和 $h_t$；反向阶段从序列末端向前传播。
+流式推理时，LSTM 必须成对缓存每层的 $(c_t, h_t)$：新样本到来仅做一次门控更新，内存恒定为 $O(L \cdot d_h)$，不随历史长度增长。工程管理必须显式处理三条边界：新序列开始时清零 $(c_0, h_0)$；批处理中提前结束的样本须用掩码冻结状态防污染；双向 LSTM 需要完整输入，不能直接套用于严格因果在线场景。
 
-设 $\bar h_t$ 已累加当前任务头和未来门网络通过 $h_t$ 回传的所有梯度，$\bar c_t^{\mathrm{future}}$ 为未来直接细胞路径的梯度。当前细胞总梯度是：
-
-$$
-\bar{c}_t
-=
-\bar{c}_t^{\mathrm{future}}
-+\bar{h}_t\odot o_t\odot\left(1-\tanh^2(c_t)\right)
-$$
-
-随后分别流向四条路径：
-
-$$
-\bar{f}_t=\bar{c}_t\odot c_{t-1},\qquad
-\bar{i}_t=\bar{c}_t\odot\tilde{c}_t
-$$
-
-$$
-\bar{\tilde{c}}_t=\bar{c}_t\odot i_t,\qquad
-\bar{c}_{t-1}=\bar{c}_t\odot f_t
-$$
-
-$\bar{c}_{t-1}$ 继续传向更早时间步；其余三项再乘 sigmoid 或 tanh 的导数，回传到对应仿射变换。输出门梯度为：
-
-$$
-\bar{o}_t=\bar{h}_t\odot\tanh(c_t)
-$$
-
-所有时间步共享同一组门参数，因此各步的参数梯度需要累加。长序列训练仍可使用截断 BPTT 和梯度裁剪；padding 位置必须同时屏蔽损失以及 $(c_t,h_t)$ 的无效更新。
-
-各门预激活梯度经权重转置回传到 $[x_t;h_{t-1}]$，隐藏分量必须加到 $\bar h_{t-1}$；遗漏它会丢失未来隐藏路径。本页为无 peephole 的标准单元。
-
-训练语言模型时，输入是目标序列右移并补 BOS 的结果，每一步读取真实前一 token 预测当前目标。门参数没有单独标签，由任务损失经上述完整路径学习。
-
----
-
-## 参数与计算
-
-若输入维度为 $d_x$、隐藏维度为 $d_h$，四组仿射变换可合并为一个矩阵：
-
-$$
-\begin{bmatrix}
-f_t\\i_t\\o_t\\\tilde{c}_t
-\end{bmatrix}
-=
-\begin{bmatrix}
-\sigma\\\sigma\\\sigma\\\tanh
-\end{bmatrix}
-\left(
-W[x_t;h_{t-1}]+b
-\right)
-$$
-
-其中 $W\in\mathbb{R}^{4d_h\times(d_x+d_h)}$。与同隐藏维度的普通 RNN 相比，门控增加参数和每步矩阵计算；时间递推仍然串行。
-
-包含 bias 时，单层 LSTM 的参数量为：
-
-下式按每门一组合并 bias 计数；某些库分别保存输入与递归 bias，实际参数数目会多一组。
-
-$$
-4d_h(d_x+d_h+1)
-$$
-
-例如 $d_x=64$、$d_h=128$，参数量为：
-
-$$
-4\times128\times(64+128+1)=98\,816
-$$
-
-同维度的简单 tanh RNN 只有 $128\times(64+128+1)=24\,704$ 个递推参数。LSTM 约四倍的参数与矩阵计算，换取更可控的状态读写。
-
-训练继续使用 BPTT，并常结合梯度裁剪、长度分桶和 padding mask。遗忘门偏置可初始化为正值，使训练初期更倾向保留状态，但这只是优化选择。
-
----
-
-## 推理时保存什么状态
-
-在线推理必须同时保存 $(c_t,h_t)$：$c_t$ 承载内部记忆，$h_t$ 既提供当前输出，也参与下一步四个门的计算。新输入到达后只需执行一次状态更新，内存占用不随已处理长度增长。
-
-对于自回归生成，$h_t$ 经词表投影得到下一 token 分布，选出的 token 再作为 $x_{t+1}$。对于分类或时间序列预测，任务头可以在每一步读取 $h_t$，也可以只读取结束时的状态。
-
-以下边界必须由调用方明确管理：
-
-- 新序列开始时重置 $(c_0,h_0)$；
-- 同一 batch 中序列结束时间不同时，分别冻结或清空对应状态；
-- 双向 LSTM 需要完整输入后才能同时得到两个方向的状态，不能按相同方式用于严格在线场景；
-- 保存状态只避免重复计算，不保证有限维状态永远保留早期细节。
-
----
-
-## 变体与使用边界
-
-原始 LSTM 解决长期误差传播的设计，遗忘门让网络能主动清理不再需要的状态；双向 LSTM 则用两个方向的网络读取完整序列。双向结构适合完整输入已知的编码任务，不可在因果生成时偷看未来。结构变化解决不同问题，不能只按门数量给出优劣排序。
-
-GRU 将细胞与隐藏状态合并，并使用更新门、重置门减少参数。双向 LSTM 读取完整输入的两个方向，适合序列标注；因果生成与流式任务只能使用已经到达的信息。
-
-选择 LSTM 的典型理由包括：
-
-- 输入按时间到达，需要固定大小在线状态；
-- 数据规模不足以支撑大型 Transformer；
-- 序列依赖与门控递推匹配；
-- 目标硬件上的延迟和内存优于替代方案。
-
-若任务需要任意位置直接交互或大规模并行训练，[Transformer](./transformer.md)通常提供更短的信息路径；若希望保持线性序列扫描并增强内容选择，可比较[状态空间模型](./state-space-model.md)。
+尽管门控机制让有效记忆跨度远超普通 RNN，LSTM 依然无法摆脱循环架构的两条根本约束：**时间维必须串行计算**，难以发挥大规模并行训练硬件的吞吐；**有限维度状态必然存在信息容量瓶颈**，在需要精确检索远距细粒度信息的长上下文任务中，让位于支持直接跨位置读取或高效并行扫描的现代序列主干。
 
 ---
 
 ## 参考文献
 
-- Hochreiter, S., and Schmidhuber, J. (1997). [*Long Short-Term Memory*](https://doi.org/10.1162/neco.1997.9.8.1735).
-- Gers, F. A., Schmidhuber, J., and Cummins, F. (2000). *Learning to Forget: Continual Prediction with LSTM*.
-- Cho, K. et al. (2014). [*Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation*](https://aclanthology.org/D14-1179/).
+- [1] [Hochreiter & Schmidhuber (1996) · LSTM can Solve Hard Long Time Lag Problems](https://proceedings.neurips.cc/paper/1996/hash/a4d2f0d23dcc84ce983ff9157f8b7f88-Abstract.html)：LSTM 早期会议原始论文，确立恒定误差旋转木马（CEC）以解决长跨度梯度消失。
+- [2] [Gers, Schraudolph & Schmidhuber (2002) · Learning Precise Timing with LSTM Recurrent Networks](https://www.jmlr.org/papers/v3/gers02a.html)：系统阐述带遗忘门与门控改进的现代 LSTM 结构及精确时序建模能力。
+- [3] [Greff et al. (2015) · LSTM: A Search Space Odyssey](https://arxiv.org/abs/1503.04069)：对八种 LSTM 变体开展大规模受控消融，证实遗忘门和输出激活最为关键。
+- [4] [Cho et al. (2014) · Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation](https://aclanthology.org/D14-1179/)：正式提出门控循环单元（GRU）并将其用于统计机器翻译编码与解码。
+- [5] [Chung et al. (2014) · Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling](https://arxiv.org/abs/1412.3555)：在语音与序列任务上系统对比普通 RNN、LSTM 与 GRU 的表现与收敛速度。

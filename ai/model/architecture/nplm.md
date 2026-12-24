@@ -1,189 +1,165 @@
-# NPLM：用连续表示平滑固定窗口语言模型
+---
+pageClass: cs-article
+---
 
-NPLM 保留固定上下文窗口，却把计数表换成连续表示和共享网络。Bengio 等人的 2003 年工作把词向量与语言概率端到端联合训练，使未见词组也可以通过相似计算路径泛化；它没有因此获得窗口之外的历史。
+# 神经概率语言模型
 
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$\mathcal{V}$ 是词表，$m$ 是上下文窗口长度，$w_t$ 是目标 token；$E$ 是 Embedding 矩阵，$x_t,h_t,z_t$ 分别是拼接输入、隐藏状态和 logits；$W,b$ 表示层参数，$\theta$ 表示全部可训练参数，$\mathcal{B}$ 是 mini-batch 样本集合，$\mathcal{L}$ 表示 batch 平均损失。
-:::
+**神经概率语言模型（NPLM，Neural Probabilistic Language Model）** 保留固定长度上下文窗口，但用连续词向量查找表和共享参数的前馈神经网络取代离散计数表 [1]。它首次将词的分布式表示与下一词概率估计放进同一个端到端可微网络，使语义相近的未见词组能够通过相近的向量计算路径自然泛化。
 
 ---
 
-## 模型结构
+## 模型结构与参数共享
 
-设上下文长度为 $m$，固定词表为 $\mathcal{V}$：
-
-$$
-(w_{t-m},\ldots,w_{t-1})\longrightarrow w_t
-$$
-
-用共享 embedding 矩阵 $E$ 查出词向量并拼接：
+给定固定词表 $\mathcal{V}$ 与上下文窗口长度 $m$，NPLM 根据目标词左侧最近的 $m$ 个词元预测第 $t$ 个词元 $w_t$。首先通过共享嵌入矩阵 $E \in \mathbb{R}^{|\mathcal{V}| \times d}$ 查出每个上下文词的 $d$ 维连续向量，再**按位置顺序拼接**为单一输入向量：
 
 $$
-x_t=
-[E[w_{t-m}]^\top;\ldots;E[w_{t-1}]^\top]
-\in\mathbb{R}^{md}
+x_t = \bigl[E[w_{t-m}]^\top;\; \ldots;\; E[w_{t-1}]^\top\bigr] \in \mathbb{R}^{md}
 $$
 
-一个基本隐藏层为：
+拼接后的上下文向量经过非线性隐藏层（宽度 $d_h$）提取组合特征，再线性投影至词表维度得到未归一化打分（Logits）$z_t \in \mathbb{R}^{|\mathcal{V}|}$ 并经 Softmax 归一化为条件分布 [1]：
 
 $$
-h_t=\tanh(W_hx_t+b_h)
+h_t = \tanh(W_h x_t + b_h), \qquad z_t = W_o h_t + b_o + W_{\text{direct}} x_t
 $$
 
-输出 logits 与概率：
-
 $$
-z_t=W_oh_t+b_o,\qquad
-P(w_t=v\mid w_{t-m:t-1})
-=
-\frac{\exp(z_{t,v})}{\sum_{u\in\mathcal{V}}\exp(z_{t,u})}
+P(w_t = v \mid w_{t-m:t-1}) = \frac{\exp(z_{t, v})}{\sum_{u \in \mathcal{V}} \exp(z_{t, u})}
 $$
 
-原始 NPLM 还可从输入到输出加入直接线性连接。无论具体层数如何，它都是固定窗口、共享参数的条件概率模型。
+其中 $W_h \in \mathbb{R}^{d_h \times md}$、$W_o \in \mathbb{R}^{|\mathcal{V}| \times d_h}$ 为核心隐藏与输出权重；$W_{\text{direct}} \in \mathbb{R}^{|\mathcal{V}| \times md}$ 为原始论文中可选的输入到输出直连线性项，置零即退化为标准单隐层前馈网络。
 
-```mermaid
-flowchart LR
-	W["最近 m 个 token"] --> E["共享 Embedding 查表"]
-	E --> C["拼接为 md 维向量"]
-	C --> H["隐藏层提取上下文特征"]
-	H --> Z["投影到词表 logits"]
-	Z --> P["Softmax：下一 token 分布"]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 324" role="img" aria-labelledby="nplm-t-flow nplm-d-flow">
+			<title id="nplm-t-flow">NPLM 的共享嵌入查表、位置拼接与参数共享泛化路径</title>
+			<desc id="nplm-d-flow">左侧展示已见上下文「猫 正在」与未见上下文「狗 正在」分别进入同一张共享嵌入矩阵，按位置顺序拼接为 md 维连续向量；在嵌入空间中猫与狗距离相近，使两条拼接向量流经共享隐藏层与输出投影后均赋予「睡觉」较高 Softmax 概率。</desc>
+			<defs>
+				<marker id="nplm-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="nplm-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="nplm-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-user" x="24" y="30">01 · 固定窗口输入（m=2）</text>
+			<rect class="r-user" x="24" y="48" width="60" height="36" rx="5"/>
+			<text class="t-s t-b t-ink" x="54" y="71" text-anchor="middle">猫</text>
+			<rect class="r-user" x="92" y="48" width="68" height="36" rx="5"/>
+			<text class="t-s t-sb t-ink" x="126" y="71" text-anchor="middle">正在</text>
+			<text class="t-xs t-m" x="92" y="102" text-anchor="middle">已见训练组合</text>
+			<rect class="r-ok" x="24" y="176" width="60" height="36" rx="5"/>
+			<text class="t-s t-b t-ok" x="54" y="199" text-anchor="middle">狗</text>
+			<rect class="r-user" x="92" y="176" width="68" height="36" rx="5"/>
+			<text class="t-s t-sb t-ink" x="126" y="199" text-anchor="middle">正在</text>
+			<text class="t-xs t-ok" x="92" y="230" text-anchor="middle">未见测试组合</text>
+			<path class="ln" d="M164 66H212" marker-end="url(#nplm-ah-m)"/>
+			<path class="ln-ctx" d="M164 194H212" marker-end="url(#nplm-ah-ctx)"/>
+			<rect class="r-ctx" x="216" y="44" width="160" height="216" rx="10"/>
+			<text class="t-kicker t-ctx" x="232" y="66">02 · 共享嵌入表 E</text>
+			<text class="t-xs t-mono t-m" x="232" y="84">|V| × d 查表</text>
+			<rect class="tok-hi" x="232" y="100" width="128" height="28" rx="4"/>
+			<text class="t-xs t-ctx t-sb" x="296" y="118" text-anchor="middle">E[猫] ≈ (0.8, 0.4)</text>
+			<rect class="tok-ok" x="232" y="134" width="128" height="28" rx="4"/>
+			<text class="t-xs t-ok t-sb" x="296" y="152" text-anchor="middle">E[狗] ≈ (0.7, 0.5)</text>
+			<text class="t-xs t-m" x="296" y="182" text-anchor="middle">↕ 连续空间近邻</text>
+			<rect class="tok" x="232" y="198" width="128" height="28" rx="4"/>
+			<text class="t-xs t-ink" x="296" y="216" text-anchor="middle">E[正在] = (−0.2, 0.9)</text>
+			<text class="t-xs t-m" x="296" y="248" text-anchor="middle">按槽位拼接 → xₜ ∈ Rᵐᵈ</text>
+			<path class="ln" d="M380 128H428" marker-end="url(#nplm-ah-m)"/>
+			<path class="ln-ctx" d="M380 184H428" marker-end="url(#nplm-ah-ctx)"/>
+			<rect class="r-model" x="432" y="68" width="176" height="172" rx="10"/>
+			<text class="t-kicker t-model" x="448" y="92">03 · 共享前馈网络</text>
+			<rect class="card" x="448" y="106" width="144" height="44" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="520" y="125" text-anchor="middle">隐藏层 tanh(W_h xₜ)</text>
+			<text class="t-xs t-mono t-m" x="520" y="142" text-anchor="middle">Rᵐᵈ → Rᵈʰ</text>
+			<rect class="card" x="448" y="164" width="144" height="44" rx="6"/>
+			<text class="t-xs t-sb t-ink" x="520" y="183" text-anchor="middle">输出投影 W_o hₜ + b_o</text>
+			<text class="t-xs t-mono t-m" x="520" y="200" text-anchor="middle">Rᵈʰ → R^|V|</text>
+			<text class="t-xs t-model" x="520" y="228" text-anchor="middle">相似输入共享激活路径</text>
+			<path class="ln-model" d="M612 154H656" marker-end="url(#nplm-ah-mod)"/>
+			<rect class="zone" x="660" y="44" width="196" height="216" rx="10"/>
+			<text class="t-kicker t-ok" x="676" y="66">04 · Softmax 分布</text>
+			<text class="t-xs t-m" x="676" y="84">P(wₜ | 狗, 正在)</text>
+			<line class="ln-soft" x1="680" y1="216" x2="836" y2="216"/>
+			<rect class="r-ok" x="692" y="108" width="38" height="108" rx="4"/>
+			<text class="t-xs t-b t-ok" x="711" y="100" text-anchor="middle">0.62</text>
+			<text class="t-xs t-ink" x="711" y="236" text-anchor="middle">睡觉</text>
+			<rect class="r-ctx" x="742" y="170" width="38" height="46" rx="4"/>
+			<text class="t-xs t-ctx" x="761" y="162" text-anchor="middle">0.24</text>
+			<text class="t-xs t-m" x="761" y="236" text-anchor="middle">吃饭</text>
+			<rect class="tok-muted" x="792" y="196" width="38" height="20" rx="4"/>
+			<text class="t-xs t-m" x="811" y="188" text-anchor="middle">0.14</text>
+			<text class="t-xs t-m" x="811" y="236" text-anchor="middle">其他</text>
+			<text class="t-xs t-m" x="440" y="298" text-anchor="middle">两层共享：词元无论出现在窗口哪个槽位都共享嵌入表 E；所有上下文组合共享同一组 W_h 与 W_o</text>
+		</svg>
+	</div>
+	<figcaption>示意：NPLM 将离散上下文词元查表拼接后送入共享前馈网络，使连续空间中邻近的词自然共享未见组合的概率泛化能力。</figcaption>
+</figure>
 
-这里有两种不同的参数共享：同一个词无论出现在窗口哪个样本中，都访问同一组 embedding 参数；所有可能的离散上下文也都经过同一组隐藏层和输出层参数。前者让词获得可复用表示，后者让相似上下文不必分别维护概率表。
+**NPLM 包含两层正交的参数共享。** 第一层是词元级共享：同一个词无论出现在窗口的第 $1$ 个位置还是第 $m$ 个位置，都读取嵌入矩阵 $E$ 的同一行。第二层是函数级共享：所有可能的离散上下文不再各自维护独立计数表，而是统一经由同一组 $W_h$ 与 $W_o$ 计算条件分布。
+
+需要特别注意，窗口内各词向量采用**按位置拼接**而非取平均，因此「猫 追 狗」与「狗 追 猫」对应不同的输入槽位，词序信息被完整保留；代价是第一层权重维度 $d_h \times md$ 随窗口长度 $m$ 线性膨胀。
 
 ---
 
-## 连续表示怎样缓解稀疏
+## 连续表示与泛化
 
-窗口中的词向量按位置拼接而不是平均，因此「猫追狗」与「狗追猫」仍能不同；共享 Embedding 不意味着忽略词序。窗口变长会增加输入维度和第一层参数，而不是只多查几次词向量。
+在离散 N-gram 中，「猫 在 沙发 上」「狗 在 地毯 上」「猫 正在 睡觉」彼此独立计数，测试时遇到未见过的「狗 正在 睡觉」只能退回低阶统计。NPLM 将条件概率写成连续嵌入的平滑函数 $P(w_t \mid h) = f_\theta(E[h])$。只要训练语料中「猫」与「狗」频繁出现在相似语境里，梯度更新就会把 $E[\text{猫}]$ 与 $E[\text{狗}]$ 推向嵌入空间的邻近区域；随后「猫 正在 睡觉」带来的权重调整会自动抬高「狗 正在 睡觉」的预测概率 [1]。
 
-模型输出 softmax 通常为所有词表项给出正概率，但「有正概率」与「泛化正确」不同。输出层偏置可以学习词频倾向，隐藏层和输入表示学习上下文差异；某个未见组合被赋高分仍可能是错误类推，需要 held-out 评估。
+设一个极简数值算例：$m=2$、$d=2$，学得 $E[\text{猫}]=(0.8, 0.4)$、$E[\text{狗}]=(0.7, 0.5)$、$E[\text{正在}]=(-0.2, 0.9)$，拼接后两条输入仅差 $(0.1, -0.1, 0, 0)$。由于线性变换与 $\tanh$ 均为连续光滑映射，微小的输入偏移只会引起微小的隐层激活偏移，输出分布自然保持接近。
 
-在 N-gram 中，「猫 在 睡觉」与「狗 在 睡觉」是两个独立计数事件。NPLM 中，若「猫」和「狗」在训练中承担相似预测角色，其 embedding 与下游隐藏特征会相近；一个上下文的梯度因此可改善附近的上下文。
-
-这种泛化不是把未见组合直接当成已见组合，而是让条件概率成为连续参数的函数：
-
-$$
-P(w_t\mid h)=f_\theta(E[h])
-$$
-
-相似输入在参数空间中共享计算路径，从离散回退变成学习到的平滑。
+**连续平滑并不保证泛化永远正确。** Softmax 为词表内所有词分配正概率，但「正概率」与「语义合理」是两回事：若语料未能把相关词拉近，或者模型把高频搭配的偏置错误类推到反义词上，仍会在未见组合上给出高置信度错判，最终必须由独立测试集的困惑度检验。
 
 ---
 
-## 语料怎样变成训练样本
+## 滑窗训练与输出瓶颈
 
-假设窗口长度 $m=2$，句子为：
+给定句子「`<BOS>` 我 爱 学习 `<EOS>`」和窗口长度 $m=2$，沿序列向右滑动即可构造彼此独立的监督样本：
 
-```text
-<BOS> 我 爱 学习 <EOS>
-```
+| 样本序号 | 上下文输入（长度 $m=2$） | 预测目标 $w_t$ |
+| --- | --- | --- |
+| 1 | `<BOS>` `<BOS>` | `我` |
+| 2 | `<BOS>` `我` | `爱` |
+| 3 | `我` `爱` | `学习` |
+| 4 | `爱` `学习` | `<EOS>` |
 
-滑动窗口产生的监督样本为：
-
-| 上下文输入 | 预测目标 |
-| --- | --- |
-| `<BOS> <BOS>` | `我` |
-| `<BOS> 我` | `爱` |
-| `我 爱` | `学习` |
-| `爱 学习` | `<EOS>` |
-
-每个样本都只包含目标左侧最近的 $m$ 个 token。窗口左侧缺少的部分可用边界符补齐；padding 和边界符的具体约定必须在训练与推理时保持一致。
-
-语料通过滑动窗口构造监督样本。对 mini-batch $\mathcal{B}$，模型最小化交叉熵：
+对一个包含 $B$ 条样本的小批量 $\mathcal{B}$，训练最小化平均交叉熵损失：
 
 $$
-\mathcal{L}
-=
--\frac{1}{|\mathcal{B}|}
-\sum_{(h,y)\in\mathcal{B}}
-\log P_\theta(y\mid h)
+\mathcal{L} = -\frac{1}{|\mathcal{B}|} \sum_{(h, y) \in \mathcal{B}} \log P_\theta(y \mid h)
 $$
 
-梯度同时更新：
-
-- 上下文中被访问的 embedding 行；
-- 隐藏层参数；
-- 输出层参数。
-
-Embedding 由下一 token 目标端到端塑造。完整 softmax 的输出计算随词表增长；分层 softmax 定义另一种树形归一化参数化，采样 softmax 则近似计算原目标，不能都称为同一种近似。
-
-对于单个目标 $y$，softmax 与交叉熵对 logit 的梯度为：
+对单个目标词 $y$，交叉熵与 Softmax 复合后对输出 Logits 的梯度具有极简形式：
 
 $$
-\frac{\partial\ell}{\partial z_v}
-=
-P(v\mid h)-\mathbb{1}[v=y]
+\frac{\partial \ell}{\partial z_v} = P(v \mid h) - \mathbb{1}[v = y]
 $$
 
-正确 token 的 logit 被向上推动，其他 token 的 logit 被向下推动。梯度再经输出层、隐藏层传到窗口内的 embedding 行。一个词在大量上下文中反复收到这些信号，其向量逐渐编码对预测有用的共性。
+正确词 $y$ 的打分被向上推高，所有其他候选词按当前预测概率被成比例压低。梯度随后穿过 $W_o$ 与 $W_h$ 反向传回输入层，仅更新本窗口内被查表访问到的嵌入矩阵行 $E[w_{t-m}], \ldots, E[w_{t-1}]$。
 
-完整训练循环可以概括为：
+**输出层词表归一化是 NPLM 最大的计算瓶颈。** 前向计算 $z_t = W_o h_t + b_o$ 与 Softmax 分母求和都需要遍历完整词表 $\mathcal{V}$，单步复杂度为 $O(|\mathcal{V}| d_h)$。当 $|\mathcal{V}| = 100\,000$、$d_h = 512$ 时，仅输出层矩阵乘法就需要超过 $5.1 \times 10^7$ 次乘加运算，远超隐藏层本身。后续工作提出两类不同性质的加速思路：
 
-1. 对语料分词并加入边界 token；
-2. 滑动固定窗口，构造「上下文—下一 token」样本；
-3. 查 embedding、拼接窗口并执行前向计算；
-4. 计算词表交叉熵；
-5. 反向传播，同时更新 embedding、隐藏层和输出层；
-6. 在验证集上选择窗口长度、隐藏维度与停止时机。
+- **分层 Softmax（Hierarchical Softmax）**：将词表组织成二叉树，每个词的概率转化为从根到叶路径上的二分类连乘，单步复杂度降至 $O(\log_2 |\mathcal{V}| \cdot d_h)$ [2][3]。它改变了概率模型的参数化结构本身，而非近似原 Softmax。
+- **采样近似（如重要性采样或噪声对比估计）**：训练时只抽取少量负样本估算归一化梯度，推理时若需完整概率仍须遍历词表。
 
 ---
 
-## 一个泛化例子
+## 推理与架构定位
 
-假设训练语料频繁出现：
+推理阶段，NPLM 不维护跨步隐藏状态。给定前缀文本后，按与训练完全一致的分词与补齐规则截取末尾 $m$ 个词元，经一次前馈计算输出下一词分布；自回归生成时把选出的词元追加至末尾并向右滑动窗口。
 
-- 「猫 在 沙发 上」；
-- 「狗 在 地毯 上」；
-- 「猫 正在 睡觉」。
+例如窗口 $m=2$ 时，已生成「我 爱 学习」，下一步实际送入网络的只有「爱 学习」，「我」已经滑出窗口且无法再影响后续预测。训练期所有滑窗样本彼此独立、可整批并行；生成期每步依赖刚采样的词元，串行性源于自回归任务而非网络内部循环。
 
-测试时出现未见过的「狗 正在 睡觉」。离散 Trigram 可能退回低阶分布；NPLM 则可利用「猫」与「狗」的向量邻近性，使两个上下文在隐藏空间产生相似激活，从而提高「睡觉」的概率。
-
-这种能力依赖语料是否真的把两个词训练到相近区域。连续表示提供了共享机制，不保证语义关系必然正确。
-
----
-
-## 推理时怎样预测和生成
-
-对给定文本预测下一个 token 时，NPLM 不维护递归状态，也不回看完整前缀：
-
-1. 按训练时相同的规则分词；
-2. 只截取最近 $m$ 个 token，不足时补边界符；
-3. 经过 embedding、隐藏层和 softmax 得到下一 token 分布；
-4. 根据任务选择最大概率 token 或从分布采样；
-5. 若继续生成，将新 token 追加到序列并向右滑动窗口。
-
-例如窗口为 2 时，生成序列已经是「我 爱 学习」，下一步实际使用的上下文只有「爱 学习」。「我」已离开窗口，不可能再直接影响预测。这是 NPLM 与 N-gram 共同保留的有限上下文边界。
-
-训练时，每个滑窗样本彼此独立，可在 batch 中并行处理；自回归生成时，下一轮窗口包含刚生成的 token，时间步之间仍然串行。这里的串行来自生成任务，而不是模型内部存在循环状态。
-
----
-
-## 与相邻模型的区别
-
-NPLM 与 word2vec 的关系是共享表示学习思想，而非后者简单替代前者的语言生成接口。NPLM 估计给定有序窗口的下一词分布；Skip-gram 学局部词对关系，SGNS 更不直接提供规范化句子概率。RNN 则改变上下文载体，从固定拼接变为递推状态。
-
-| 模型 | 上下文 | 参数共享方式 | 主要瓶颈 |
+| 架构 | 上下文载体 | 跨组合泛化方式 | 核心瓶颈 |
 | --- | --- | --- | --- |
-| N-gram | 固定窗口 | 回退与平滑 | 离散组合稀疏 |
-| NPLM | 固定窗口 | embedding 与神经网络 | 窗口仍有限、softmax 昂贵 |
-| RNN | 递归状态 | 时间步共享转移函数 | 串行与长梯度路径 |
-| Transformer LM | Attention 可见范围 | token 间全局交互 | 长度成本与显存 |
+| N-gram | 固定窗口（$n-1$ 词） | 折扣回退与插值 | 离散计数维数爆炸 |
+| NPLM | 固定窗口（$m$ 词） | 连续词嵌入与共享网络 | 窗口长度固定、大词表 Softmax 昂贵 |
+| 循环神经网络 | 递推隐藏状态 | 时间步共享状态转移 | 时间串行与长链梯度衰减 |
+| Transformer | 全局或因果注意力 | 任意位置按内容直接读取 | 注意力计算与缓存随长度增长 |
 
-NPLM 的历史意义在于把语言概率、分布式表示和反向传播放进同一个可训练模型。它没有解决长距离上下文，却为 [word2vec](../representation/word2vec.md) 和后续神经语言模型提供了表示学习基础。
-
----
-
-## 评估边界
-
-测试时应报告平均负对数似然或困惑度，并固定词表、分词和测试域。还可用词替换、低频上下文与未见组合分析连续表示是否真的带来泛化。几何近邻只能作为诊断，不能替代语言模型概率评估。
-
-相关方法见[语言模型评估](../evaluation/language-model-evaluation.md)与[向量表示分析](../evaluation/embedding-geometry.md)。
+NPLM 的历史地位在于打通了「分布式词向量」与「概率语言建模」的统一训练范式 [1]。它未能突破固定窗口对长距离依赖的硬截断，却直接启发了后续专门化的词向量学习方法以及基于循环状态和注意力的深层神经语言模型。
 
 ---
 
 ## 参考文献
 
-- Bengio, Y. et al. (2003). [*A Neural Probabilistic Language Model*](https://jmlr.org/papers/v3/bengio03a.html).
-- Mnih, A., and Hinton, G. E. (2008，NIPS 会议版本；部分书目按次年论文集标为 2009). *A Scalable Hierarchical Distributed Language Model*.
+- [1] [Bengio et al. (2003) · A Neural Probabilistic Language Model](https://jmlr.org/papers/v3/bengio03a.html)：提出神经概率语言模型，首次以端到端方式联合学习词嵌入与固定窗口条件分布。
+- [2] [Morin & Bengio (2005) · Hierarchical Probabilistic Neural Network Language Model](https://proceedings.mlr.press/r5/morin05a.html)：提出基于树形分解的分层 Softmax，将输出层复杂度从 $O(|\mathcal{V}|)$ 降至 $O(\log |\mathcal{V}|)$。
+- [3] [Mnih & Hinton (2008) · A Scalable Hierarchical Distributed Language Model](https://proceedings.neurips.cc/paper/2008/hash/1e056d2b0ebd5c878c550da6ac5d3724-Abstract.html)：利用数据驱动方式自动构建分层词树，进一步提升神经语言模型的大词表训练效率。
