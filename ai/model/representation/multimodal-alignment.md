@@ -1,178 +1,211 @@
-# 多模态对齐：让不同输入共享可比较的表示
+---
+pageClass: cs-article
+---
 
-文本、图像和音频的原始数据结构不同，编码器输出的维度与分布也不同。多模态对齐通过成对数据与共享目标，使相关内容在同一表示空间中接近。它可以服务跨模态检索，也可以为生成模型提供条件 token。
+# 多模态对齐
 
-::: info 符号与约定
-沿用[数学与符号约定](../foundations/math-notation.md)。$I_i,T_i$ 是第 $i$ 对图像与文本，$v_i,t_i$ 是归一化后的模态向量，$S$ 是 batch 内相似度矩阵，$B$ 是 batch 大小，$\tau$ 是温度；$H,W$ 是图像高与宽，$P$ 是 patch 边长，$N$ 是 patch 数量；$Z_v$ 是视觉 token，$g$ 是连接器，$\widetilde{Z}_v$ 是映射到语言模型维度后的视觉 token。
-:::
+图像像素网格、音频波形与离散文本在原始数据结构和统计分布上截然不同。表示层的多模态对齐通过成对跨模态监督，将不同模态的独立编码器投影至同一个可度量的共享向量空间，使语义相关的跨模态内容彼此靠近，从而直接支撑文搜图、图搜文与开放词表零样本分类 [1][2]。
 
 ---
 
-## 双塔对齐
+## 图像 Patch 化
 
-<MultimodalAlignmentExplorer />
-
-以图文对为例，图像编码器和文本编码器分别产生向量：
+在进入共享语义空间之前，连续的二维图像必须先转化为与文本相容的序列单元。视觉 Transformer（ViT，Vision Transformer）将高为 $H$、宽为 $W$、通道数为 $C$ 的输入图像按步长 $P$ 切分为不重叠的正方形图像块（Patch） [3]。当 $H$ 与 $W$ 均可被 $P$ 整除时，得到的 Patch 总数为：
 
 $$
-v_i=\operatorname{norm}(f_{\text{img}}(I_i)),\qquad
-t_i=\operatorname{norm}(f_{\text{text}}(T_i))
+N = \frac{H W}{P^2}
 $$
 
-一个 batch 的相似度矩阵为：
+每个尺寸为 $P \times P \times C$ 的图像块展平为向量后，经可学习的线性投影映射到隐藏维度 $d$，叠加位置编码（并按需拼入一个全局 `[CLS]` 聚合位）送入 Transformer 编码器。
 
-$$
-S_{ij}=\frac{v_i^\top t_j}{\tau}
-$$
+以标准输入 $224 \times 224$ 为例：采用 $P = 16$ 时，序列长度为 $N = 224^2 / 16^2 = 196$（加上 `[CLS]` 为 197 个 Token）；若将块边长缩小一半至 $P = 8$ 以看清微小文字或细粒物体，Patch 数会翻四倍至 $784$，标准自注意力的计算量随之暴增至原来的 $16$ 倍。音频则通常先转为梅尔频谱图再按时间帧或时频块切分。
 
-$\tau>0$ 是对比学习温度，控制 softmax 分布的尖锐程度。
-
-匹配图文位于对角线。对称对比损失同时要求图像找对文本、文本找对图像：
-
-$$
-\mathcal{L}
-=
-\frac{1}{2}
-\left(
-\mathcal{L}_{\text{image}\rightarrow\text{text}}
-+
-\mathcal{L}_{\text{text}\rightarrow\text{image}}
-\right)
-$$
-
-训练完成后，两侧可以独立编码和缓存，因此双塔适合图搜文、文搜图与跨模态聚类。
-
-负样本质量仍是关键。困难负例可以增强属性和关系的区分信号，但不是学习颜色、数量等能力的唯一途径；仍要避免把同一事件的其他相关图像误作负例。
-
-一个 batch 的图文编码会形成 $B\times B$ 相似度矩阵。图像到文本方向对每一行做 softmax，要求第 $i$ 张图找到第 $i$ 段文本；文本到图像方向对每一列做 softmax，要求第 $j$ 段文本找回第 $j$ 张图。对称损失避免只优化其中一个检索方向。
-
-若 batch 中包含「一只红色杯子」和「一只蓝色杯子」两组图文，它们既是彼此的困难负例，也能直接检查模型是否学习颜色属性。若文字只写「杯子」，则两张图都可能与同一句描述相关，把其中一张强制当作负例会制造错误监督。
+**模态切分只完成「格式序列化」，本身不建立任何跨模态语义对应。** 让一张猫的图片与文本「一只猫」落在同一几何方向上，完全依赖后续的跨模态对齐目标。
 
 ---
 
-## 图像怎样进入 Transformer
+## CLIP 对称对比
 
-若 H、W 均可被 P 整除，且使用边长与步长均为 P 的不重叠 patch，数量为：
+### 双向对比目标
 
-$$
-N=\frac{HW}{P^2}
-$$
-
-每个 patch 展平并线性投影为 token，再加位置表示送入 Transformer Encoder。这个步骤把二维信号改写为序列，但不自动完成图文对齐；对齐仍来自配对数据和跨模态目标。
-
-例如 $224\times224$ 图像使用 $16\times16$ patch，会得到：
+CLIP（Contrastive Language-Image Pre-training）采用双塔架构：图像编码器 $f_{\text{img}}$ 与文本编码器 $f_{\text{text}}$ 各自将输入映射为全局向量，并经线性投影与 $L_2$ 归一化落到同一 $d$ 维单位超球面上 [1]：
 
 $$
-N=\frac{224\times224}{16^2}=196
+v_i = \operatorname{norm}\!\bigl(f_{\text{img}}(I_i)\bigr) \in \mathbb{R}^d,
+\qquad
+t_i = \operatorname{norm}\!\bigl(f_{\text{text}}(T_i)\bigr) \in \mathbb{R}^d
 $$
 
-如果加入一个聚合 token，Encoder 输入长度为 197。patch 变小会保留更多局部细节，同时按面积快速增加 token 数与 Attention 成本。
+对包含 $B$ 对图文样本的批次 $\{(I_i, T_i)\}_{i=1}^{B}$，计算所有两两组合的温度缩放余弦相似度矩阵 $S \in \mathbb{R}^{B \times B}$：
 
-音频可以按时间帧或谱图片段编码，视频还要保留时间关系。不同模态的 token 化方式决定了局部结构与计算成本。
+$$
+S_{ij} = \frac{v_i^\top t_j}{\tau}
+$$
+
+其中 $\tau > 0$ 为可学习的温度参数（实现中常直接学习对数尺度 $\log(1/\tau)$ 并设上限防止梯度爆炸）。矩阵对角线 $(i, i)$ 是真实配对，其余 $B^2 - B$ 个非对角元素全部充当批内负例。CLIP 对矩阵同时沿「行」与「列」执行对称交叉熵对比损失 [1]：
+
+$$
+\mathcal{L}_{I \to T} = -\frac{1}{B} \sum_{i=1}^{B} \log \frac{\exp(S_{ii})}{\sum_{j=1}^{B} \exp(S_{ij})},
+\qquad
+\mathcal{L}_{T \to I} = -\frac{1}{B} \sum_{i=1}^{B} \log \frac{\exp(S_{ii})}{\sum_{j=1}^{B} \exp(S_{ji})}
+$$
+
+$$
+\mathcal{L}_{\text{CLIP}} = \frac{1}{2}\left(\mathcal{L}_{I \to T} + \mathcal{L}_{T \to I}\right)
+$$
+
+取 $B = 2$ 的小算例检验：若温度缩放后的相似度矩阵为 $S = \left[\begin{smallmatrix} 2 & 0 \\ 0 & 2 \end{smallmatrix}\right]$，则图像找文本与文本找图像的正确匹配概率均为 $e^2 / (e^2 + 1) \approx 0.881$，对称损失 $\mathcal{L}_{\text{CLIP}} = -\log 0.881 \approx 0.127$。如果编码器发生坍缩把所有图文都映射到同一点（矩阵四个元素全相等），双向概率均退化为 $0.5$，损失升高至 $\log 2 \approx 0.693$——批内负例正是阻止表示坍缩的排斥力。
+
+### 双塔与零样本
+
+对称对比训练完成后，图像塔与文本塔彼此解耦，既可独立离线建库检索，也能直接构造**零样本分类（Zero-shot Classification）**接口：将候选类别名填入自然语言提示模板（如「一张猫的照片」「一张狗的照片」），经文本塔离线编成一组类别原型向量，推理时只需把图像向量与全部类别原型求内积并取最大值，无需为新任务额外训练固定分类头 [1]。
+
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 940 356" role="img" aria-labelledby="mm-t-clip mm-d-clip">
+			<title id="mm-t-clip">CLIP 双塔图文对称对比相似度矩阵与零样本检索接口</title>
+			<desc id="mm-d-clip">左侧图像编码器将三张分块后的图像映射为归一化向量 v1 至 v3，上方文本编码器将三条描述映射为归一化向量 t1 至 t3；中央 3×3 温度缩放相似度矩阵以绿色高亮对角线真实图文配对，灰色表示非对角负例，右侧与底部箭头分别标明沿行执行的图到文 Softmax 与沿列执行的文到图 Softmax 对称损失；最右侧展示推理期利用候选文本模板直接点积完成零样本分类的接口。</desc>
+			<defs>
+				<marker id="mm-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mm-ah-mod" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="mm-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-model" x="238" y="26">TEXT TOWER · 文本编码器 f_text（归一化）</text>
+			<text class="t-kicker t-ok" x="676" y="26">ZERO-SHOT · 零样本推理</text>
+			<line class="ln-soft dash" x1="654" y1="18" x2="654" y2="338"/>
+			<path class="ln-model" d="M296 84 V120" marker-end="url(#mm-ah-mod)"/>
+			<path class="ln-model" d="M388 84 V120" marker-end="url(#mm-ah-mod)"/>
+			<path class="ln-model" d="M480 84 V120" marker-end="url(#mm-ah-mod)"/>
+			<path class="ln-ctx" d="M210 148 H246" marker-end="url(#mm-ah-ctx)"/>
+			<path class="ln-ctx" d="M210 202 H246" marker-end="url(#mm-ah-ctx)"/>
+			<path class="ln-ctx" d="M210 256 H246" marker-end="url(#mm-ah-ctx)"/>
+			<path class="ln-ok" d="M532 148 H566" marker-end="url(#mm-ah-ok)"/>
+			<path class="ln-ok" d="M296 286 V314" marker-end="url(#mm-ah-ok)"/>
+			<rect class="r-model" x="252" y="42" width="88" height="40" rx="6"/><text class="t-xs t-mono t-b t-model" x="296" y="66" text-anchor="middle">t₁ 红杯子</text>
+			<rect class="r-model" x="344" y="42" width="88" height="40" rx="6"/><text class="t-xs t-mono t-b t-model" x="388" y="66" text-anchor="middle">t₂ 蓝杯子</text>
+			<rect class="r-model" x="436" y="42" width="88" height="40" rx="6"/><text class="t-xs t-mono t-b t-model" x="480" y="66" text-anchor="middle">t₃ 黑猫</text>
+			<rect class="zone" x="20" y="102" width="188" height="196" rx="9"/>
+			<text class="t-kicker t-ctx" x="34" y="122">IMAGE TOWER</text>
+			<rect class="r-ctx" x="34" y="132" width="160" height="34" rx="5"/><text class="t-xs t-mono t-b t-ctx" x="114" y="153" text-anchor="middle">v₁ ← Patch(I₁)</text>
+			<rect class="r-ctx" x="34" y="184" width="160" height="34" rx="5"/><text class="t-xs t-mono t-b t-ctx" x="114" y="205" text-anchor="middle">v₂ ← Patch(I₂)</text>
+			<rect class="r-ctx" x="34" y="238" width="160" height="34" rx="5"/><text class="t-xs t-mono t-b t-ctx" x="114" y="259" text-anchor="middle">v₃ ← Patch(I₃)</text>
+			<rect class="r-ok" x="252" y="126" width="88" height="44" rx="5"/><text class="t-xs t-mono t-b t-ok" x="296" y="152" text-anchor="middle">v₁ᵀt₁ / τ</text>
+			<rect class="tok-muted" x="344" y="126" width="88" height="44" rx="5"/><text class="t-xs t-mono t-m" x="388" y="152" text-anchor="middle">v₁ᵀt₂ / τ</text>
+			<rect class="tok-muted" x="436" y="126" width="88" height="44" rx="5"/><text class="t-xs t-mono t-m" x="480" y="152" text-anchor="middle">v₁ᵀt₃ / τ</text>
+			<rect class="tok-muted" x="252" y="180" width="88" height="44" rx="5"/><text class="t-xs t-mono t-m" x="296" y="206" text-anchor="middle">v₂ᵀt₁ / τ</text>
+			<rect class="r-ok" x="344" y="180" width="88" height="44" rx="5"/><text class="t-xs t-mono t-b t-ok" x="388" y="206" text-anchor="middle">v₂ᵀt₂ / τ</text>
+			<rect class="tok-muted" x="436" y="180" width="88" height="44" rx="5"/><text class="t-xs t-mono t-m" x="480" y="206" text-anchor="middle">v₂ᵀt₃ / τ</text>
+			<rect class="tok-muted" x="252" y="234" width="88" height="44" rx="5"/><text class="t-xs t-mono t-m" x="296" y="260" text-anchor="middle">v₃ᵀt₁ / τ</text>
+			<rect class="tok-muted" x="344" y="234" width="88" height="44" rx="5"/><text class="t-xs t-mono t-m" x="388" y="260" text-anchor="middle">v₃ᵀt₂ / τ</text>
+			<rect class="r-ok" x="436" y="234" width="88" height="44" rx="5"/><text class="t-xs t-mono t-b t-ok" x="480" y="260" text-anchor="middle">v₃ᵀt₃ / τ</text>
+			<text class="t-xs t-b t-ok" x="572" y="144">行 Softmax</text>
+			<text class="t-xs t-m" x="572" y="162">L_(I→T)</text>
+			<text class="t-xs t-b t-ok" x="296" y="334" text-anchor="middle">列 Softmax · L_(T→I)</text>
+			<text class="t-xs t-m" x="444" y="334" text-anchor="middle">仅对角线为正例</text>
+			<rect class="r-user" x="676" y="48" width="244" height="62" rx="8"/>
+			<text class="t-xs t-b t-user" x="694" y="70">1. 待测图像 → 单向量 v</text>
+			<text class="t-xs t-m" x="694" y="92">离线编码或实时单次前向</text>
+			<rect class="r-model" x="676" y="128" width="244" height="84" rx="8"/>
+			<text class="t-xs t-b t-model" x="694" y="150">2. 候选类别模板 → {t_c}</text>
+			<text class="t-xs t-m" x="694" y="172">"一张猫的照片" · "一张狗的照片"</text>
+			<text class="t-xs t-m" x="694" y="194">类别集变化即改变相对分母</text>
+			<rect class="r-ok" x="676" y="230" width="244" height="72" rx="8"/>
+			<text class="t-xs t-b t-ok" x="694" y="254">3. argmax_c (vᵀ t_c)</text>
+			<text class="t-xs t-m" x="694" y="276">无需固定分类头 · 仅作检索判别</text>
+			<text class="t-xs t-m" x="694" y="294">不具备逐词图像描述生成能力</text>
+		</svg>
+	</div>
+	<figcaption>示意：CLIP 通过批次相似度矩阵的行列双向 Softmax 对齐图像与文本全局向量，推理时凭候选文本原型点积实现零样本检索与分类。</figcaption>
+</figure>
+
+需要强调的是，零样本分类中由 Softmax 算出的概率（例如 `0.881`）只表示在**当前候选文本集合内**的相对排序，不代表「图中存在某物体的绝对客观概率」；更换提示词模板或增删干扰类别，分母与得分都会随之改变。同时，CLIP 并没有训练语言解码器，其单向量接口无法直接生成自然语言描述。
 
 ---
 
-## 检索空间与生成接口不是一回事
+## SigLIP 逐对损失
 
-双塔通常把每个模态压缩成单个全局向量，适合快速相似度检索。多模态生成模型则需要保留更多局部信息，让语言模型读取一组视觉或音频 token。
+CLIP 的对称 Softmax 存在显著的工程约束：计算每一行与每一列的分母需要知道整个全局批次 $B$ 的所有点积结果。在多机多卡大批量训练（例如 $B = 32\,768$）时，所有设备必须同步汇总全部图像与文本向量，带来沉重的全局通信开销与显存峰值，且小批次下对比信号明显偏弱 [2]。
 
-设视觉编码器输出：
-
-$$
-Z_v\in\mathbb{R}^{N_v\times d_v}
-$$
-
-连接器 $g$ 将其映射到语言模型维度：
+SigLIP（Sigmoid Loss for Language Image Pre-Training）取消跨样本的全局 Softmax 归一化，改为对批次内每一对 $(I_i, T_j)$ 独立执行二分类 Sigmoid 损失 [2]：
 
 $$
-\tilde{Z}_v=g(Z_v)\in\mathbb{R}^{M\times d_{\text{lm}}}
+\mathcal{L}_{\text{SigLIP}} = -\frac{1}{B} \sum_{i=1}^{B} \sum_{j=1}^{B} \log \frac{1}{1 + \exp\!\Bigl(-z_{ij}\bigl(t \cdot v_i^\top t_j + b\bigr)\Bigr)}
 $$
 
-$g$ 可以是线性投影、带查询的压缩模块或交叉注意力层。它需要解决维度、分布和 token 数量的差异。把向量投到同一维度只是接口兼容，不保证细粒度语义已经对齐。
+其中标签 $z_{ij} = +1$ 表示真实配对（$i = j$），$z_{ij} = -1$ 表示负对（$i \ne j$）；$t = \exp(t')$ 为可学习的正温度尺度；$b$ 为可学习的标量偏置项。因为单个批次中负对数量是正对的 $B - 1$ 倍，训练初期把偏置初始化为较大负值（如 $b = -10$），避免海量简单负对在第一步就把梯度彻底淹没 [2]。
 
-### CLIP 学到的不是图像描述生成器
-
-CLIP 的训练把一个 batch 中的配对关系当作分类标签。将上文两个方向展开为：
-
-$$
-\mathcal{L}_{\text{image}\rightarrow\text{text}}
-=-\frac{1}{B}\sum_{i=1}^{B}
-\log\frac{\exp(S_{ii})}{\sum_{j=1}^{B}\exp(S_{ij})}
-$$
-
-$$
-\mathcal{L}_{\text{text}\rightarrow\text{image}}
-=-\frac{1}{B}\sum_{i=1}^{B}
-\log\frac{\exp(S_{ii})}{\sum_{j=1}^{B}\exp(S_{ji})}
-$$
-
-例如两对图文的温度缩放后得分为 $S=\left[\begin{smallmatrix}2&0\\0&2\end{smallmatrix}\right]$，两个方向的正确匹配概率都是 $e^2/(e^2+1)\approx0.881$，平均损失约为 0.127。如果四个得分完全相等，概率为 $1/2$，损失为 $\log2$；仅让所有向量完全重合无法解决配对任务。
-
-这里的 softmax 只在当前候选集合内归一化。概率 0.881 不是「图里有杯子的客观概率」；改变候选文字，就会改变分母和得分解释。
-
-零样本分类时，把类别名写进提示文本，例如「一张猫的照片」和「一张狗的照片」，分别编码，再用图像与候选文本的相似度选类别。训练时没有为每个下游数据集单独训练固定分类头，这是 CLIP 迁移接口的关键；但类别描述、提示模板、数据域和类别集合仍会影响结果。
-
-CLIP 原论文比较不同视觉主干、规模与多种下游数据集的迁移，展示自然语言监督的可迁移性。它没有通过下一词损失训练描述解码器，因此仅有 CLIP 编码器不能直接逐词生成图像说明。其零样本分类结果也不能直接当作视觉问答、计数或空间推理的证据。
-
-### 从共享空间到语言模型条件：不同连接器改了什么
-
-| 路线 | 输入到语言模型的接口 | 学习问题 | 代价与边界 |
-| --- | --- | --- | --- |
-| CLIP 双塔 | 不进入生成器，比较全局向量 | 匹配图文对 | 便于缓存和检索，丢失部分局部细节 |
-| 线性或 MLP 投影 | 视觉 token 映射后与文本 token 组合 | 使视觉特征可被语言模型使用 | 接口简单，但视觉 token 数仍占上下文与计算 |
-| BLIP-2 Q-Former | 可学习 query 从视觉特征提取一组输出 | 在冻结视觉编码器与语言模型间建立桥接 | 控制接口 token 数，同时引入信息压缩瓶颈 |
-| Flamingo | Perceiver Resampler 后经插入的 Cross-Attention 读取 | 让冻结语言主干按条件使用视觉信息 | 需专门的交叉注意力结构，不是简单拼接前缀 |
-
-这些路线并非所有步骤依次发生的单线演进。CLIP 主要定义检索空间，BLIP-2 和 Flamingo 主要解决如何接入生成器，线性/MLP 路线则展示较直接的视觉指令适配接口。选择应围绕保留多少空间细节、固定哪些预训练组件、允许多少视觉 token 和训练数据。
-
-常见训练顺序是先固定大部分单模态编码器、训练连接器建立基本对应，再按任务需要联合微调部分或全部组件。冻结策略取决于数据规模与保持原能力的要求，不是结构定义的一部分。
-
-BLIP-2 的两阶段不能仅概括为「训练一个投影层」：第一阶段让 Q-Former 与冻结视觉编码器配合，结合图文对比、匹配和图像条件文本生成目标学习视觉—语言表示；第二阶段把 query 输出接到冻结语言模型，用语言生成信号学习接口。冻结语言模型参数不代表切断输入梯度；梯度仍需要穿过语言模型回到连接器。
-
-跨模态生成的训练和推理可以沿同一数据流理解：
-
-```mermaid
-flowchart LR
-	I["图像或音频"] --> VE["模态编码器"]
-	VE --> Z["局部模态 token"]
-	Z --> C["连接器 / Cross-Attention"]
-	T["文本前缀"] --> LM["语言模型"]
-	C --> LM
-	LM --> O["下一文本 token"]
-```
-
-对自回归条件生成，训练时由真实文本前缀预测下一 token，梯度是否更新模态编码器、连接器和语言模型取决于冻结策略。前缀拼接接口在推理时先编码模态输入，把条件 token 纳入语言模型 Prefill，再逐 token Decode；Cross-Attention 接口则把视觉状态作为独立可读取的 memory。模态特征通常在一次回答中复用，不必每生成一个词都重新运行视觉编码器。
-
-跨模态检索则不同：图像向量与文本向量分别离线或在线编码，直接比较相似度，不进入语言模型生成循环。二者可能共享视觉主干，但输出粒度和训练目标不能混用。
+| 对比维度 | CLIP（对称 Softmax） [1] | SigLIP（逐对 Sigmoid） [2] |
+| --- | --- | --- |
+| **归一化范围** | 整行与整列全局 Softmax 耦合 | 每对 $(i, j)$ 独立二分类，无全局分母 |
+| **分布式通信** | 需跨设备汇总大矩阵计算双向分母 | 可按分块流水线轮转计算局部块损失，显存与通信更省 |
+| **批次大小敏感度** | 依赖大批量（如 32k）维持充足负例密度 | 在较小批次下表现稳健，且更易平滑扩展到超大批量 |
+| **关键稳定项** | 可学习温度上限截断 | 负初值偏置 $b$ 抵消正负样本严重不平衡 |
 
 ---
 
-## 对齐失败怎样表现
+## 跨模态检索边界
 
-多模态系统常见的失败是只学到捷径，而非完全不相关：
+### 模态间隙现象
 
-- 依赖图像中的文字或水印，而非视觉内容；
-- 能判断主体类别，却混淆数量、空间关系和属性；
-- 训练数据中的共同偏差被映射成错误关联；
-- 长尾模态或低资源语言被主流数据分布淹没；
-- 检索向量表现良好，但生成连接器丢失局部细节。
+即使对比学习充分收敛，图像向量与文本向量也**不会重合在超球面的同一块区域**。Liang 等人发现并量化了多模态对比空间中普遍存在的**模态间隙（Modality Gap）**：图像嵌入与文本嵌入各自聚集在单位超球面上彼此分离的两个狭窄圆锥内 [4]。这一现象由深度网络初始化时的天然圆锥分布与对比目标低温优化共同稳固。
 
-评估应按方向分别报告 image-to-text 与 text-to-image 检索，并加入组合属性、关系、否定和分布外样本。生成系统还需检查视觉依据是否真正支持回答，不能只看语言流畅度。
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 900 280" role="img" aria-labelledby="mm-t-gap mm-d-gap">
+			<title id="mm-t-gap">单位超球面上的模态间隙与跨模态相对角度对齐示意</title>
+			<desc id="mm-d-gap">左侧在单位圆弧切面上绘制出图像向量簇（左上方雾蓝锥区）与文本向量簇（右上方薰衣草紫锥区），两簇之间存在明显的空白模态间隙 Δ；配对的 v1 与 t1、v2 与 t2 跨越间隙保持相对角度顺序对应，右侧对比卡片点明该现象导致同模态内积普遍高于跨模态内积，从而影响检索阈值标定与混合索引。</desc>
+			<rect class="zone" x="16" y="16" width="516" height="248" rx="10"/>
+			<text class="t-kicker t-ctx" x="34" y="40">UNIT HYPERSPHERE · 图像锥与文本锥彼此分离</text>
+			<path class="ln-soft dash" d="M84 226 A190 190 0 0 1 464 226"/>
+			<circle class="f-mut" cx="274" cy="226" r="3.5"/>
+			<text class="t-xs t-m" x="274" y="246" text-anchor="middle">原点 O（半径 = 1）</text>
+			<path class="r-ctx" d="M274 226 L108 134 A190 190 0 0 1 196 54 Z" opacity="0.55"/>
+			<path class="r-model" d="M274 226 L352 54 A190 190 0 0 1 440 134 Z" opacity="0.55"/>
+			<path class="ln-ok dash" d="M138 100 Q274 34 410 100"/>
+			<path class="ln-ok dash" d="M174 68 Q274 16 374 68"/>
+			<circle class="f-in" cx="138" cy="100" r="5"/>
+			<circle class="f-in" cx="174" cy="68" r="5"/>
+			<circle class="f-model" cx="410" cy="100" r="5"/>
+			<circle class="f-model" cx="374" cy="68" r="5"/>
+			<text class="t-xs t-mono t-b t-ctx" x="116" y="96" text-anchor="end">v₁</text>
+			<text class="t-xs t-mono t-b t-ctx" x="154" y="64" text-anchor="end">v₂</text>
+			<text class="t-xs t-mono t-b t-model" x="424" y="96">t₁</text>
+			<text class="t-xs t-mono t-b t-model" x="388" y="64">t₂</text>
+			<text class="t-xs t-b t-ctx" x="122" y="176" text-anchor="middle">图像锥区</text>
+			<text class="t-xs t-b t-model" x="426" y="176" text-anchor="middle">文本锥区</text>
+			<rect class="r-wn" x="228" y="102" width="92" height="32" rx="6"/>
+			<text class="t-xs t-b t-wn" x="274" y="122" text-anchor="middle">模态间隙 Δ</text>
+			<rect class="r-ok" x="556" y="24" width="328" height="104" rx="9"/>
+			<text class="t-s t-b t-ok" x="574" y="50">单向跨模态检索为何仍有效？</text>
+			<text class="t-xs t-m" x="574" y="74">对比损失只要求配对 v₁·t₁ 高于非配对 v₁·t₂</text>
+			<text class="t-xs t-m" x="574" y="94">即使跨过间隙 Δ，相对排序依然准确</text>
+			<text class="t-xs t-ok" x="574" y="114">典型跨模态余弦集中在 0.25–0.35 区间</text>
+			<rect class="r-bd-soft" x="556" y="144" width="328" height="114" rx="9"/>
+			<text class="t-s t-b t-bd" x="574" y="170">工程落地时的直接陷阱</text>
+			<text class="t-xs t-m" x="574" y="194">• 不可套用单模态检索的 0.7 相似度硬阈值</text>
+			<text class="t-xs t-m" x="574" y="216">• 图文混放同一索引时，同模态近邻会压倒跨模态</text>
+			<text class="t-xs t-m" x="574" y="238">• 须分模态建库或校准模态中心偏移量</text>
+		</svg>
+	</div>
+	<figcaption>示意：对比对齐后的图像与文本向量仍分居超球面上彼此隔离的两个锥区，跨模态排序有效但绝对余弦值显著低于同模态相似度。</figcaption>
+</figure>
 
-对「图中有几个红杯子」答错，可以沿三层定位：图像缩放是否让小物体不可见；编码器与连接器是否在压缩中丢掉了数量信息；语言模型是否忽略视觉条件而套用了常见答案。比较原图、遮挡图和替换图的输出是诊断思路，但遮挡也会制造分布偏移，不能仅凭一次输出变化断言某个 patch 就是原因。
+模态间隙带来两条直接的工程约束：第一，图文匹配的典型余弦得分（常见在 $0.25\text{–}0.35$ 左右）远低于文本到文本的匹配得分，不能把单模态的相似度过滤阈值硬套到跨模态检索；第二，若把图像向量和文本向量混写入同一张向量索引，查询图像时排在最前的几乎全是其他图像而非对应文本，系统必须按模态分表检索或显式消除模态中心偏移 [4]。
 
----
+### 组合失效与边界
 
-## 与相邻主题的关系
+将整张图像压缩进单个全局向量，赋予了双塔极高的检索吞吐，也划定了其语义表达的硬天花板：
 
-[Embedding](./embedding.md)提供连续表示与相似度的基础；[文本嵌入](./text-embedding.md)解释单模态对比学习与双编码器；[向量检索](./vector-retrieval.md)负责对齐向量的部署。Transformer 只提供编码主干，跨模态训练目标和连接器才定义模态间如何交换信息。
+- **词袋化与组合绑定失效（Bag-of-Words Failure）**：对比预训练中，大量随机负例只需凭粗粒度主体类别（「猫」与「汽车」）即可轻松区分，导致编码器倾向于捕捉物体集合而忽略属性绑定与空间关系 [5]。面对「红杯子旁边的蓝盒子」与「蓝杯子旁边的红盒子」，或者主宾语互换的场景，标准双塔的分辨力往往接近随机猜测，需要借助组合难负例微调才能缓解 [5]。
+- **文字捷径与计数盲区**：图像中出现印刷体文字或水印时，模型容易走光学字符识别（OCR）捷径而非理解视觉场景；涉及精确计数、微小目标与多步空间推理时，全局池化向量早已把局部坐标信息压平。
+- **检索表示与生成条件的接口边界**：双塔产出的是单条全局向量，专职跨模态召回与零样本分类；而需要看图问答或逐词描述的视觉语言生成模型，则会跳过全局池化，将视觉编码器输出的空间 Patch 序列经连接器投影为一组视觉 Token 送入语言模型解码器。两条路线往往共享同一视觉主干，但输出粒度与训练目标截然不同，不可混用。
 
 ---
 
 ## 参考文献
 
-- Radford, A. et al. (2021). [*Learning Transferable Visual Models From Natural Language Supervision*](https://proceedings.mlr.press/v139/radford21a.html). 对称对比训练与零样本分类接口；迁移结论需结合其任务与提示配置。
-- Dosovitskiy, A. et al. (2021). [*An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale*](https://arxiv.org/abs/2010.11929). Patch 序列和视觉 Transformer；该表示步骤本身不是跨模态监督。
-- Alayrac, J.-B. et al. (2022). [*Flamingo: a Visual Language Model for Few-Shot Learning*](https://arxiv.org/abs/2204.14198). Resampler、Gated Cross-Attention 与交错图文条件。
-- Li, J. et al. (2023). [*BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models*](https://proceedings.mlr.press/v202/li23q.html). Q-Former、两阶段目标与冻结组件的桥接。
-- Liu, H. et al. (2023). [*Visual Instruction Tuning*](https://arxiv.org/abs/2304.08485). 原始 LLaVA 的视觉投影与视觉指令微调，不代表所有后续连接器版本。
+- [1] [Radford et al. (2021) · Learning Transferable Visual Models From Natural Language Supervision](https://proceedings.mlr.press/v139/radford21a.html)：提出 CLIP 双塔对称对比学习与自然语言提示驱动的零样本分类接口。
+- [2] [Zhai et al. (2023) · Sigmoid Loss for Language Image Pre-Training](https://arxiv.org/abs/2303.15343)：用逐对 Sigmoid 二分类损失替代全局 Softmax，解除跨设备全局归一化耦合并提升中小批量稳定性。
+- [3] [Dosovitskiy et al. (2021) · An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929)：提出 ViT 图像 Patch 切分与线性投影范式，使二维图像以序列形态进入 Transformer 编码器。
+- [4] [Liang et al. (2022) · Mind the Gap: Understanding the Modality Gap in Multi-modal Contrastive Representation Learning](https://arxiv.org/abs/2203.02053)：揭示并量化多模态对比空间中图像与文本嵌入分离的模态间隙现象及其成因。
+- [5] [Yuksekgonul et al. (2023) · When and Why Vision-Language Models Behave like Bags-of-Words, and What to Do About It?](https://arxiv.org/abs/2210.01936)：构建 ARO 基准实证双塔对比模型在关系、属性绑定与词序上的词袋化失效。
