@@ -6,14 +6,7 @@
 
 ## 一、全站架构与文档边界
 
-全站基于精简 VitePress 构建（仅保留 `vitepress`、`katex`、`markdown-it-texmath` 三个依赖），划分为六个主题域：
-
-- `ai/`：Model、Infra 与 Agent 三层体系（已定稿的全站标杆；构造案例类可参照 `ai/agent/prompt-engineering.md`，架构光谱与机理类可参照 `ai/agent/paradigms.md`、`ai/infra/mini-transformer-and-kv-cache.md`、`ai/model/mechanism/attention.md`）。
-- `fundamentals/`：操作系统、计算机网络、编译与链接、数据结构与算法、缓存与通用基础。
-- `language/`：编程语言运行时、类型系统、控制流与标准库（当前以 Go 为主）。
-- `middleware/`：Redis、MySQL、消息队列、MongoDB 与 ZooKeeper。
-- `distributed/`：分布式理论、共识协议、锁、分片、ID 与调度。
-- `system_design/`：可扩展架构方法论、高可用与安全机制、核心组件（如规则引擎）与业务专题。
+全站基于精简 VitePress 构建（仅保留 `vitepress`、`katex`、`markdown-it-texmath` 三个依赖）。顶层主题域与阅读顺序随知识演进持续调整，**统一以 `.vitepress/config.mts` 中的显式中文侧边栏为唯一事实来源**，不在本文件写死分区清单；现阶段风格标杆可参照已定稿的 `ai/` 专题（构造案例类看 `ai/agent/prompt-engineering.md`，架构光谱与机理类看 `ai/agent/paradigms.md`、`ai/infra/mini-transformer-and-kv-cache.md`、`ai/model/mechanism/attention.md`）。
 
 目录与篇幅边界遵循四条铁律：
 
