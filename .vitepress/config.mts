@@ -1,5 +1,3 @@
-import { existsSync, readdirSync } from 'node:fs'
-import path from 'node:path'
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import texmath from 'markdown-it-texmath'
 import katex from 'katex'
@@ -8,97 +6,6 @@ import { installCodexMarkdown } from './markdown/codex-markdown'
 import { csThemeInlineScript } from './theme/theme-registry'
 
 const repoName = 'computer-science'
-
-const sectionMeta = [
-	{ key: 'ai', text: 'AI', link: '/ai/model/foundations/math-notation' },
-	{ key: 'fundamentals', text: '基础', link: '/fundamentals/README' },
-	{ key: 'language', text: '语言', link: '/language/golang/README' },
-	{ key: 'middleware', text: '中间件', link: '/middleware/redis/redis' },
-	{ key: 'distributed', text: '分布式', link: '/distributed/theory' },
-	{ key: 'system_design', text: '系统设计', link: '/system_design/README' },
-	{ key: 'design_patterns', text: '设计模式', link: '/design_patterns/CreationalPatterns' }
-] as const
-
-function shouldIgnoreFile(relativeDir: string, fileName: string) {
-	if (fileName === 'AGENTS.md') {
-		return true
-	}
-
-	return relativeDir === '' && (fileName === 'README.md' || fileName === 'CONTRIBUTING.md')
-}
-
-function sortEntries(left: string, right: string) {
-	const leftIsDir = existsSync(path.join(process.cwd(), left)) && !path.extname(left)
-	const rightIsDir = existsSync(path.join(process.cwd(), right)) && !path.extname(right)
-
-	if (leftIsDir !== rightIsDir) {
-		return leftIsDir ? -1 : 1
-	}
-
-	return left.localeCompare(right, 'zh-CN')
-}
-
-function formatText(name: string) {
-	return name
-		.replace(/\.md$/i, '')
-		.replace(/[-_]/g, ' ')
-}
-
-function normalizeLink(relativePath: string) {
-	const normalized = relativePath.split(path.sep).join('/')
-	const withoutExtension = normalized.replace(/\.md$/i, '')
-
-	if (withoutExtension === 'index') {
-		return '/'
-	}
-
-	if (withoutExtension.endsWith('/index')) {
-		return `/${withoutExtension.replace(/\/(README|index)$/i, '')}/`
-	}
-
-	return `/${withoutExtension}`
-}
-
-function buildItems(relativeDir: string, depth = 0): DefaultTheme.SidebarItem[] {
-	const absoluteDir = path.join(process.cwd(), relativeDir)
-	const entries = readdirSync(absoluteDir, { withFileTypes: true })
-		.filter((entry) => !entry.name.startsWith('.'))
-		.filter((entry) => {
-			if (entry.isDirectory()) {
-				return true
-			}
-
-			return entry.name.endsWith('.md') && !shouldIgnoreFile(relativeDir, entry.name)
-		})
-		.sort((left, right) => sortEntries(path.join(relativeDir, left.name), path.join(relativeDir, right.name)))
-
-	const items: DefaultTheme.SidebarItem[] = []
-
-	for (const entry of entries) {
-		const nextRelativePath = path.join(relativeDir, entry.name)
-
-		if (entry.isDirectory()) {
-			const children = buildItems(nextRelativePath, depth + 1)
-
-			if (children.length > 0) {
-				items.push({
-					text: formatText(entry.name),
-					collapsed: depth >= 1,
-					items: children
-				})
-			}
-
-			continue
-		}
-
-		items.push({
-			text: formatText(entry.name),
-			link: normalizeLink(nextRelativePath)
-		})
-	}
-
-	return items
-}
 
 function installBracketMathBlock(md: {
 	core: {
@@ -315,15 +222,223 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 	]
 }
 
+const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '操作系统',
+		collapsed: false,
+		items: [
+			{ text: '程序的内存布局', link: '/fundamentals/os/memory_layout' },
+			{ text: '从进程启动到 main', link: '/fundamentals/os/process_startup_to_main' },
+			{ text: '网络 I/O 与零拷贝', link: '/fundamentals/os/network' }
+		]
+	},
+	{
+		text: '计算机网络',
+		collapsed: false,
+		items: [
+			{ text: '网络分层模型', link: '/fundamentals/network/network' },
+			{ text: 'IP 协议', link: '/fundamentals/network/ip' },
+			{ text: 'TCP 协议', link: '/fundamentals/network/tcp' },
+			{ text: 'HTTP 与 HTTPS', link: '/fundamentals/network/http' },
+			{ text: '消息推送机制', link: '/fundamentals/network/push_message' },
+			{ text: 'Thrift RPC', link: '/fundamentals/network/rpc/thrift' }
+		]
+	},
+	{
+		text: '编译与链接',
+		collapsed: false,
+		items: [
+			{ text: '编译与链接路线', link: '/fundamentals/compilation' },
+			{ text: '经典编译流水线', link: '/fundamentals/compiler/classic-pipeline' },
+			{ text: '编译器前端', link: '/fundamentals/compiler/frontend' },
+			{ text: '中间表示、优化与后端', link: '/fundamentals/compiler/intermediate-and-backend' },
+			{ text: '链接', link: '/fundamentals/compiler/linking' },
+			{ text: '虚拟机、JIT 与运行时', link: '/fundamentals/compiler/vm-jit-runtime' },
+			{ text: '语言编译运行取舍', link: '/fundamentals/compiler/language-runtime-tradeoffs' }
+		]
+	},
+	{
+		text: '数据结构与算法',
+		collapsed: false,
+		items: [
+			{ text: '布隆过滤器', link: '/fundamentals/data_structures/bloom_filter' },
+			{ text: 'Trie 前缀树', link: '/fundamentals/data_structures/trie' },
+			{ text: 'TopK 问题', link: '/fundamentals/algorithms/topk' },
+			{ text: 'Round Robin 调度', link: '/fundamentals/algorithms/round_robin' },
+			{ text: '红包拆分算法', link: '/fundamentals/algorithms/red_packet_split' },
+			{ text: 'Rete 算法', link: '/fundamentals/algorithms/rete' }
+		]
+	},
+	{
+		text: '通用基础',
+		collapsed: false,
+		items: [
+			{ text: '缓存原理与一致性', link: '/fundamentals/cache' },
+			{ text: '字符编码', link: '/fundamentals/character_encoding' },
+			{ text: '正则表达式', link: '/fundamentals/regular' }
+		]
+	}
+]
+
+const languageSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '运行时与编译',
+		collapsed: false,
+		items: [
+			{ text: 'GMP 调度模型', link: '/language/golang/runtime/gmp' },
+			{ text: '垃圾回收（GC）', link: '/language/golang/runtime/gc' },
+			{ text: '编译过程', link: '/language/golang/others/compile' },
+			{ text: '函数调用约定', link: '/language/golang/others/function' }
+		]
+	},
+	{
+		text: '类型与数据结构',
+		collapsed: false,
+		items: [
+			{ text: '基础类型', link: '/language/golang/type/base' },
+			{ text: '数组与切片', link: '/language/golang/type/array & slice' },
+			{ text: '字符串', link: '/language/golang/type/string' },
+			{ text: '哈希表（Map）', link: '/language/golang/type/map' },
+			{ text: 'Channel', link: '/language/golang/type/channel' }
+		]
+	},
+	{
+		text: '控制流',
+		collapsed: false,
+		items: [
+			{ text: 'Defer', link: '/language/golang/control_flow/defer' },
+			{ text: 'Panic 与 Recover', link: '/language/golang/control_flow/panic & recover' },
+			{ text: 'For-Range', link: '/language/golang/control_flow/for-range' },
+			{ text: 'Select', link: '/language/golang/control_flow/select' }
+		]
+	},
+	{
+		text: '标准库与并发',
+		collapsed: false,
+		items: [
+			{ text: 'Context', link: '/language/golang/package/context' },
+			{ text: 'Sync 同步原语', link: '/language/golang/package/sync' }
+		]
+	}
+]
+
+const middlewareSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: 'Redis',
+		collapsed: false,
+		items: [
+			{ text: '概览', link: '/middleware/redis/redis' },
+			{ text: '数据结构', link: '/middleware/redis/data_type' },
+			{ text: '线程模型', link: '/middleware/redis/thread_model' },
+			{ text: '持久化', link: '/middleware/redis/persistence' },
+			{ text: '过期与淘汰算法', link: '/middleware/redis/expiration_algorithm' },
+			{ text: '主从复制', link: '/middleware/redis/replication' },
+			{ text: '哨兵（Sentinel）', link: '/middleware/redis/sentinel' },
+			{ text: '集群（Cluster）', link: '/middleware/redis/cluster' }
+		]
+	},
+	{
+		text: 'MySQL',
+		collapsed: false,
+		items: [
+			{ text: '执行架构', link: '/middleware/mysql/execution' },
+			{ text: '存储引擎', link: '/middleware/mysql/storage' },
+			{ text: '索引原理', link: '/middleware/mysql/' },
+			{ text: '事务与锁', link: '/middleware/mysql/transaction' },
+			{ text: '日志系统', link: '/middleware/mysql/log' },
+			{ text: '主从复制', link: '/middleware/mysql/replication' },
+			{ text: '分库分表', link: '/middleware/mysql/sharding' }
+		]
+	},
+	{
+		text: '消息队列',
+		collapsed: false,
+		items: [
+			{ text: '消息队列概览', link: '/middleware/mq/mq' },
+			{ text: 'Kafka', link: '/middleware/mq/kafka' },
+			{ text: 'RocketMQ', link: '/middleware/mq/rocketMQ' }
+		]
+	},
+	{
+		text: '文档与协调服务',
+		collapsed: false,
+		items: [
+			{ text: 'MongoDB', link: '/middleware/mongodb' },
+			{ text: 'ZooKeeper', link: '/middleware/zookeeper' }
+		]
+	}
+]
+
+const distributedSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '理论与共识',
+		collapsed: false,
+		items: [
+			{ text: '分布式理论', link: '/distributed/theory' },
+			{ text: '分布式协议', link: '/distributed/protocol' }
+		]
+	},
+	{
+		text: '分布式基础设施',
+		collapsed: false,
+		items: [
+			{ text: '分布式锁', link: '/distributed/lock' },
+			{ text: 'Redis 分布式锁', link: '/distributed/lock_redis' },
+			{ text: '分布式 ID', link: '/distributed/id' },
+			{ text: '数据分片', link: '/distributed/data_sharding' },
+			{ text: '分布式调度', link: '/distributed/scheduler' }
+		]
+	}
+]
+
+const systemDesignSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '方法论',
+		collapsed: false,
+		items: [
+			{ text: '设计可扩展分布式系统的方法论', link: '/system_design/scalable-distributed-systems' }
+		]
+	},
+	{
+		text: '通用机制',
+		collapsed: false,
+		items: [
+			{ text: '负载均衡', link: '/system_design/base/high_availability/load_balancing' },
+			{ text: '限流', link: '/system_design/base/high_availability/rate_limiting' },
+			{ text: '熔断', link: '/system_design/base/high_availability/circuit_breaker' },
+			{ text: '降级', link: '/system_design/base/high_availability/degradation' },
+			{ text: '幂等性', link: '/system_design/base/idempotence' },
+			{ text: '微服务治理', link: '/system_design/base/microservices' },
+			{ text: '认证（Authentication）', link: '/system_design/base/security/authentication' },
+			{ text: '授权（Authorization）', link: '/system_design/base/security/authorization' }
+		]
+	},
+	{
+		text: '核心组件',
+		collapsed: false,
+		items: [
+			{ text: '规则引擎', link: '/system_design/components/rule_engine/rule_engine' },
+			{ text: 'Rete 工程化落地', link: '/system_design/components/rule_engine/rete' }
+		]
+	},
+	{
+		text: '业务专题',
+		collapsed: false,
+		items: [
+			{ text: '营销系统', link: '/system_design/scenarios/marketing/marketing_system' }
+		]
+	}
+]
+
 const sidebar: DefaultTheme.SidebarMulti = {
 	'/ai/model/': buildAiSidebar('model'),
 	'/ai/infra/': buildAiSidebar('infra'),
 	'/ai/agent/': buildAiSidebar('agent'),
-	...Object.fromEntries(
-		sectionMeta
-			.filter(({ key }) => key !== 'ai')
-			.map(({ key }) => [`/${key}/`, buildItems(key)])
-	)
+	'/fundamentals/': fundamentalsSidebar,
+	'/language/': languageSidebar,
+	'/middleware/': middlewareSidebar,
+	'/distributed/': distributedSidebar,
+	'/system_design/': systemDesignSidebar
 }
 
 const navItems: DefaultTheme.NavItem[] = [
@@ -362,7 +477,7 @@ const navItems: DefaultTheme.NavItem[] = [
 		activeMatch: '^/middleware/',
 		items: [
 			{ text: 'Redis', link: '/middleware/redis/redis' },
-			{ text: 'MySQL', link: '/middleware/mysql/mysql' },
+			{ text: 'MySQL', link: '/middleware/mysql/execution' },
 			{ text: '消息队列', link: '/middleware/mq/mq' },
 			{ text: 'MongoDB', link: '/middleware/mongodb' },
 			{ text: 'ZooKeeper', link: '/middleware/zookeeper' }
@@ -384,17 +499,11 @@ const navItems: DefaultTheme.NavItem[] = [
 		text: '系统设计',
 		activeMatch: '^/system_design/',
 		items: [
-			{ text: '学习路线', link: '/system_design/learning_map' },
-			{ text: '基础架构', link: '/system_design/base/TOPICS' },
-			{ text: '核心组件', link: '/system_design/components/cache_component/cache_component' },
-			{ text: '业务场景', link: '/system_design/scenarios/TOPICS' },
-			{ text: '工程治理', link: '/system_design/governance/TOPICS' }
+			{ text: '方法论', link: '/system_design/scalable-distributed-systems' },
+			{ text: '高可用与安全', link: '/system_design/base/high_availability/load_balancing' },
+			{ text: '规则引擎', link: '/system_design/components/rule_engine/rule_engine' },
+			{ text: '营销系统', link: '/system_design/scenarios/marketing/marketing_system' }
 		]
-	},
-	{
-		text: '设计模式',
-		link: '/design_patterns/CreationalPatterns',
-		activeMatch: '^/design_patterns/'
 	}
 ]
 
@@ -408,12 +517,20 @@ export default withMermaid(
 		cleanUrls: true,
 		// 首屏同步写入 data-cs-theme，避免默认主题先绘制一帧再切换造成闪烁
 		head: [['script', {}, csThemeInlineScript]],
+		// 全站正文默认启用与 AI 专题一致的 cs-article 版头与排版框架
+		transformPageData(pageData) {
+			if (pageData.frontmatter.layout !== 'page' && !pageData.frontmatter.pageClass) {
+				pageData.frontmatter.pageClass = 'cs-article'
+			}
+		},
 		srcExclude: [
 			'**/AGENTS.md',
 			// 面向贡献者的工程文档，与 CONTRIBUTING.md 同类，不作为站点页面构建
 			'docs/**',
-			// 独立可运行的实验代码目录，保留同仓维护但不纳入文档站点构建
-			'ai/infra/labs/**'
+			'reviews/**',
+			// 独立可运行的实验与示例代码目录，保留同仓维护但不纳入文档站点构建
+			'ai/infra/labs/**',
+			'system_design/components/rule_engine/src/**'
 		],
 		ignoreDeadLinks: [
 			/^https?:\/\//

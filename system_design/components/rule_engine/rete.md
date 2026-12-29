@@ -58,4 +58,4 @@
 
 - 规则引擎总体设计：[`rule_engine.md`](./rule_engine.md)
 - Rete 基础算法：[`fundamentals/algorithms/rete.md`](../../../fundamentals/algorithms/rete.md)
-- 示例代码索引：[`src/TOPICS.md`](./src/TOPICS.md)
+- 示例代码目录：`src/`（核心实现见 `src/rete_engine.go`）

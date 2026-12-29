@@ -22,4 +22,4 @@
 ## 边界说明
 
 - 本目录关注基础原理与通识知识。
-- 系统设计中的通用机制，请参考 [`system_design/base/TOPICS.md`](../system_design/base/TOPICS.md)。
+- 系统设计中的通用机制与方法论，请参考 [`system_design/scalable-distributed-systems.md`](../system_design/scalable-distributed-systems.md)。

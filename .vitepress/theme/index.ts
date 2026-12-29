@@ -1,14 +1,10 @@
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
-import { defineAsyncComponent, h, type Component } from 'vue'
+import { h } from 'vue'
 import 'katex/dist/katex.min.css'
 import 'markdown-it-texmath/css/texmath.css'
 import './styles/index.css'
 import ThemeSwitch from './system/ThemeSwitch.vue'
-
-// components/ 下的组件按需异步注册，供 Markdown 直接书写标签使用；
-// system/ 下的站点外壳组件不进入这个注册表，避免被重复打包。
-const componentModules = import.meta.glob<{ default: Component }>('./components/*.vue')
 
 // 模块加载早于 VitePress router 注册全局捕获监听，可先拦截同页目录与引用角标点击，
 // 让 VitePress router 见 defaultPrevented 自动退让，避免其强制瞬移覆盖平滑滚动。
@@ -111,15 +107,6 @@ export default {
 	}),
 	enhanceApp(context) {
 		DefaultTheme.enhanceApp?.(context)
-		const { app } = context
-
-		for (const [componentPath, loader] of Object.entries(componentModules)) {
-			const componentName = componentPath.split('/').at(-1)?.replace(/\.vue$/, '')
-
-			if (componentName) {
-				app.component(componentName, defineAsyncComponent(async () => (await loader()).default))
-			}
-		}
 
 		// 顶栏下拉菜单：桌面端悬停展开子菜单，直接点击一级标题本身则跳转到该模块第一项；
 		// 无 hover 的触屏端首次点击先展开，菜单已展开时再点跳转。

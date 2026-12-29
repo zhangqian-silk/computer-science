@@ -40,11 +40,11 @@
   - **列表**：有序／无序列表自动渲染为与首行汉字严格居中对齐的弱化数字（`1.` `2.`）与 5px 圆点；不使用卡片网格或带底色／方框的装饰性编号（历史类 `.cs-line-table`、`ol.cs-steps` 仅保留兼容旧稿，新稿不再使用）。
   - **引用角标**：自动将 `[N]` 转为可点击上标，配合 `.vitepress/theme/index.ts` 实现站内点击高亮与记住原阅读位置一键回跳。
 - **长文静态原语与多角色语义轻彩 SVG**：
-  - `.vitepress/theme/styles/components/article.css` 提供的所有 `.cs-*` 静态原语（`figure.cs-fig`、`.cs-pair` 正反对照、`.cs-spec` 规格拆解、`.cs-annot` 语义标注）均在 `.VPDoc .vp-doc` 全局生效，全站任意文档可直接复用；仅需启用大号衬线标题与导语节奏时，在 frontmatter 声明 `pageClass: cs-article`。不在单篇内联大段 `<style>`，不主动新增 Vue 交互组件或 JS 状态。
+  - `.vitepress/theme/styles/components/article.css` 提供的所有 `.cs-*` 静态原语（`figure.cs-fig`、`.cs-pair` 正反对照、`.cs-spec` 规格拆解、`.cs-annot` 语义标注）均在 `.VPDoc .vp-doc` 全局生效，且全站正文默认统一启用 `pageClass: cs-article` 的衬线标题与导语节奏，任意文档无需额外配置即可直接复用。不在单篇内联大段 `<style>`，不新增自定义 Vue 交互组件或 JS 状态。
   - 内联 SVG 以 **ByteByteGo 清晰架构物象 × 3Blue1Brown 具象机理可视化** 为风格基准（用行业共识物象与具体协议载荷画清边界与流向，把概率分布、增长磁带、截断切面、沙箱隔离与水位曲线等内部机理具象呈现，保留针对具体概念的构图创造性，摒弃「满屏同质方框套文字」的标准化流程图）；单图严守复杂度预算（核心视觉单元 ≤ 9、连线 ≤ 12），画布依内容自然伸缩（宽 800–960px，模块间留足呼吸通道）。
   - **多角色语义轻彩配色**：站点内置 7 套可切换主题 × 浅/深色（默认 `parchment` 宣纸暖纸矿石多色，并内置 `pastel` 粉彩、`slate` 冷灰、`ocean` 深海、`graphite` 石墨、`sunset` 暮色、`blueprint` 蓝图）。SVG 统一消费角色原语类（`.r-user` 用户/入口、`.r-ctx`/`.r-ctx-hi` 上下文/存储、`.r-model` 模型/推理核、`.r-exec` 工具/执行/副作用、`.r-obs` 观察/滤网、`.r-ok` 放行/命中、`.r-bd`/`.r-bd-soft` 阻断/失效、`.r-wn` 挂起/警告）与对应语义文字/连线类（`.t-*`、`.ln-*`、`.ah-*`、`.ico-*`）；正文主文字保持深墨灰不染亮彩，70%–80% 连线保持中性灰，优先自然断线包裹线上标注。
 - **语义变量与主题约束**：
-  - 样式入口位于 `.vitepress/theme/styles/index.css`（按 `palette → tokens → themes → base → layout → components` 分层，其中 `components/shell.css` 统一管理顶栏、侧栏、目录、代码块、上下页导航与首页壳层样式）。
+  - 样式入口位于 `.vitepress/theme/styles/index.css`（按 `palette → tokens → themes → base → components` 分层，其中 `components/` 仅保留 `markdown.css`、`article.css` 与 `shell.css` 三个活跃样式层，统一管理排版原语、顶栏、侧栏、目录、代码块、上下页导航与首页壳层样式）。
   - 所有组件样式与内联 SVG 100% 消费 `tokens.css` / `themes.css` 的语义变量（`--cs-color-*`、`--cs-fig-*`、`--cs-space-*`、`--cs-text-*`、`--cs-radius-*`），严禁硬编码颜色或越层引用原始色板。
 
 ---

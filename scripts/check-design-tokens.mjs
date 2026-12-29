@@ -20,7 +20,7 @@
  * 退出码 0 表示通过，1 表示存在违规。
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -98,6 +98,10 @@ function record(file, line, rule, detail) {
 }
 
 function walk(dir, extensions) {
+	if (!existsSync(dir)) {
+		return []
+	}
+
 	const files = []
 
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -156,7 +160,6 @@ function eachCodeLine(file, visit) {
 
 // ---------- 规则 1 与 2：色值与色板引用 ----------
 const scanTargets = [
-	...walk(path.join(themeDir, 'components'), ['.vue']),
 	...walk(path.join(themeDir, 'system'), ['.vue']),
 	...walk(stylesDir, ['.css'])
 ].filter((file) => file !== paletteFile)
@@ -296,7 +299,7 @@ for (const themeId of registeredThemes) {
 }
 
 // ---------- 规则 5：主题状态只能有一个来源 ----------
-const componentFiles = walk(path.join(themeDir, 'components'), ['.vue'])
+const componentFiles = walk(path.join(themeDir, 'system'), ['.vue'])
 const switcher = path.join(themeDir, 'system', 'ThemeSwitch.vue')
 
 for (const file of componentFiles) {
