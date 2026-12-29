@@ -457,9 +457,11 @@ export default defineConfig({
 		},
 		srcExclude: [
 			'**/AGENTS.md',
-			// 面向贡献者的工程文档，与 CONTRIBUTING.md 同类，不作为站点页面构建
+			'**/CLAUDE.md',
+			// 面向仓库浏览者与贡献者的根说明文件，不作为站点页面构建
+			'README.md',
+			'CONTRIBUTING.md',
 			'docs/**',
-			'reviews/**',
 			// 独立可运行的实验与示例代码目录，保留同仓维护但不纳入文档站点构建
 			'ai/infra/labs/**',
 			'system_design/components/rule_engine/src/**'
