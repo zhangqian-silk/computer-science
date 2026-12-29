@@ -1,6 +1,6 @@
 /* 第 4 层：基础排版
  *
- * 只处理站点级的元素级样式：正文节奏、数学公式、表格、结构图。
+ * 只处理站点级的元素级样式：正文节奏、数学公式与表格。
  * 不含任何组件类，也不含布局网格。
  */
 
@@ -46,36 +46,6 @@
 	margin: var(--cs-space-10) 0;
 }
 
-/* ---------- 来源清单的「阅读范围」摘要 ----------
- * 这类段落是对来源的说明，属于次级信息，却与条目标题、
- * 链接同权渲染，连排十余条时条目边界消失。用弱化配色
- * 加一道左侧引线把它降到背景层，条目之间自然分组。
- */
-.VPDoc .vp-doc details.source-scope {
-	margin: var(--cs-space-5) 0 var(--cs-space-8);
-	padding: var(--cs-space-4) var(--cs-space-5);
-	border: var(--cs-border);
-	border-left: var(--cs-border-width-emphasis) solid var(--cs-color-brand);
-	border-radius: var(--cs-radius-sm);
-	background: var(--cs-color-bg-soft);
-}
-
-.VPDoc .vp-doc .source-scope > summary {
-	cursor: pointer;
-	font-family: var(--cs-font-mono);
-	font-size: var(--cs-text-2xs);
-	letter-spacing: 0.08em;
-	color: var(--cs-color-text-subtle);
-}
-
-.VPDoc .vp-doc .source-scope > p,
-.VPDoc .vp-doc .source-scope > summary + * {
-	margin: 0;
-	margin-top: var(--cs-space-3);
-	color: var(--cs-color-text-muted);
-	font-size: var(--cs-text-md);
-}
-
 /* KaTeX 块级公式在窄屏可横向滚动，避免撑破正文列宽 */
 .VPDoc .katex-display {
 	overflow-x: auto;
@@ -116,86 +86,8 @@
 	margin: 0 0.15em;
 }
 
-/* ---------- Agent 笔记结构图的响应式排版 ----------
-   竖版流程图在桌面端限制宽度并居中，避免铺满整幅被迫上下滚动；
-   宽版图在桌面端用横向布局，窄屏切换为移动端竖排重排图，保证文字可读。 */
-.notes-figure {
-	margin: var(--cs-space-8) 0;
-}
-
-.notes-figure p {
-	margin: 0;
-	text-align: center;
-}
-
-.notes-figure img {
-	display: inline-block;
-	height: auto;
-	max-width: 100%;
-}
-
-.notes-figure--portrait img {
-	width: 100%;
-	max-width: 480px;
-}
-
-.notes-figure--wide img {
-	width: 100%;
-	max-width: 820px;
-}
-
-/* 宽版图默认显示桌面版（第一张），隐藏移动版（第二张） */
-.notes-figure--wide p:nth-of-type(2) {
-	display: none;
-}
-
-@media (max-width: 640px) {
-	.notes-figure--wide p:nth-of-type(1) {
-		display: none;
-	}
-
-	.notes-figure--wide p:nth-of-type(2) {
-		display: block;
-	}
-
-	.notes-figure--wide img {
-		max-width: 420px;
-	}
-}
-
-/* 模式流程图：桌面端使用横向概览版，窄屏切换为纵向详版，兼顾 PC 与移动端 */
-.notes-figure--mode img {
-	width: 100%;
-	height: auto;
-}
-
-.notes-figure--mode p:nth-of-type(1) img {
-	max-width: 600px;
-}
-
-.notes-figure--mode p:nth-of-type(2) {
-	display: none;
-}
-
-.notes-figure--mode p:nth-of-type(2) img {
-	max-width: 430px;
-}
-
-@media (max-width: 640px) {
-	.notes-figure--mode p:nth-of-type(1) {
-		display: none;
-	}
-
-	.notes-figure--mode p:nth-of-type(2) {
-		display: block;
-	}
-}
-
 /* 尊重系统的「减少动态效果」设置 */
 @media (prefers-reduced-motion: reduce) {
-	.infra-lab *,
-	.infra-lab *::before,
-	.infra-lab *::after,
 	.cs-theme-switch * {
 		scroll-behavior: auto !important;
 		transition-duration: 0.001ms !important;

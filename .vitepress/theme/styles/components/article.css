@@ -1,19 +1,15 @@
 /* 组件：长文静态展示原语与版头节奏
  *
  * 所有带 `.cs-*` 前缀的静态组件（SVG 图示、对照块、规格清单、语义拆解等）
- * 均挂在 `.VPDoc .vp-doc` 全局作用域下，全站任意文档无需额外配置即可直接复用；
+ * 均挂在 `.VPDoc .vp-doc` 全局作用域下，全站正文默认启用 `pageClass: cs-article`；
  * 所有颜色、字号、间距与圆角均消费第 2 层语义 token，自动适配全部主题与浅深色。
  *
- * 长文版头（衬线大标题 `h1` 与 `hr + h2` 间距）按需在 frontmatter
- * 中声明 `pageClass: cs-article` 启用。
- *
  * 包含的静态块：
- *   - 标题与分隔（按需）      .cs-article .vp-doc h1 / hr + h2
+ *   - 长文版头标题           .cs-article .vp-doc h1
  *   - 静态语义 SVG 图示      figure.cs-fig / .cs-fig__scroll / .cs-fig--sm
  *   - 正反 / 多态对照块      .cs-pair（.is-bad / .is-good / .is-warn / .is-brand）
  *   - 结构化规格清单块       .cs-spec（.cs-spec__row / __tag / __body / __pre）
  *   - 原文语义拆解块         .cs-annot / .cs-seg（--do / --use / --not / --pre / --ret）
- *   - 历史兼容类             .cs-table-wrap / .cs-line-table、ol.cs-steps、.cs-facts
  */
 
 /* ---------- 标题与分隔 ---------- */
@@ -23,62 +19,6 @@
 	font-size: clamp(2.1rem, 3.8vw, 3rem);
 	line-height: var(--cs-leading-tight);
 	letter-spacing: -0.015em;
-}
-
-/* ---------- 横线表格容器与层级 ---------- */
-.VPDoc .vp-doc .cs-table-wrap {
-	overflow-x: auto;
-	-webkit-overflow-scrolling: touch;
-	margin: var(--cs-space-7) 0;
-}
-
-.VPDoc .vp-doc .cs-table-wrap:focus-visible {
-	outline: var(--cs-focus-ring-width) solid var(--cs-color-brand);
-	outline-offset: var(--cs-focus-ring-offset);
-	border-radius: var(--cs-radius-xs);
-}
-
-.VPDoc .vp-doc .cs-table-wrap table.cs-line-table {
-	min-width: 36rem;
-	margin: 0;
-}
-
-.VPDoc .vp-doc table.cs-line-table thead th {
-	padding-top: var(--cs-space-3);
-	padding-bottom: var(--cs-space-4);
-	border-bottom: var(--cs-border-strong);
-	color: var(--cs-color-text-muted);
-	font-size: var(--cs-text-xs);
-	font-weight: var(--cs-font-weight-semibold);
-	letter-spacing: 0.03em;
-}
-
-.VPDoc .vp-doc table.cs-line-table tbody th {
-	color: var(--cs-color-text);
-	font-weight: var(--cs-font-weight-bold);
-}
-
-.VPDoc .vp-doc table.cs-line-table tbody tr {
-	transition: var(--cs-transition-colors);
-}
-
-.VPDoc .vp-doc table.cs-line-table tbody tr:hover th,
-.VPDoc .vp-doc table.cs-line-table tbody tr:hover td {
-	background: var(--cs-color-bg-soft);
-}
-
-.VPDoc .vp-doc .cs-table-wrap table.cs-table--wide {
-	min-width: 42rem;
-}
-
-.VPDoc .vp-doc .cs-cell-code {
-	margin: 0;
-	padding: 0;
-	background: transparent;
-	font-family: var(--cs-font-mono);
-	font-size: var(--cs-text-sm);
-	line-height: var(--cs-leading-relaxed);
-	white-space: pre;
 }
 
 /* ---------- 静态语义 SVG 图示 ---------- */
@@ -629,109 +569,10 @@
 .VPDoc .vp-doc .cs-seg--pre { background: var(--cs-color-warning-soft); border-bottom-color: var(--cs-color-warning); }
 .VPDoc .vp-doc .cs-seg--ret { background: var(--cs-color-neutral-soft); }
 
-/* ---------- 编号步骤列表（极简垂直导引线风格） ---------- */
-.VPDoc .vp-doc ol.cs-steps {
-	margin: var(--cs-space-5) 0 var(--cs-space-7);
-	padding: 0;
-	list-style: none;
-	counter-reset: cs-step;
-}
-
-.VPDoc .vp-doc ol.cs-steps > li {
-	position: relative;
-	display: grid;
-	grid-template-columns: 1.625rem minmax(0, 1fr);
-	column-gap: var(--cs-space-5);
-	margin: 0;
-	padding: 0 0 var(--cs-space-6);
-	counter-increment: cs-step;
-}
-
-.VPDoc .vp-doc ol.cs-steps > li:last-child {
-	padding-bottom: 0;
-}
-
-.VPDoc .vp-doc ol.cs-steps > li:not(:last-child)::after {
-	content: "";
-	position: absolute;
-	left: calc(0.8125rem - 0.5px);
-	top: 1.875rem;
-	bottom: var(--cs-space-2);
-	width: 1px;
-	background: var(--cs-color-border-strong);
-}
-
-.VPDoc .vp-doc ol.cs-steps > li::before {
-	content: counter(cs-step);
-	position: relative;
-	z-index: 1;
-	display: grid;
-	place-items: center;
-	width: 1.625rem;
-	height: 1.625rem;
-	margin-top: 0.1rem;
-	border: var(--cs-border-strong);
-	border-radius: var(--cs-radius-circle);
-	background: var(--cs-color-bg-elevated);
-	color: var(--cs-color-text-muted);
-	font-family: var(--cs-font-mono);
-	font-size: var(--cs-text-xs);
-	font-weight: var(--cs-font-weight-semibold);
-	font-variant-numeric: tabular-nums;
-	line-height: 1;
-}
-
-.VPDoc .vp-doc ol.cs-steps strong {
-	display: block;
-	margin-bottom: var(--cs-space-1);
-	color: var(--cs-color-text);
-	font-weight: var(--cs-font-weight-semibold);
-	line-height: var(--cs-leading-normal);
-}
-
-.VPDoc .vp-doc ol.cs-steps span {
-	display: block;
-	color: var(--cs-color-text-muted);
-	font-size: var(--cs-text-sm);
-	line-height: var(--cs-leading-relaxed);
-}
-
-/* ---------- 事实键值列表 ---------- */
-.VPDoc .vp-doc .cs-facts {
-	margin: var(--cs-space-7) 0;
-	border-top: var(--cs-border);
-}
-
-.VPDoc .vp-doc .cs-facts > div {
-	display: grid;
-	grid-template-columns: 10rem minmax(0, 1fr);
-	column-gap: var(--cs-space-6);
-	align-items: baseline;
-	padding: var(--cs-space-5) 0;
-	border-bottom: var(--cs-border);
-}
-
-.VPDoc .vp-doc .cs-facts strong {
-	color: var(--cs-color-text);
-	line-height: var(--cs-leading-relaxed);
-}
-
-.VPDoc .vp-doc .cs-facts p {
-	margin: 0;
-	min-width: 0;
-	font-size: var(--cs-text-base);
-	line-height: var(--cs-leading-relaxed);
-}
-
 /* ---------- 移动端适配 ---------- */
 @media (max-width: 640px) {
 	.VPDoc .vp-doc .cs-fig__scroll {
 		padding: var(--cs-space-4);
-	}
-
-	.VPDoc .vp-doc .cs-facts > div {
-		grid-template-columns: 1fr;
-		row-gap: var(--cs-space-1);
 	}
 
 	.VPDoc .vp-doc .cs-pair > div {

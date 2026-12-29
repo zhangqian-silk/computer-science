@@ -13,8 +13,7 @@
  *      合并声明，需要一并计入。
  *
  * 门槛：所有普通文字（含弱化标签）4.5:1，图形类 3:1。
- * 图形 token 用于普通文字时须另行核验。系列色的 CIE76 ΔE ≥ 15 是仓库
- * 的差异检查阈值，不保证色觉无障碍；本脚本不代替实际页面的渲染验证。
+ * 图形 token 用于普通文字时须另行核验；本脚本不代替实际页面的渲染验证。
  *
  * 用法：node scripts/check-theme-contrast.mjs
  * 退出码 0 表示通过，1 表示存在不达标组合。
@@ -64,8 +63,6 @@ const CHECKS = [
 	['图正文/阻断底', '--cs-color-text', '--cs-fig-bad-bg', 4.5],
 	['图正文/警告底', '--cs-color-text', '--cs-fig-warn-bg', 4.5]
 ]
-
-const MIN_SERIES_DELTA_E = 15
 
 /**
  * 语义色之间必须相互可辨。
@@ -298,7 +295,6 @@ function deltaE(first, second) {
 // ---------- 执行校验 ----------
 
 const contrastRows = []
-const seriesRows = []
 const semanticRows = []
 const missing = []
 
@@ -324,35 +320,6 @@ for (const mode of ['light', 'dark']) {
 			})
 		}
 
-		const series = []
-
-		for (let index = 1; index <= 8; index += 1) {
-			const color = parseColor(resolveValue(scope, `--cs-series-${index}`))
-
-			if (!color) {
-				missing.push({ mode, theme: themeId, name: '数据系列色', token: `--cs-series-${index}` })
-				continue
-			}
-
-			series.push({ slot: index, color })
-		}
-
-		let worst = Infinity
-		let worstPair = ''
-
-		for (let i = 0; i < series.length; i += 1) {
-			for (let j = i + 1; j < series.length; j += 1) {
-				const distance = deltaE(series[i].color, series[j].color)
-
-				if (distance < worst) {
-					worst = distance
-					worstPair = `s${series[i].slot}/s${series[j].slot}`
-				}
-			}
-		}
-
-		seriesRows.push({ mode, theme: themeId, worstPair, deltaE: Number(worst.toFixed(1)) })
-
 		// 语义色两两可辨性
 		for (const [firstToken, secondToken] of SEMANTIC_PAIRS) {
 			const first = parseColor(resolveValue(scope, firstToken))
@@ -374,17 +341,14 @@ for (const mode of ['light', 'dark']) {
 }
 
 const contrastFailures = contrastRows.filter((row) => row.ratio < row.need)
-const seriesFailures = seriesRows.filter((row) => row.deltaE < MIN_SERIES_DELTA_E)
 const semanticFailures = semanticRows.filter((row) => row.deltaE < MIN_SEMANTIC_DELTA_E)
 
 if (
 	contrastFailures.length === 0 &&
-	seriesFailures.length === 0 &&
 	semanticFailures.length === 0 &&
 	missing.length === 0
 ) {
 	const tightest = contrastRows.slice().sort((a, b) => a.ratio / a.need - b.ratio / b.need)[0]
-	const closest = seriesRows.slice().sort((a, b) => a.deltaE - b.deltaE)[0]
 	const closestSemantic = semanticRows.slice().sort((a, b) => a.deltaE - b.deltaE)[0]
 
 	console.log(
@@ -393,7 +357,6 @@ if (
 	)
 	console.log(`  最紧对比度：${tightest.mode} ${tightest.theme} ${tightest.name} = ${tightest.ratio.toFixed(2)}（需 ${tightest.need}）`)
 	console.log(`  语义色最小差异：${closestSemantic.mode} ${closestSemantic.theme} ${closestSemantic.pair} ΔE=${closestSemantic.deltaE}（需 ≥ ${MIN_SEMANTIC_DELTA_E}）`)
-	console.log(`  系列色最小差异：${closest.mode} ${closest.theme} ${closest.worstPair} ΔE=${closest.deltaE}（需 ≥ ${MIN_SERIES_DELTA_E}）`)
 	process.exit(0)
 }
 
@@ -405,10 +368,6 @@ for (const row of missing) {
 
 for (const row of contrastFailures) {
 	console.error(`  ${row.mode} ${row.theme} ${row.name}：${row.ratio.toFixed(2)} < ${row.need}`)
-}
-
-for (const row of seriesFailures) {
-	console.error(`  ${row.mode} ${row.theme} 系列色 ${row.worstPair} ΔE=${row.deltaE} < ${MIN_SERIES_DELTA_E}，难以区分`)
 }
 
 for (const row of semanticFailures) {

@@ -56,7 +56,6 @@ const REQUIRED_TOKENS = [
 	'--cs-color-info-soft',
 	'--cs-color-neutral-soft',
 	'--cs-color-shadow',
-	...Array.from({ length: 8 }, (_, index) => `--cs-series-${index + 1}`),
 	'--cs-fig-canvas',
 	'--cs-fig-user-bg',
 	'--cs-fig-user-bd',

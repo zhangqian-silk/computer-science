@@ -81,10 +81,4 @@
 	--cs-transition-colors: color var(--cs-duration-fast) var(--cs-ease-standard),
 		background-color var(--cs-duration-fast) var(--cs-ease-standard),
 		border-color var(--cs-duration-fast) var(--cs-ease-standard);
-
-	/* ---------- 布局尺度 ---------- */
-	--cs-lab-diagram-size: 200px; /* 环形 / 方形示意图的标准边长 */
-	--cs-lab-bar-height: 12px; /* 进度条与负载条统一高度 */
-	--cs-lab-min-column: 170px; /* 控件网格的最小列宽 */
-	--cs-breakpoint-mobile: 640px; /* 与既有断点保持一致 */
 }

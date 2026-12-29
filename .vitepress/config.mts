@@ -6,72 +6,6 @@ import { csThemeInlineScript } from './theme/theme-registry'
 
 const repoName = 'computer-science'
 
-function installBracketMathBlock(md: {
-	core: {
-		ruler: {
-			before: (
-				beforeName: string,
-				ruleName: string,
-				rule: (state: { src: string }) => void
-			) => void
-		}
-	}
-}) {
-	md.core.ruler.before('normalize', 'normalize_bracket_math_block', (state) => {
-		const lines = state.src.split('\n')
-		const normalized: string[] = []
-		let inFence = false
-
-		for (let index = 0; index < lines.length; index += 1) {
-			const line = lines[index]
-			const trimmed = line.trim()
-
-			if (/^(```|~~~)/.test(trimmed)) {
-				inFence = !inFence
-				normalized.push(line)
-				continue
-			}
-
-			if (!inFence && trimmed === '\\[') {
-				const formulaLines: string[] = []
-				let cursor = index + 1
-
-				while (cursor < lines.length && lines[cursor].trim() !== '\\]') {
-					formulaLines.push(lines[cursor])
-					cursor += 1
-				}
-
-				if (cursor < lines.length) {
-					const formula = formulaLines.join(' ').trim()
-					let previousIndex = normalized.length - 1
-
-					while (previousIndex >= 0 && normalized[previousIndex].trim() === '') {
-						previousIndex -= 1
-					}
-
-					const previousLine = previousIndex >= 0 ? normalized[previousIndex] : ''
-					const isListContext = /^\s*(?:[-+*]|\d+\.)\s+/.test(previousLine)
-
-					if (isListContext) {
-						normalized[previousIndex] = `${previousLine} $${formula}$`
-					} else {
-						normalized.push('$$')
-						normalized.push(...formulaLines)
-						normalized.push('$$')
-					}
-
-					index = cursor
-					continue
-				}
-			}
-
-			normalized.push(line)
-		}
-
-		state.src = normalized.join('\n')
-	})
-}
-
 type AiLayer = 'model' | 'infra' | 'agent'
 
 function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
@@ -540,7 +474,6 @@ export default defineConfig({
 			},
 			lineNumbers: true,
 			config(md) {
-				installBracketMathBlock(md)
 				installCodexMarkdown(md)
 
 				md.use(texmath, {
