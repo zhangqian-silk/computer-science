@@ -190,6 +190,20 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 		]
 	},
 	{
+		text: '形式化方法',
+		collapsed: false,
+		items: [
+			{ text: '形式化方法全景', link: '/fundamentals/formal-methods/overview' },
+			{ text: '状态迁移系统', link: '/fundamentals/formal-methods/transition-systems' },
+			{ text: '时序逻辑', link: '/fundamentals/formal-methods/temporal-logic' },
+			{ text: '形式化规约', link: '/fundamentals/formal-methods/formal-specification' },
+			{ text: '精化', link: '/fundamentals/formal-methods/refinement' },
+			{ text: '模型检测', link: '/fundamentals/formal-methods/model-checking' },
+			{ text: '属性测试', link: '/fundamentals/formal-methods/property-testing' },
+			{ text: '差分测试', link: '/fundamentals/formal-methods/differential-testing' }
+		]
+	},
+	{
 		text: '数据结构与算法',
 		collapsed: false,
 		items: [
@@ -390,6 +404,7 @@ const navItems: DefaultTheme.NavItem[] = [
 			{ text: '操作系统', link: '/fundamentals/os/memory_layout' },
 			{ text: '计算机网络', link: '/fundamentals/network/network' },
 			{ text: '编译原理', link: '/fundamentals/compiler/classic-pipeline' },
+			{ text: '形式化方法', link: '/fundamentals/formal-methods/overview' },
 			{ text: '数据结构', link: '/fundamentals/data_structures/bloom_filter' },
 			{ text: '算法', link: '/fundamentals/algorithms/topk' }
 		]
