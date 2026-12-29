@@ -19,17 +19,60 @@
 
 可以先建立一个总的认知框架：
 
-```mermaid
-flowchart LR
-	A[源代码与静态资源] --> B[编译与链接]
-	B --> C[可执行文件中的段<br/>.text .rodata .data .bss]
-	C --> D[装载器按权限组织为段映射]
-	D --> E[进程虚拟地址空间]
-	E --> F[代码区 / 只读数据区 / 已初始化数据区]
-	E --> G[堆]
-	E --> H[mmap 区域 / 共享库]
-	E --> I[栈]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 284" role="img" aria-labelledby="ml-overview-t ml-overview-d">
+			<title id="ml-overview-t">从源码到进程虚拟地址空间的四级结构演变</title>
+			<desc id="ml-overview-d">源代码经编译链接产出包含 .text、.rodata、.data、.bss 的可执行文件；装载器按读写执行权限将其组织为段映射，最终在进程虚拟地址空间中展开为代码与数据区、堆、mmap 映射区与栈。</desc>
+			<defs>
+				<marker id="ml-overview-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-overview-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-overview-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-overview-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<path class="ln" d="M132 142L162 142" marker-end="url(#ml-overview-ah-m)"/>
+			<path class="ln-ctx" d="M326 142L356 142" marker-end="url(#ml-overview-ah-ctx)"/>
+			<path class="ln-obs" d="M512 142C554 142 560 54 600 54" marker-end="url(#ml-overview-ah-obs)"/>
+			<path class="ln-obs" d="M512 142C554 142 560 112 600 112" marker-end="url(#ml-overview-ah-obs)"/>
+			<path class="ln-obs" d="M512 142C554 142 560 172 600 172" marker-end="url(#ml-overview-ah-obs)"/>
+			<path class="ln-obs" d="M512 142C554 142 560 230 600 230" marker-end="url(#ml-overview-ah-obs)"/>
+			<!-- Col 1: Source -->
+			<rect class="r-user" x="16" y="96" width="116" height="92" rx="8"/>
+			<text class="t-kicker t-user" x="74" y="118" text-anchor="middle">BUILD</text>
+			<text class="t-b t-ink" x="74" y="142" text-anchor="middle">源码与资源</text>
+			<text class="t-xs t-user" x="74" y="164" text-anchor="middle">编译与链接</text>
+			<!-- Col 2: Executable ELF -->
+			<rect class="r-ctx" x="166" y="64" width="160" height="156" rx="10"/>
+			<text class="t-kicker t-ctx" x="246" y="86" text-anchor="middle">ELF BINARY</text>
+			<text class="t-b t-ink" x="246" y="108" text-anchor="middle">可执行文件段</text>
+			<rect class="tok" x="184" y="122" width="124" height="20" rx="4"/><text class="t-xs t-mono t-ink" x="246" y="136" text-anchor="middle">.text (指令)</text>
+			<rect class="tok" x="184" y="146" width="124" height="20" rx="4"/><text class="t-xs t-mono t-ink" x="246" y="160" text-anchor="middle">.rodata (常量)</text>
+			<rect class="tok" x="184" y="170" width="124" height="20" rx="4"/><text class="t-xs t-mono t-ink" x="246" y="184" text-anchor="middle">.data / .bss</text>
+			<!-- Col 3: Loader -->
+			<rect class="r-obs" x="360" y="84" width="152" height="116" rx="10"/>
+			<text class="t-kicker t-obs" x="436" y="106" text-anchor="middle">EXECVE / LOADER</text>
+			<text class="t-b t-ink" x="436" y="132" text-anchor="middle">装载器映射</text>
+			<text class="t-xs t-obs" x="436" y="156" text-anchor="middle">按 R / W / X 权限</text>
+			<text class="t-xs t-obs" x="436" y="176" text-anchor="middle">合并为 Segment 映射</text>
+			<!-- Col 4: Virtual address space regions -->
+			<rect class="zone-subtle" x="592" y="16" width="272" height="252" rx="10"/>
+			<text class="t-kicker t-ok" x="606" y="34">PROCESS VIRTUAL ADDRESS SPACE</text>
+			<rect class="r-ctx" x="604" y="42" width="248" height="44" rx="7"/>
+			<text class="t-s t-sb t-ink" x="618" y="61">代码 / 只读 / 全局数据区</text>
+			<text class="t-xs t-ctx" x="618" y="78">静态映像 · R-X / R-- / RW-</text>
+			<rect class="r-exec" x="604" y="94" width="248" height="44" rx="7"/>
+			<text class="t-s t-sb t-ink" x="618" y="113">堆（Heap）</text>
+			<text class="t-xs t-exec" x="618" y="130">运行期动态分配 · 向上增长</text>
+			<rect class="r-model" x="604" y="148" width="248" height="48" rx="7"/>
+			<text class="t-s t-sb t-ink" x="618" y="168">mmap 映射区 / 共享库</text>
+			<text class="t-xs t-model" x="618" y="186">ld.so · libc.so · 大块匿名/文件映射</text>
+			<rect class="r-user" x="604" y="206" width="248" height="48" rx="7"/>
+			<text class="t-s t-sb t-ink" x="618" y="226">栈（Stack）</text>
+			<text class="t-xs t-user" x="618" y="244">函数调用帧 / 局部变量 · 向下增长</text>
+		</svg>
+	</div>
+	<figcaption>程序内存布局的完整来源链：静态文件按段组织，装载器按权限映射，运行期再补齐堆、mmap 与栈等动态区域。</figcaption>
+</figure>
 
 这里有两个容易混淆但必须分开的概念：
 
@@ -180,19 +223,71 @@ flowchart LR
 
 一个典型的用户态进程布局可以抽象为：
 
-```mermaid
-flowchart TB
-	K[内核空间<br/>用户态不可直接访问]
-	S[栈 Stack<br/>局部变量 / 调用帧<br/>通常向低地址增长]
-	M[映射区 mmap Area<br/>共享库 / 文件映射 / 匿名映射]
-	H[堆 Heap<br/>动态分配内存<br/>通常向高地址增长]
-	B[BSS<br/>未初始化全局数据]
-	D[Data<br/>已初始化全局数据]
-	R[ROData<br/>只读常量]
-	T[Text<br/>代码]
-
-	K --> S --> M --> H --> B --> D --> R --> T
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 840 492" role="img" aria-labelledby="ml-vas-t ml-vas-d">
+			<title id="ml-vas-t">进程运行时的经典虚拟地址空间剖面图</title>
+			<desc id="ml-vas-d">从高地址到低地址依次排布内核空间、向下增长的用户栈、mmap 共享库与匿名映射区、向上增长的堆，以及底部的 BSS、Data、ROData 与 Text 静态区段，并标注各区域读写执行权限。</desc>
+			<defs>
+				<marker id="ml-vas-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-vas-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<!-- Left address axis -->
+			<text class="t-kicker t-m" x="96" y="34" text-anchor="middle">高地址 0xFFFF…</text>
+			<line class="ln-soft" x1="96" y1="46" x2="96" y2="444"/>
+			<circle class="f-mut" cx="96" cy="46" r="3"/>
+			<circle class="f-mut" cx="96" cy="444" r="3"/>
+			<text class="t-kicker t-m" x="96" y="464" text-anchor="middle">低地址 0x0000…</text>
+			<!-- Right column header -->
+			<text class="t-kicker t-m" x="628" y="34">典型权限与职责</text>
+			<!-- 1. Kernel Space -->
+			<rect class="r-bd" x="176" y="44" width="420" height="52" rx="8"/>
+			<text class="t-b t-ink" x="386" y="68" text-anchor="middle">内核空间（Kernel Space）</text>
+			<text class="t-xs t-bd" x="386" y="86" text-anchor="middle">用户态不可直接读写 · 仅通过系统调用/中断进入</text>
+			<text class="t-xs t-mono t-bd" x="628" y="74">KERNEL ONLY</text>
+			<!-- User/Kernel boundary line -->
+			<line class="ln-bd dash" x1="154" y1="106" x2="808" y2="106"/>
+			<!-- 2. Stack -->
+			<rect class="r-user" x="176" y="116" width="420" height="56" rx="8"/>
+			<text class="t-b t-ink" x="386" y="140" text-anchor="middle">栈（Stack）</text>
+			<text class="t-xs t-user" x="386" y="158" text-anchor="middle">局部变量 / 返回地址 / 函数调用帧</text>
+			<text class="t-xs t-mono t-user" x="628" y="140">RW-（不可执行）</text>
+			<text class="t-xs t-m" x="628" y="158">向低地址增长 ↓</text>
+			<!-- Downward growth arrow -->
+			<path class="ln" d="M386 172L386 196" marker-end="url(#ml-vas-ah-m)"/>
+			<text class="t-xs t-m" x="404" y="190">栈向下延伸</text>
+			<!-- 3. mmap Area -->
+			<rect class="r-model" x="176" y="204" width="420" height="56" rx="8"/>
+			<text class="t-b t-ink" x="386" y="228" text-anchor="middle">内存映射区（mmap Area）</text>
+			<text class="t-xs t-model" x="386" y="246" text-anchor="middle">共享库（.so） / 文件映射 / 大块匿名分配</text>
+			<text class="t-xs t-mono t-model" x="628" y="228">按映射区各异</text>
+			<text class="t-xs t-m" x="628" y="246">R-X / R-- / RW-</text>
+			<!-- Upward growth arrow -->
+			<path class="ln-exec" d="M386 292L386 268" marker-end="url(#ml-vas-ah-exec)"/>
+			<text class="t-xs t-exec" x="404" y="284">堆向上延伸</text>
+			<!-- 4. Heap -->
+			<rect class="r-exec" x="176" y="294" width="420" height="52" rx="8"/>
+			<text class="t-b t-ink" x="386" y="317" text-anchor="middle">堆（Heap）</text>
+			<text class="t-xs t-exec" x="386" y="335" text-anchor="middle">malloc / new 动态分配对象</text>
+			<text class="t-xs t-mono t-exec" x="628" y="317">RW-（不可执行）</text>
+			<text class="t-xs t-m" x="628" y="335">brk / sbrk 向上增长 ↑</text>
+			<!-- 5-8 Static ELF image segments stacked tightly -->
+			<rect class="r-ctx" x="176" y="356" width="420" height="28" rx="4"/>
+			<text class="t-s t-sb t-ink" x="386" y="375" text-anchor="middle">BSS（未初始化全局/静态数据，零页填充）</text>
+			<text class="t-xs t-mono t-ctx" x="628" y="375">RW- · 不占文件体积</text>
+			<rect class="r-ctx" x="176" y="388" width="420" height="28" rx="4"/>
+			<text class="t-s t-sb t-ink" x="386" y="407" text-anchor="middle">Data（已初始化全局/静态数据）</text>
+			<text class="t-xs t-mono t-ctx" x="628" y="407">RW- · 映射自文件</text>
+			<rect class="r-obs" x="176" y="420" width="420" height="28" rx="4"/>
+			<text class="t-s t-sb t-ink" x="386" y="439" text-anchor="middle">ROData（只读常量 / 字符串字面量）</text>
+			<text class="t-xs t-mono t-obs" x="628" y="439">R-- · 写入触发 SIGSEGV</text>
+			<rect class="r-ok" x="176" y="452" width="420" height="28" rx="4"/>
+			<text class="t-s t-sb t-ink" x="386" y="471" text-anchor="middle">Text（可执行机器指令代码段）</text>
+			<text class="t-xs t-mono t-ok" x="628" y="471">R-X · 多进程只读共享</text>
+		</svg>
+	</div>
+	<figcaption>进程虚拟地址空间剖面：栈从高地址向下增长，堆从低地址向上增长，中间空洞承载共享库与 mmap 映射。</figcaption>
+</figure>
 
 需要注意三点：
 
@@ -537,18 +632,45 @@ int sum(int a, int b) {
 
 从调用过程来看，栈并不是一整块混乱的临时空间，而是由一个个**栈帧（stack frame）**组成。
 
-```mermaid
-flowchart TB
-	A[高地址]
-	B[调用者栈帧]
-	C[返回地址]
-	D[保存寄存器]
-	E[被调函数局部变量]
-	F[临时数据]
-	G[低地址]
-
-	A --> B --> C --> D --> E --> F --> G
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 800 336" role="img" aria-labelledby="ml-stack-t ml-stack-d">
+			<title id="ml-stack-t">典型函数调用栈帧的内存组织结构</title>
+			<desc id="ml-stack-d">栈从高地址向低地址压入：顶部为调用者栈帧，随后依次为返回地址、保存的旧帧基址寄存器与 callee-saved 寄存器、当前函数局部变量以及临时数据与对齐填充，右侧标出 RBP 与 RSP 指针位置。</desc>
+			<defs>
+				<marker id="ml-stack-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-stack-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-stack-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<!-- Left growth axis -->
+			<text class="t-kicker t-m" x="96" y="34" text-anchor="middle">高地址</text>
+			<path class="ln" d="M96 48L96 286" marker-end="url(#ml-stack-ah-m)"/>
+			<text class="t-xs t-m" x="96" y="310" text-anchor="middle">低地址（压栈方向）</text>
+			<!-- Stack blocks -->
+			<rect class="card-soft" x="192" y="28" width="356" height="44" rx="6"/>
+			<text class="t-b t-m" x="370" y="55" text-anchor="middle">调用者栈帧（Caller Frame）</text>
+			<rect class="zone-subtle" x="180" y="80" width="380" height="232" rx="10"/>
+			<text class="t-kicker t-ctx" x="194" y="98">CURRENT CALLEE FRAME</text>
+			<rect class="r-wn" x="192" y="108" width="356" height="40" rx="6"/>
+			<text class="t-b t-ink" x="370" y="133" text-anchor="middle">返回地址（Return Address）</text>
+			<rect class="r-obs" x="192" y="156" width="356" height="42" rx="6"/>
+			<text class="t-b t-ink" x="370" y="182" text-anchor="middle">保存的寄存器（Saved RBP / 现场）</text>
+			<rect class="r-ctx" x="192" y="206" width="356" height="46" rx="6"/>
+			<text class="t-b t-ink" x="370" y="234" text-anchor="middle">被调函数局部变量（Local Variables）</text>
+			<rect class="r-exec" x="192" y="260" width="356" height="40" rx="6"/>
+			<text class="t-b t-ink" x="370" y="285" text-anchor="middle">临时数据 / 溢出槽 / 栈对齐填充</text>
+			<!-- Right pointer annotations -->
+			<path class="ln-obs" d="M624 177L554 177" marker-end="url(#ml-stack-ah-m)"/>
+			<rect class="r-obs" x="628" y="160" width="144" height="34" rx="6"/>
+			<text class="t-s t-sb t-mono t-obs" x="700" y="182" text-anchor="middle">RBP（帧基址）</text>
+			<path class="ln-exec" d="M624 298L554 298" marker-end="url(#ml-stack-ah-exec)"/>
+			<rect class="r-exec" x="628" y="280" width="144" height="34" rx="6"/>
+			<text class="t-s t-sb t-mono t-exec" x="700" y="302" text-anchor="middle">RSP（当前栈顶）</text>
+			<text class="t-xs t-m" x="628" y="132">call 指令自动压栈</text>
+		</svg>
+	</div>
+	<figcaption>函数调用栈帧剖面：每次 call 压入返回地址并建立新帧基址（RBP），向下推进栈顶（RSP）存放局部变量与临时数据。</figcaption>
+</figure>
 
 当函数调用发生时，典型过程如下：
 
@@ -1058,20 +1180,65 @@ Java 从语言层面进一步隐藏了底层布局：
 
 最后可以把整个过程压缩成下面这张图：
 
-```mermaid
-flowchart TB
-	A[可执行文件<br/>.text .rodata .data .bss] --> B[装载器创建进程映射]
-	B --> C[虚拟地址空间]
-	C --> D[代码与只读数据]
-	C --> E[全局数据区]
-	C --> F[堆]
-	C --> G[mmap 与共享库]
-	C --> H[线程栈]
-	F --> I[动态对象]
-	G --> J[文件映射 / 大块分配 / 动态库]
-	C --> K[页表映射到物理页]
-	K --> L[按需调页 / 共享页 / COW]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 308" role="img" aria-labelledby="ml-paging-t ml-paging-d">
+			<title id="ml-paging-t">从可执行文件到虚拟地址空间再经页表映射至物理页的总览</title>
+			<desc id="ml-paging-d">可执行文件由装载器映射进进程虚拟地址空间，涵盖代码只读区、全局数据、堆、mmap 与线程栈；运行期再由 MMU 与页表按需映射到物理内存页，实现按需调页、只读共享页与写时复制（COW）。</desc>
+			<defs>
+				<marker id="ml-paging-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-paging-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-paging-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-paging-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ml-paging-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<!-- Connections -->
+			<path class="ln" d="M168 154L204 154" marker-end="url(#ml-paging-ah-m)"/>
+			<path class="ln-model" d="M476 154L524 154" marker-end="url(#ml-paging-ah-model)"/>
+			<path class="ln-ok" d="M652 128C678 128 684 82 708 82" marker-end="url(#ml-paging-ah-ok)"/>
+			<path class="ln-ctx" d="M652 154L708 154" marker-end="url(#ml-paging-ah-ctx)"/>
+			<path class="ln-exec" d="M652 180C678 180 684 226 708 226" marker-end="url(#ml-paging-ah-exec)"/>
+			<!-- Col 1: Executable -->
+			<rect class="r-user" x="16" y="76" width="152" height="156" rx="10"/>
+			<text class="t-kicker t-user" x="92" y="98" text-anchor="middle">DISK IMAGE</text>
+			<text class="t-b t-ink" x="92" y="120" text-anchor="middle">可执行文件</text>
+			<rect class="tok" x="32" y="134" width="120" height="22" rx="4"/><text class="t-xs t-mono" x="92" y="149" text-anchor="middle">.text / .rodata</text>
+			<rect class="tok" x="32" y="162" width="120" height="22" rx="4"/><text class="t-xs t-mono" x="92" y="177" text-anchor="middle">.data / .bss</text>
+			<text class="t-xs t-user" x="92" y="212" text-anchor="middle">装载器建虚拟映射</text>
+			<!-- Col 2: Virtual Address Space -->
+			<rect class="zone" x="208" y="20" width="268" height="268" rx="10"/>
+			<text class="t-kicker t-ctx" x="224" y="42">VIRTUAL ADDRESS SPACE</text>
+			<rect class="r-ok" x="224" y="54" width="236" height="36" rx="6"/>
+			<text class="t-s t-sb t-ink" x="342" y="77" text-anchor="middle">代码与只读数据区（R-X / R--）</text>
+			<rect class="r-ctx" x="224" y="98" width="236" height="36" rx="6"/>
+			<text class="t-s t-sb t-ink" x="342" y="121" text-anchor="middle">全局数据区（.data / .bss）</text>
+			<rect class="r-exec" x="224" y="142" width="236" height="38" rx="6"/>
+			<text class="t-s t-sb t-ink" x="342" y="166" text-anchor="middle">堆（Heap · 动态对象）</text>
+			<rect class="r-model" x="224" y="188" width="236" height="38" rx="6"/>
+			<text class="t-s t-sb t-ink" x="342" y="212" text-anchor="middle">mmap（共享库 / 文件 / 大块分配）</text>
+			<rect class="r-user" x="224" y="234" width="236" height="38" rx="6"/>
+			<text class="t-s t-sb t-ink" x="342" y="258" text-anchor="middle">线程栈（Stack · 调用帧）</text>
+			<!-- Col 3: Page Table -->
+			<rect class="r-model" x="528" y="88" width="124" height="132" rx="10"/>
+			<text class="t-kicker t-model" x="590" y="110" text-anchor="middle">MMU</text>
+			<text class="t-b t-ink" x="590" y="136" text-anchor="middle">页表映射</text>
+			<text class="t-xs t-model" x="590" y="160" text-anchor="middle">VPN → PFN</text>
+			<text class="t-xs t-m" x="590" y="182" text-anchor="middle">缺页异常 / 权限</text>
+			<text class="t-xs t-m" x="590" y="200" text-anchor="middle">TLB 加速</text>
+			<!-- Col 4: Physical Memory Mechanisms -->
+			<rect class="r-ok" x="712" y="50" width="152" height="62" rx="8"/>
+			<text class="t-s t-sb t-ink" x="788" y="76" text-anchor="middle">按需调页</text>
+			<text class="t-xs t-ok" x="788" y="96" text-anchor="middle">首次访问才分配物理页</text>
+			<rect class="r-ctx" x="712" y="123" width="152" height="62" rx="8"/>
+			<text class="t-s t-sb t-ink" x="788" y="149" text-anchor="middle">只读共享页</text>
+			<text class="t-xs t-ctx" x="788" y="169" text-anchor="middle">多进程共享代码与 .so</text>
+			<rect class="r-exec" x="712" y="196" width="152" height="62" rx="8"/>
+			<text class="t-s t-sb t-ink" x="788" y="222" text-anchor="middle">写时复制（COW）</text>
+			<text class="t-xs t-exec" x="788" y="242" text-anchor="middle">fork 后写入才复制页框</text>
+		</svg>
+	</div>
+	<figcaption>进程内存布局的三层视角：磁盘可执行段 → 虚拟地址空间规划 → 页表驱动的物理页按需映射与共享。</figcaption>
+</figure>
 
 可以把程序的内存布局理解为三层：
 

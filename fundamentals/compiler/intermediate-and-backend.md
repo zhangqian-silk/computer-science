@@ -14,15 +14,53 @@
 
 IR 的作用是把这个问题拆开：
 
-```mermaid
-flowchart LR
-	C[C] --> IR[统一 IR]
-	Rust[Rust] --> IR
-	Swift[Swift] --> IR
-	IR --> X86[x86-64]
-	IR --> ARM[ARM64]
-	IR --> RISCV[RISC-V]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 840 276" role="img" aria-labelledby="ir-hub-t ir-hub-d">
+			<title id="ir-hub-t">统一 IR 将 M 种语言与 N 种目标架构从 M×N 解耦为 M+N</title>
+			<desc id="ir-hub-d">左侧 C、Rust、Swift 三个语言前端经平滑曲线汇聚到中央统一 IR 与中端优化层，再向右侧 x86-64、ARM64、RISC-V 三个目标架构后端扇出，消除前端与后端的笛卡尔积耦合。</desc>
+			<defs>
+				<marker id="ir-hub-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ir-hub-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<text class="t-kicker t-ctx" x="116" y="26" text-anchor="middle">M 个语言前端</text>
+			<text class="t-kicker t-model" x="420" y="26" text-anchor="middle">UNIFIED MIDDLE-END</text>
+			<text class="t-kicker t-exec" x="724" y="26" text-anchor="middle">N 个目标后端</text>
+			<!-- Smooth converging curves -->
+			<path class="ln-ctx" d="M196 68C252 68 264 108 318 112" marker-end="url(#ir-hub-ah-ctx)"/>
+			<path class="ln-ctx" d="M196 134L318 134" marker-end="url(#ir-hub-ah-ctx)"/>
+			<path class="ln-ctx" d="M196 200C252 200 264 160 318 156" marker-end="url(#ir-hub-ah-ctx)"/>
+			<!-- Smooth fanning curves -->
+			<path class="ln-exec" d="M522 112C576 108 588 68 644 68" marker-end="url(#ir-hub-ah-exec)"/>
+			<path class="ln-exec" d="M522 134L644 134" marker-end="url(#ir-hub-ah-exec)"/>
+			<path class="ln-exec" d="M522 156C576 160 588 200 644 200" marker-end="url(#ir-hub-ah-exec)"/>
+			<!-- Left frontends -->
+			<rect class="r-ctx" x="36" y="44" width="160" height="48" rx="8"/>
+			<text class="t-b t-ink" x="116" y="73" text-anchor="middle">C / C++ 前端</text>
+			<rect class="r-ctx" x="36" y="110" width="160" height="48" rx="8"/>
+			<text class="t-b t-ink" x="116" y="139" text-anchor="middle">Rust 前端</text>
+			<rect class="r-ctx" x="36" y="176" width="160" height="48" rx="8"/>
+			<text class="t-b t-ink" x="116" y="205" text-anchor="middle">Swift 前端</text>
+			<!-- Center unified IR hub -->
+			<rect class="r-model" x="322" y="64" width="196" height="140" rx="12"/>
+			<text class="t-lg t-b t-ink" x="420" y="102" text-anchor="middle">统一 IR</text>
+			<text class="t-xs t-model" x="420" y="124" text-anchor="middle">LLVM IR / SSA 形式</text>
+			<rect class="tok" x="342" y="140" width="156" height="22" rx="4"/>
+			<text class="t-xs t-m" x="420" y="155" text-anchor="middle">公共优化：内联 / 折叠 / DCE</text>
+			<rect class="tok-model" x="342" y="168" width="156" height="22" rx="4"/>
+			<text class="t-xs t-sb t-model" x="420" y="183" text-anchor="middle">复杂度：M × N → M + N</text>
+			<!-- Right backends -->
+			<rect class="r-exec" x="648" y="44" width="156" height="48" rx="8"/>
+			<text class="t-b t-ink" x="726" y="73" text-anchor="middle">x86-64</text>
+			<rect class="r-exec" x="648" y="110" width="156" height="48" rx="8"/>
+			<text class="t-b t-ink" x="726" y="139" text-anchor="middle">ARM64</text>
+			<rect class="r-exec" x="648" y="176" width="156" height="48" rx="8"/>
+			<text class="t-b t-ink" x="726" y="205" text-anchor="middle">RISC-V</text>
+			<text class="t-xs t-m" x="420" y="256" text-anchor="middle">新增 1 门语言只需写 1 个前端 · 新增 1 种 CPU 只需写 1 个后端 · 共享全部中端优化 Pass</text>
+		</svg>
+	</div>
+	<figcaption>统一 IR 的沙漏解耦架构：M 个前端只需降级到同一套 IR，N 个后端只需消费该 IR，整体实现成本由 M×N 降为 M+N。</figcaption>
+</figure>
 
 这样，语言前端只需要生成 IR，机器后端只需要消费 IR。前端和后端不必两两绑定。
 

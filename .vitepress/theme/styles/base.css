@@ -1,6 +1,6 @@
 /* 第 4 层：基础排版
  *
- * 只处理站点级的元素级样式：正文节奏、数学公式、Mermaid、表格、结构图。
+ * 只处理站点级的元素级样式：正文节奏、数学公式、表格、结构图。
  * 不含任何组件类，也不含布局网格。
  */
 
@@ -81,12 +81,6 @@
 	overflow-x: auto;
 	overflow-y: hidden;
 	padding: var(--cs-space-5) 0;
-}
-
-.VPDoc .mermaid {
-	display: flex;
-	justify-content: center;
-	margin: var(--cs-space-8) 0;
 }
 
 .VPDoc table {

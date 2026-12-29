@@ -209,45 +209,63 @@ ZAB (ZooKeeper Atomic Broadcast) 是一种专门为 ZooKeeper 设计的协议，
   - Leader 收到 Quorum 数量的 `ACK` 后，会发送 `UPTODATE` 指令，集群进入正常运行状态，开始接受客户端请求。
 - **启动广播**：完成同步后，Leader 可以正常接受新的客户端请求，并进行消息广告，集群恢复正常
 
-```mermaid
-sequenceDiagram
-    participant S1 as Server1 (LOOKING)
-    participant S2 as Server2 (LOOKING)
-    participant S3 as Server3 (LOOKING)
-
-    Note over S1, S3: 初始状态: LOOKING
-
-    S1->>+S2: Vote(S1, zxid1, epoch1)
-    S1->>+S3: Vote(S1, zxid1, epoch1)
-    S2->>+S1: Vote(S2, zxid2, epoch2)
-    S2->>+S3: Vote(S2, zxid2, epoch2)
-    S3->>+S1: Vote(S3, zxid3, epoch3)
-    S3->>+S2: Vote(S3, zxid3, epoch3)
-
-    Note over S1, S3: 服务器间交换投票, 根据规则更新自身投票
-    Note over S1, S3: 假设S1的(zxid, epoch)最优或myid最大, 获得多数票
-
-    S1->>S1: 成为Leader (LEADING)
-    S2->>S2: 成为Follower (FOLLOWING)
-    S3->>S3: 成为Follower (FOLLOWING)
-
-    S1->>S2: NEWLEADER (new_epoch)
-    S1->>S3: NEWLEADER (new_epoch)
-
-    S2->>S1: FOLLOWERINFO (last_zxid_S2, current_epoch_S2)
-    S3->>S1: FOLLOWERINFO (last_zxid_S3, current_epoch_S3)
-
-    Note over S1: Leader根据Follower信息决定同步策略
-
-    S1->>S2: SYNC_DATA (e.g., DIFF/TRUNC/SNAP)
-    S1->>S3: SYNC_DATA (e.g., DIFF/TRUNC/SNAP)
-
-    S2->>S1: ACKEPOCH (new_epoch)
-    S3->>S1: ACKEPOCH (new_epoch)
-
-    Note over S1: Leader收到Quorum的ACKEPOCH, 同步完成
-    Note over S1, S3: 系统进入消息广播阶段
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 476" role="img" aria-labelledby="zk-recovery-t zk-recovery-d">
+			<title id="zk-recovery-t">ZAB 崩溃恢复阶段：Leader 选举与状态同步时序</title>
+			<desc id="zk-recovery-d">三台 LOOKING 状态节点互相交换包含 epoch、zxid 与 myid 的选票，推举出数据最新的 Server 1 为 Leader；随后 Leader 宣告新纪元并收集 Follower 状态，按差异发送 DIFF/TRUNC/SNAP 同步，收到过半 ACKEPOCH 后进入消息广播阶段。</desc>
+			<defs>
+				<marker id="zk-recovery-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-recovery-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="148" rx="8"/>
+			<text class="t-kicker t-wn" x="28" y="110">PHASE 1 · LEADER ELECTION（比较 epoch → zxid → myid 选出新主）</text>
+			<rect class="ln-soft" x="16" y="252" width="828" height="182" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="270">PHASE 2 · RECOVERY &amp; SYNC（建立新纪元并同步未对齐事务日志）</text>
+			<line class="ln-soft dash" x1="148" y1="76" x2="148" y2="448"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="448"/>
+			<line class="ln-soft dash" x1="712" y1="76" x2="712" y2="448"/>
+			<rect class="r-ok" x="74" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="148" y="45" text-anchor="middle">Server 1</text>
+			<text class="t-xs t-ok" x="148" y="63" text-anchor="middle">LOOKING → LEADING</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="430" y="45" text-anchor="middle">Server 2</text>
+			<text class="t-xs t-ctx" x="430" y="63" text-anchor="middle">LOOKING → FOLLOWING</text>
+			<rect class="r-ctx" x="638" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="712" y="45" text-anchor="middle">Server 3</text>
+			<text class="t-xs t-ctx" x="712" y="63" text-anchor="middle">LOOKING → FOLLOWING</text>
+			<path class="ln-wn" d="M154 130L424 130" marker-end="url(#zk-recovery-ah-wn)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="122" text-anchor="middle">1. Vote(S1, zxid₁, epoch₁)</text>
+			<path class="ln-wn" d="M154 158L706 158" marker-end="url(#zk-recovery-ah-wn)"/>
+			<rect class="lbl-bg" x="282" y="137" width="297" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="150" text-anchor="middle">2. 广播 Vote 给所有节点（S2 / S3 同理互发）</text>
+			<path class="ln dash" d="M424 188L154 188" marker-end="url(#zk-recovery-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="180" text-anchor="middle">3. 按规则更新选票 · 改投数据最新的 S1</text>
+			<rect class="r-ok" x="190" y="209" width="480" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ok" x="430" y="226" text-anchor="middle">S1 获得过半选票 → 切为 LEADING；S2 / S3 切为 FOLLOWING</text>
+			<path class="ln-ok" d="M154 292L706 292" marker-end="url(#zk-recovery-ah-ok)"/>
+			<rect class="lbl-bg" x="306" y="271" width="249" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="284" text-anchor="middle">4. NEWLEADER(new_epoch) 通知全集群</text>
+			<path class="ln-ctx dash" d="M424 324L154 324" marker-end="url(#zk-recovery-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="316" text-anchor="middle">5. FOLLOWERINFO(last_zxid, epoch)</text>
+			<path class="ln-exec" d="M154 356L706 356" marker-end="url(#zk-recovery-ah-exec)"/>
+			<rect class="lbl-bg" x="265" y="335" width="331" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="348" text-anchor="middle">6. 按差异下发 SYNC_DATA（DIFF / TRUNC / SNAP）</text>
+			<path class="ln-ok dash" d="M706 390L154 390" marker-end="url(#zk-recovery-ah-ok)"/>
+			<rect class="lbl-bg" x="303" y="369" width="254" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="382" text-anchor="middle">7. ACKEPOCH(new_epoch) 确认同步完成</text>
+			<rect class="r-ok" x="28" y="404" width="804" height="32" rx="6"/>
+			<text class="t-s t-sb t-ok" x="430" y="425" text-anchor="middle">Leader 收到过半（Quorum）ACKEPOCH → 崩溃恢复结束，进入消息广播阶段</text>
+		</svg>
+	</div>
+	<figcaption>ZAB 崩溃恢复两步曲：先经投票收敛选出数据最新的 Leader，再通过 DIFF/TRUNC/SNAP 完成过半节点同步后切入广播模式。</figcaption>
+</figure>
 
 ### 消息广播 (Message Broadcasting)
 
@@ -287,33 +305,65 @@ Follower 收到 `COMMIT` 消息后：
 
 Leader 响应了 `COMMIT` 消息，并应用了对应事务后，会向客户端发送成功响应。
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Leader
-    participant Follower1
-    participant Follower2
-
-    Client->>+Leader: 写请求 (data)
-    Leader->>Leader: 分配zxid
-    Leader->>+Follower1: PROPOSE(zxid, data)
-    Leader->>+Follower2: PROPOSE(zxid, data)
-
-    Follower1->>Follower1: 写入事务日志
-    Follower1-->>-Leader: ACK(zxid)
-    Follower2->>Follower2: 写入事务日志
-    Follower2-->>-Leader: ACK(zxid)
-
-    Note over Leader: Leader收到Quorum数量的ACK
-
-    Leader->>+Follower1: COMMIT(zxid)
-    Leader->>+Follower2: COMMIT(zxid)
-    Leader->>Leader: 应用事务到状态机
-    Leader-->>-Client: 响应成功
-
-    Follower1->>Follower1: 应用事务到状态机
-    Follower2->>Follower2: 应用事务到状态机
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 446" role="img" aria-labelledby="zk-broadcast-t zk-broadcast-d">
+			<title id="zk-broadcast-t">ZAB 消息广播阶段：PROPOSE 过半落盘与 COMMIT 提交时序</title>
+			<desc id="zk-broadcast-d">客户端写请求交由 Leader 分配全局递增 zxid，Leader 向所有 Follower 广播 PROPOSE；各 Follower 写入本地事务日志后返回 ACK；Leader 集齐过半 ACK 即广播 COMMIT 并应用至状态机响应客户端。</desc>
+			<defs>
+				<marker id="zk-broadcast-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-broadcast-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="188" rx="8"/>
+			<text class="t-kicker t-ctx" x="28" y="110">PHASE 1 · PROPOSE 与过半落盘确认（Quorum ACK）</text>
+			<rect class="ln-soft" x="16" y="292" width="828" height="120" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="310">PHASE 2 · COMMIT 广播与状态机应用</text>
+			<line class="ln-soft dash" x1="112" y1="76" x2="112" y2="418"/>
+			<line class="ln-soft dash" x1="328" y1="76" x2="328" y2="418"/>
+			<line class="ln-soft dash" x1="544" y1="76" x2="544" y2="418"/>
+			<line class="ln-soft dash" x1="748" y1="76" x2="748" y2="418"/>
+			<rect class="r-user" x="38" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="55" cy="41" r="4"/>
+			<path class="ico ico-user" d="M49 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="120" y="45" text-anchor="middle">Client</text>
+			<text class="t-xs t-user" x="120" y="63" text-anchor="middle">写请求</text>
+			<rect class="r-ok" x="254" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="328" y="45" text-anchor="middle">Leader</text>
+			<text class="t-xs t-ok" x="328" y="63" text-anchor="middle">主节点</text>
+			<rect class="r-ctx" x="470" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="544" y="45" text-anchor="middle">Follower 1</text>
+			<text class="t-xs t-ctx" x="544" y="63" text-anchor="middle">从节点</text>
+			<rect class="r-ctx" x="674" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="748" y="45" text-anchor="middle">Follower 2</text>
+			<text class="t-xs t-ctx" x="748" y="63" text-anchor="middle">从节点</text>
+			<path class="ln" d="M118 130L322 130" marker-end="url(#zk-broadcast-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="220" y="122" text-anchor="middle">1. 写请求 (data)</text>
+			<rect class="r-ok" x="246" y="149" width="164" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ok" x="328" y="166" text-anchor="middle">2. 分配全局递增 zxid</text>
+			<path class="ln-ctx" d="M334 196L538 196" marker-end="url(#zk-broadcast-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="436" y="188" text-anchor="middle">3. PROPOSE(zxid, data)</text>
+			<path class="ln-ctx" d="M334 222L742 222" marker-end="url(#zk-broadcast-ah-ctx)"/>
+			<rect class="lbl-bg" x="423" y="201" width="230" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="538" y="214" text-anchor="middle">4. 并行广播 PROPOSE(zxid, data)</text>
+			<path class="ln-ok dash" d="M538 256L334 256" marker-end="url(#zk-broadcast-ah-ok)"/>
+			<text class="t-xs t-sb t-ink" x="436" y="248" text-anchor="middle">5. 落盘事务日志后回复 ACK(zxid)（F2 同理）</text>
+			<rect class="r-ok" x="210" y="305" width="236" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ok" x="328" y="322" text-anchor="middle">Leader 集齐过半（Quorum）ACK</text>
+			<path class="ln-ok" d="M334 354L742 354" marker-end="url(#zk-broadcast-ah-ok)"/>
+			<rect class="lbl-bg" x="380" y="333" width="316" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ok" x="538" y="346" text-anchor="middle">6. 广播 COMMIT(zxid) → 各节点应用至内存状态机</text>
+			<path class="ln-ok dash" d="M322 390L118 390" marker-end="url(#zk-broadcast-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="220" y="382" text-anchor="middle">7. Leader 应用并向客户端响应成功</text>
+		</svg>
+	</div>
+	<figcaption>ZAB 消息广播（简化版两阶段提交）：无需全员响应，只要超过半数节点将 PROPOSE 写入事务日志即可提交。</figcaption>
+</figure>
 
 ## ZAB VS Raft
 
@@ -405,36 +455,63 @@ Watches 是 Zookeeper 提供的观察者模式，是实现其分布式协调服�
 
 当改节点发生特定类型的变化时，Zookeeper 会异步通知所有设置了监视点（Watch） 的客户端：
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant ZK Server
-
-    autonumber
-
-    rect rgb(240, 248, 255)
-        Client->>+ZK Server: 1. getData("/my-node", watch=true)
-        note right of Client: 请求数据, 同时设置一个Watch
-        ZK Server-->>-Client: 2. 返回当前数据
-        note left of ZK Server: 在"/my-node"上为Client<br/>注册了一个Watch
-    end
-
-    actor OtherProcess
-    OtherProcess->>ZK Server: 3. setData("/my-node", "新数据")
-    note right of ZK Server: 节点数据被外部修改
-
-    rect rgb(240, 255, 240)
-        ZK Server-->>Client: 4. 异步通知 (WatchedEvent: NodeDataChanged)
-        note left of ZK Server: 通知后, 该Watch被立即移除<br/>(一次性触发)
-
-        Client->>Client: 5. 触发回调函数 process(event)
-        
-        note over Client: 在回调函数中，为了持续监听，<br/>必须重新注册Watch
-        Client->>+ZK Server: 6. getData("/my-node", watch=true)
-        ZK Server-->>-Client: 7. 返回最新数据
-        note left of ZK Server: 为Client重新注册了一个新的Watch
-    end
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 468" role="img" aria-labelledby="zk-watch-t zk-watch-d">
+			<title id="zk-watch-t">ZooKeeper Watch 一次性触发与回调重注册时序</title>
+			<desc id="zk-watch-d">客户端读取节点时注册 Watch；外部进程修改该节点后，服务端向客户端异步推送 WatchedEvent 并立即销毁该 Watch；客户端在回调中若需持续监听，必须再次调用 getData 并重新注册。</desc>
+			<defs>
+				<marker id="zk-watch-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-watch-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="96" rx="8"/>
+			<text class="t-kicker t-ctx" x="28" y="110">1 · 读数据并附带注册 Watch</text>
+			<rect class="ln-soft" x="16" y="200" width="828" height="60" rx="8"/>
+			<text class="t-kicker t-exec" x="28" y="218">2 · 外部进程修改目标节点</text>
+			<rect class="ln-soft" x="16" y="272" width="828" height="162" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="290">3 · 一次性异步通知（触发即移除）→ 回调中重新注册</text>
+			<line class="ln-soft dash" x1="148" y1="76" x2="148" y2="440"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="440"/>
+			<line class="ln-soft dash" x1="712" y1="76" x2="712" y2="440"/>
+			<rect class="r-user" x="74" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="91" cy="41" r="4"/>
+			<path class="ico ico-user" d="M85 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="156" y="45" text-anchor="middle">Client</text>
+			<text class="t-xs t-user" x="156" y="63" text-anchor="middle">监听方</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="368" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M372 42h6M372 47h4"/>
+			<text class="t-b t-ink" x="438" y="45" text-anchor="middle">ZK Server</text>
+			<text class="t-xs t-ctx" x="438" y="63" text-anchor="middle">服务端</text>
+			<rect class="r-exec" x="638" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-exec" cx="655" cy="41" r="4"/>
+			<path class="ico ico-exec" d="M649 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="720" y="45" text-anchor="middle">Other Process</text>
+			<text class="t-xs t-exec" x="720" y="63" text-anchor="middle">外部变更方</text>
+			<path class="ln-ctx" d="M154 134L424 134" marker-end="url(#zk-watch-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="126" text-anchor="middle">1. getData("/my-node", watch=true)</text>
+			<path class="ln dash" d="M424 168L154 168" marker-end="url(#zk-watch-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="160" text-anchor="middle">2. 返回当前数据（已在节点登记 Watch）</text>
+			<path class="ln-exec" d="M706 236L436 236" marker-end="url(#zk-watch-ah-exec)"/>
+			<text class="t-xs t-sb t-exec" x="571" y="228" text-anchor="middle">3. setData("/my-node", "新数据")</text>
+			<path class="ln-wn dash" d="M424 312L154 312" marker-end="url(#zk-watch-ah-wn)"/>
+			<text class="t-xs t-sb t-wn" x="289" y="304" text-anchor="middle">4. 异步推送 WatchedEvent: NodeDataChanged</text>
+			<rect class="r-wn" x="314" y="329" width="232" height="26" rx="5"/>
+			<text class="t-xs t-sb t-wn" x="430" y="346" text-anchor="middle">通知发出一刻即移除旧 Watch（一次性）</text>
+			<path class="ln-ok" d="M154 378L424 378" marker-end="url(#zk-watch-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="289" y="370" text-anchor="middle">5. process(event) 回调内重新 getData(watch=true)</text>
+			<path class="ln-ok dash" d="M424 412L154 412" marker-end="url(#zk-watch-ah-ok)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="404" text-anchor="middle">6. 返回最新数据并建立新 Watch</text>
+		</svg>
+	</div>
+	<figcaption>Watch 一次性语义：每次触发异步通知后服务端立即移除该监听器，持续订阅需在回调中主动重新注册。</figcaption>
+</figure>
 
 **核心特性**
 
@@ -451,49 +528,63 @@ sequenceDiagram
 
 Session 是客户端与 Zookeeper 服务器之间的一个 TCP 长链接，在数据传输以外，还起到了生命周期控制、状态保障的能力。
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant ZK Server A
-    participant ZK Server B
-
-    autonumber
-
-    rect rgb(230, 240, 255)
-    note over Client, ZK Server B: 场景一: 会话建立与心跳
-    Client->>+ZK Server A: connect(timeout)
-    ZK Server A-->>-Client: connectSuccess(sessionID, password)
-    loop 正常运行期间
-        Client->>ZK Server A: Heartbeat (ping)
-        note right of Client: 在 sessionTimeout/3 内发送一次心跳
-    end
-    end
-
-    rect rgb(255, 248, 230)
-    note over Client, ZK Server B: 场景二: 断线与会话恢复 (在超时时间内)
-    par
-        Client->>ZK Server A: (请求/心跳)
-        note over Client, ZK Server A: TCP连接断开
-    end
-    Client->>+ZK Server B: connect(sessionID, password)
-    note left of ZK Server B: 服务器B验证 sessionID 未过期
-    ZK Server B-->>-Client: connectSuccess (恢复会话)
-    note right of Client: 会话恢复成功，临时节点和Watch还在
-    end
-
-    rect rgb(255, 230, 230)
-    note over Client, ZK Server B: 场景三: 断线与会话过期 (超过超时时间)
-    par
-        Client->>ZK Server B: (请求/心跳)
-        note over Client, ZK Server B: TCP连接长时间断开
-    end
-    note over ZK Server B: Session 到期，服务器将其标记为 EXPIRED<br/>并清理所有临时资源
-    Client->>+ZK Server B: connect(sessionID, password)
-    ZK Server B-->>-Client: SessionExpired Error
-    note right of Client: 会话已过期，必须创建新会话
-    end
-
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 522" role="img" aria-labelledby="zk-session-t zk-session-d">
+			<title id="zk-session-t">ZooKeeper Session 生命周期：正常心跳、超时内切节点恢复与会话过期</title>
+			<desc id="zk-session-d">对比三种会话场景：正常期间客户端每 sessionTimeout/3 发心跳续期；TCP 断开但在超时窗口内重连至 Server B 可无缝恢复会话及临时节点；若断连超过 sessionTimeout，服务端标记 EXPIRED 并清除所有临时节点与 Watch，重连收到 SessionExpired 错误。</desc>
+			<defs>
+				<marker id="zk-session-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="zk-session-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="114" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="110">场景 1 · 会话建立与周期心跳（每 sessionTimeout / 3 发送 ping）</text>
+			<rect class="ln-soft" x="16" y="218" width="828" height="126" rx="8"/>
+			<text class="t-kicker t-wn" x="28" y="236">场景 2 · 断线后在超时窗口内切连 Server B（会话无损恢复）</text>
+			<rect class="r-bd-soft" x="16" y="356" width="828" height="132" rx="8"/>
+			<text class="t-kicker t-bd" x="28" y="374">场景 3 · 断线超过 sessionTimeout（EXPIRED · 清理临时节点与 Watch）</text>
+			<line class="ln-soft dash" x1="148" y1="76" x2="148" y2="494"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="494"/>
+			<line class="ln-soft dash" x1="712" y1="76" x2="712" y2="494"/>
+			<rect class="r-user" x="74" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="91" cy="41" r="4"/>
+			<path class="ico ico-user" d="M85 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="156" y="45" text-anchor="middle">Client</text>
+			<text class="t-xs t-user" x="156" y="63" text-anchor="middle">客户端</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="430" y="45" text-anchor="middle">ZK Server A</text>
+			<text class="t-xs t-ctx" x="430" y="63" text-anchor="middle">原连接节点</text>
+			<rect class="r-obs" x="638" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="712" y="45" text-anchor="middle">ZK Server B</text>
+			<text class="t-xs t-obs" x="712" y="63" text-anchor="middle">备选节点</text>
+			<path class="ln-ctx" d="M154 132L424 132" marker-end="url(#zk-session-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="124" text-anchor="middle">1. connect(timeout) → 返回 sessionID &amp; password</text>
+			<path class="ln-ok" d="M154 168L424 168" marker-end="url(#zk-session-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="289" y="160" text-anchor="middle">2. 周期 Heartbeat (ping) 持续续期</text>
+			<rect class="r-wn" x="173" y="241" width="232" height="26" rx="5"/>
+			<text class="t-xs t-sb t-wn" x="289" y="258" text-anchor="middle">与 Server A 的 TCP 断开（未超时）</text>
+			<path class="ln-obs" d="M154 292L706 292" marker-end="url(#zk-session-ah-obs)"/>
+			<rect class="lbl-bg" x="270" y="271" width="321" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="284" text-anchor="middle">3. 携带原 sessionID / password 重连 Server B</text>
+			<path class="ln-ok dash" d="M706 326L154 326" marker-end="url(#zk-session-ah-ok)"/>
+			<rect class="lbl-bg" x="243" y="305" width="374" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ok" x="430" y="318" text-anchor="middle">4. connectSuccess · 恢复会话（临时节点与 Watch 保留）</text>
+			<rect class="r-bd" x="204" y="381" width="452" height="26" rx="5"/>
+			<text class="t-xs t-sb t-bd" x="430" y="398" text-anchor="middle">断连超过 sessionTimeout → 集群标记 EXPIRED 并清理全部临时节点</text>
+			<path class="ln" d="M154 432L706 432" marker-end="url(#zk-session-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="430" y="424" text-anchor="middle">5. 尝试携带旧 sessionID 重连 Server B</text>
+			<path class="ln-bd dash" d="M706 466L154 466" marker-end="url(#zk-session-ah-bd)"/>
+			<text class="t-xs t-sb t-bd" x="430" y="458" text-anchor="middle">6. SessionExpired Error（必须新建会话）</text>
+		</svg>
+	</div>
+	<figcaption>Session 三场景对照：心跳维持有效窗口，窗口内跨节点重连可无损恢复，超窗后临时节点与 Watch 将被彻底清理。</figcaption>
+</figure>
 
 **核心特性**
 

@@ -1,7 +1,6 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import texmath from 'markdown-it-texmath'
 import katex from 'katex'
-import { withMermaid } from 'vitepress-plugin-mermaid'
 import { installCodexMarkdown } from './markdown/codex-markdown'
 import { csThemeInlineScript } from './theme/theme-registry'
 
@@ -507,8 +506,7 @@ const navItems: DefaultTheme.NavItem[] = [
 	}
 ]
 
-export default withMermaid(
-	defineConfig({
+export default defineConfig({
 		lang: 'zh-CN',
 		title: 'Computer Science',
 		description: '计算机科学知识库',
@@ -601,16 +599,5 @@ export default withMermaid(
 			darkModeSwitchLabel: '主题',
 			lightModeSwitchTitle: '切换到浅色模式',
 			darkModeSwitchTitle: '切换到深色模式'
-		},
-		mermaid: {
-			flowchart: {
-				useMaxWidth: true,
-				htmlLabels: true,
-				curve: 'linear'
-			},
-			sequence: {
-				useMaxWidth: true
-			}
 		}
 	})
-)

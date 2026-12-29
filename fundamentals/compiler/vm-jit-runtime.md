@@ -50,14 +50,60 @@ Python 虚拟机解释执行
 
 Java / C# 这类语言通常先编译成字节码，再交给虚拟机。
 
-```mermaid
-flowchart LR
-	A[Java 源代码] --> B[javac]
-	B --> C[class 字节码]
-	C --> D[JVM]
-	D --> E[解释执行]
-	D --> F[JIT 编译成本地机器码]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 244" role="img" aria-labelledby="vm-jit-t vm-jit-d">
+			<title id="vm-jit-t">字节码虚拟机与分层 JIT 热点编译执行路径</title>
+			<desc id="vm-jit-d">Java 源代码经 javac 编译为平台无关的 class 字节码并交由 JVM 装载；冷代码先走解释器快速启动，同时统计调用与循环热度，热点方法达到阈值后由 JIT 编译为本地机器码高速执行。</desc>
+			<defs>
+				<marker id="vm-jit-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="vm-jit-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="vm-jit-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="vm-jit-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="vm-jit-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="vm-jit-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone-subtle" x="392" y="16" width="452" height="212" rx="10"/>
+			<text class="t-kicker t-model" x="408" y="36">JVM RUNTIME · 解释执行与热点分层编译</text>
+			<!-- Left compile chain -->
+			<rect class="r-user" x="16" y="88" width="108" height="68" rx="8"/>
+			<text class="t-b t-ink" x="70" y="116" text-anchor="middle">Java 源码</text>
+			<text class="t-xs t-mono t-user" x="70" y="136" text-anchor="middle">.java</text>
+			<path class="ln" d="M124 122L148 122" marker-end="url(#vm-jit-ah-m)"/>
+			<rect class="r-ctx" x="152" y="92" width="84" height="60" rx="8"/>
+			<text class="t-b t-mono t-ink" x="194" y="118" text-anchor="middle">javac</text>
+			<text class="t-xs t-ctx" x="194" y="136" text-anchor="middle">前端编译</text>
+			<path class="ln-ctx" d="M236 122L260 122" marker-end="url(#vm-jit-ah-ctx)"/>
+			<rect class="r-model" x="264" y="84" width="108" height="76" rx="8"/>
+			<text class="t-b t-ink" x="318" y="114" text-anchor="middle">字节码</text>
+			<text class="t-xs t-mono t-model" x="318" y="134" text-anchor="middle">.class</text>
+			<text class="t-xs t-m" x="318" y="150" text-anchor="middle">平台无关 IR</text>
+			<!-- Entry into JVM split -->
+			<path class="ln-model" d="M372 122C398 122 404 82 430 82" marker-end="url(#vm-jit-ah-model)"/>
+			<path class="ln-wn" d="M372 122C398 122 404 166 430 166" marker-end="url(#vm-jit-ah-wn)"/>
+			<!-- Upper cold path: Interpreter -->
+			<rect class="r-ctx" x="434" y="52" width="176" height="60" rx="8"/>
+			<text class="t-b t-ink" x="522" y="78" text-anchor="middle">解释执行</text>
+			<text class="t-xs t-ctx" x="522" y="98" text-anchor="middle">逐条解释 · 零编译等待</text>
+			<path class="ln-wn dash" d="M522 112L522 134" marker-end="url(#vm-jit-ah-wn)"/>
+			<rect class="lbl-bg" x="530" y="114" width="96" height="16" rx="3"/>
+			<text class="t-xs t-wn" x="534" y="126">热点计数超阈值</text>
+			<!-- Lower hot path: JIT -> Native -->
+			<rect class="r-wn" x="434" y="138" width="176" height="66" rx="8"/>
+			<text class="t-b t-ink" x="522" y="164" text-anchor="middle">JIT 编译器</text>
+			<text class="t-xs t-wn" x="522" y="186" text-anchor="middle">运行时 Profiling + 激进优化</text>
+			<path class="ln-ok" d="M610 171L652 171" marker-end="url(#vm-jit-ah-ok)"/>
+			<rect class="r-ok" x="656" y="138" width="172" height="66" rx="8"/>
+			<text class="t-b t-ink" x="742" y="164" text-anchor="middle">本地机器码</text>
+			<text class="t-xs t-ok" x="742" y="186" text-anchor="middle">Code Cache 原生高速执行</text>
+			<rect class="card-soft" x="656" y="52" width="172" height="60" rx="8"/>
+			<text class="t-s t-sb t-ink" x="742" y="78" text-anchor="middle">冷路径即启即跑</text>
+			<text class="t-xs t-m" x="742" y="98" text-anchor="middle">避免全量提前编译开销</text>
+			<path class="ln" d="M610 82L652 82" marker-end="url(#vm-jit-ah-m)"/>
+		</svg>
+	</div>
+	<figcaption>JVM 混合执行模型：前端编译产生跨平台字节码，运行时用解释器保证启动速度、用 JIT 把热点路径编译为本地机器码。</figcaption>
+</figure>
 
 字节码的价值在于：
 

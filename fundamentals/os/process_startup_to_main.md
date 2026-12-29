@@ -18,15 +18,56 @@
 
 可以先用一张总览图建立整体理解：
 
-```mermaid
-flowchart LR
-	A[用户执行程序] --> B[execve]
-	B --> C[阶段一：装载<br/>建立新进程地址空间]
-	C --> D[阶段二：启动准备<br/>初始栈 / 动态链接 / 重定位]
-	D --> E[阶段三：运行时初始化<br/>_start / libc / 构造函数]
-	E --> F[main]
-	F --> G[exit]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 196" role="img" aria-labelledby="ps-overview-t ps-overview-d">
+			<title id="ps-overview-t">从 execve 到 main 再到 exit 的三阶段主流程</title>
+			<desc id="ps-overview-d">用户发起执行进入内核 execve 后，依次经历内核装载建立地址空间、用户态动态链接器启动准备、运行时 _start 与 libc 初始化，才调用 main，结束后经 exit 清理退出。</desc>
+			<defs>
+				<marker id="ps-overview-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-overview-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-overview-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-overview-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-overview-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-overview-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone-subtle" x="16" y="16" width="308" height="164" rx="10"/>
+			<text class="t-kicker t-exec" x="28" y="34">KERNEL SPACE · 系统调用与装载</text>
+			<rect class="zone-subtle" x="340" y="16" width="524" height="164" rx="10"/>
+			<text class="t-kicker t-ctx" x="352" y="34">USER SPACE · 动态链接、运行时初始化与业务执行</text>
+			<rect class="r-user" x="28" y="56" width="116" height="96" rx="8"/>
+			<text class="t-b t-ink" x="86" y="94" text-anchor="middle">execve()</text>
+			<text class="t-xs t-user" x="86" y="116" text-anchor="middle">陷入内核</text>
+			<path class="ln-exec" d="M144 104L168 104" marker-end="url(#ps-overview-ah-exec)"/>
+			<rect class="r-exec" x="172" y="56" width="138" height="96" rx="8"/>
+			<text class="t-kicker t-exec" x="241" y="76" text-anchor="middle">STAGE 1</text>
+			<text class="t-b t-ink" x="241" y="98" text-anchor="middle">装载</text>
+			<text class="t-xs t-exec" x="241" y="120" text-anchor="middle">解析 ELF</text>
+			<text class="t-xs t-exec" x="241" y="138" text-anchor="middle">建新地址空间</text>
+			<path class="ln-obs" d="M310 104L348 104" marker-end="url(#ps-overview-ah-obs)"/>
+			<rect class="r-obs" x="352" y="56" width="144" height="96" rx="8"/>
+			<text class="t-kicker t-obs" x="424" y="76" text-anchor="middle">STAGE 2</text>
+			<text class="t-b t-ink" x="424" y="98" text-anchor="middle">启动准备</text>
+			<text class="t-xs t-obs" x="424" y="120" text-anchor="middle">初始栈 / ld.so</text>
+			<text class="t-xs t-obs" x="424" y="138" text-anchor="middle">动态链接与重定位</text>
+			<path class="ln-ctx" d="M496 104L520 104" marker-end="url(#ps-overview-ah-ctx)"/>
+			<rect class="r-ctx" x="524" y="56" width="144" height="96" rx="8"/>
+			<text class="t-kicker t-ctx" x="596" y="76" text-anchor="middle">STAGE 3</text>
+			<text class="t-b t-ink" x="596" y="98" text-anchor="middle">运行时初始化</text>
+			<text class="t-xs t-ctx" x="596" y="120" text-anchor="middle">_start / libc</text>
+			<text class="t-xs t-ctx" x="596" y="138" text-anchor="middle">TLS / init_array</text>
+			<path class="ln-ok" d="M668 104L692 104" marker-end="url(#ps-overview-ah-ok)"/>
+			<rect class="r-ok" x="696" y="56" width="76" height="96" rx="8"/>
+			<text class="t-b t-mono t-ink" x="734" y="100" text-anchor="middle">main</text>
+			<text class="t-xs t-ok" x="734" y="122" text-anchor="middle">用户逻辑</text>
+			<path class="ln" d="M772 104L792 104" marker-end="url(#ps-overview-ah-m)"/>
+			<rect class="card-soft" x="796" y="56" width="56" height="96" rx="8"/>
+			<text class="t-s t-sb t-mono t-ink" x="824" y="100" text-anchor="middle">exit</text>
+			<text class="t-xs t-m" x="824" y="122" text-anchor="middle">回收</text>
+		</svg>
+	</div>
+	<figcaption>进程生命周期主线：内核先完成装载建图，再把控制权交回用户态，经动态链接与运行时初始化才抵达 main。</figcaption>
+</figure>
 
 这条路径里，`main` 并不是起点，而更像是经过层层准备之后，程序员获得控制权的第一个“正式入口”。
 
@@ -61,27 +102,71 @@ shell
 
 如果把不同参与者放到同一条时间线上，从 shell 到 `main` 的链路可以更直观地表示为：
 
-```mermaid
-sequenceDiagram
-	participant Shell as shell
-	participant Kernel as kernel
-	participant Loader as ld.so
-	participant CRT as libc/_start
-	participant App as main
-
-	Shell->>Kernel: fork()
-	Kernel-->>Shell: 返回父子进程
-	Shell->>Kernel: 子进程 execve()
-	Kernel->>Kernel: 解析 ELF，建立新地址空间
-	Kernel->>Kernel: 创建初始用户栈，准备入口点
-	Kernel-->>Loader: 切回用户态，从解释器入口开始
-	Loader->>Loader: 装入共享库，解析符号，完成重定位
-	Loader-->>CRT: 跳转到程序入口 _start
-	CRT->>CRT: 运行时初始化，执行 init_array
-	CRT-->>App: 调用 main(argc, argv, envp)
-	App->>CRT: return
-	CRT->>CRT: 执行 exit / atexit / 析构清理
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 536" role="img" aria-labelledby="ps-boot-seq-t ps-boot-seq-d">
+			<title id="ps-boot-seq-t">从 shell 发起执行到进入 main 与退出的完整控制权交接时序</title>
+			<desc id="ps-boot-seq-d">shell 通过 fork 与 execve 触发内核解析 ELF 并准备初始用户栈；内核将执行权交给动态链接器 ld.so 完成共享库加载与重定位，随后跳入 _start 与 libc 初始化，最终调用 main 并在返回后执行 exit 清理。</desc>
+			<defs>
+				<marker id="ps-boot-seq-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-boot-seq-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="164" rx="8"/>
+			<text class="t-kicker t-exec" x="28" y="110">STAGE 1 · 内核装载（fork / execve / ELF 映射与初始栈）</text>
+			<rect class="ln-soft" x="16" y="268" width="828" height="96" rx="8"/>
+			<text class="t-kicker t-obs" x="28" y="286">STAGE 2 · 动态链接器接管（装入 .so / 符号重定位）</text>
+			<rect class="ln-soft" x="16" y="376" width="828" height="132" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="394">STAGE 3 · 运行时初始化 → 调用 main → 退出清理</text>
+			<line class="ln-soft dash" x1="96" y1="76" x2="96" y2="508"/>
+			<line class="ln-soft dash" x1="268" y1="76" x2="268" y2="508"/>
+			<line class="ln-soft dash" x1="440" y1="76" x2="440" y2="508"/>
+			<line class="ln-soft dash" x1="612" y1="76" x2="612" y2="508"/>
+			<line class="ln-soft dash" x1="772" y1="76" x2="772" y2="508"/>
+			<rect class="r-user" x="22" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="39" cy="41" r="4"/>
+			<path class="ico ico-user" d="M33 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="104" y="45" text-anchor="middle">shell</text>
+			<text class="t-xs t-user" x="104" y="63" text-anchor="middle">父进程</text>
+			<rect class="r-exec" x="194" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="268" y="45" text-anchor="middle">kernel</text>
+			<text class="t-xs t-exec" x="268" y="63" text-anchor="middle">内核态</text>
+			<rect class="r-obs" x="366" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="440" y="45" text-anchor="middle">ld.so</text>
+			<text class="t-xs t-obs" x="440" y="63" text-anchor="middle">动态链接器</text>
+			<rect class="r-ctx" x="538" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="612" y="45" text-anchor="middle">libc / _start</text>
+			<text class="t-xs t-ctx" x="612" y="63" text-anchor="middle">运行时</text>
+			<rect class="r-ok" x="698" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="772" y="45" text-anchor="middle">main()</text>
+			<text class="t-xs t-ok" x="772" y="63" text-anchor="middle">用户代码</text>
+			<path class="ln" d="M102 142L262 142" marker-end="url(#ps-boot-seq-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="182" y="134" text-anchor="middle">1. fork() 创建子进程</text>
+			<path class="ln-exec" d="M102 174L262 174" marker-end="url(#ps-boot-seq-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="182" y="166" text-anchor="middle">2. execve(path, argv, envp)</text>
+			<rect class="r-exec" x="158" y="195" width="220" height="26" rx="5"/>
+			<text class="t-xs t-sb t-exec" x="268" y="212" text-anchor="middle">3. 解析 ELF · 建地址空间与初始栈</text>
+			<path class="ln-obs dash" d="M274 242L434 242" marker-end="url(#ps-boot-seq-ah-obs)"/>
+			<text class="t-xs t-sb t-ink" x="354" y="234" text-anchor="middle">4. 切回用户态 · 进解释器入口</text>
+			<rect class="r-obs" x="326" y="293" width="228" height="26" rx="5"/>
+			<text class="t-xs t-sb t-obs" x="440" y="310" text-anchor="middle">5. 装入共享库 · 符号解析与重定位</text>
+			<path class="ln-ctx dash" d="M446 348L606 348" marker-end="url(#ps-boot-seq-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="526" y="340" text-anchor="middle">6. 跳转到程序入口 _start</text>
+			<rect class="r-ctx" x="504" y="399" width="216" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="612" y="416" text-anchor="middle">7. 初始化 libc / TLS / init_array</text>
+			<path class="ln-ok" d="M618 448L766 448" marker-end="url(#ps-boot-seq-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="692" y="440" text-anchor="middle">8. 调用 main(argc, argv, envp)</text>
+			<path class="ln dash" d="M766 480L618 480" marker-end="url(#ps-boot-seq-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="692" y="472" text-anchor="middle">9. return → 触发 exit / atexit / 析构</text>
+		</svg>
+	</div>
+	<figcaption>启动控制权交接时序：shell → kernel → ld.so → libc/_start → main，程序第一条用户态指令往往并非 main。</figcaption>
+</figure>
 
 这张图里最值得注意的是两点：
 
@@ -121,25 +206,78 @@ sequenceDiagram
 
 如果进一步把“时间顺序”和“内存区域”叠在一起，可以得到一张更直观的图：
 
-```mermaid
-sequenceDiagram
-	participant Kernel as kernel
-	participant Text as 代码区/只读区/数据区
-	participant Stack as 栈
-	participant Mmap as mmap 区域
-	participant Heap as 堆
-	participant App as 用户逻辑
-
-	Kernel->>Text: 映射主程序的代码段、只读段、数据段
-	Kernel->>Stack: 创建初始用户栈，放置 argc/argv/envp/auxv
-	Kernel->>Mmap: 装入动态链接器
-	Mmap->>Mmap: 装入共享库，完成符号解析与重定位
-	Mmap->>Stack: 运行库读取初始栈中的启动信息
-	Mmap->>Text: 跳转到程序入口 _start
-	App->>Heap: 进入 main 后，按需开始动态分配
-	App->>Stack: 函数调用持续使用栈帧
-	App->>Mmap: 运行中可能继续建立文件映射或大块匿名映射
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 518" role="img" aria-labelledby="ps-mem-seq-t ps-mem-seq-d">
+			<title id="ps-mem-seq-t">进程启动与运行期各内存区域的先后参与时序</title>
+			<desc id="ps-mem-seq-d">内核在 execve 阶段先映射主程序代码与数据段、建立包含启动参数的初始栈并载入动态链接器到 mmap 区；随后 ld.so 在 mmap 区完成重定位并跳入 _start；进入 main 后用户逻辑再按需使用堆、栈与 mmap。</desc>
+			<defs>
+				<marker id="ps-mem-seq-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-mem-seq-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="140" rx="8"/>
+			<text class="t-kicker t-exec" x="28" y="110">启动期（main 之前）· 内核建静态映射、初始栈并由 ld.so 完成共享库加载</text>
+			<rect class="ln-soft" x="16" y="244" width="828" height="100" rx="8"/>
+			<text class="t-kicker t-model" x="28" y="262">切换入口 · 运行库读取初始栈参数并跳入 _start</text>
+			<rect class="ln-soft" x="16" y="356" width="828" height="120" rx="8"/>
+			<text class="t-kicker t-obs" x="28" y="374">运行期（进入 main 后）· 堆、栈与 mmap 按需动态伸缩</text>
+			<line class="ln-soft dash" x1="80" y1="76" x2="80" y2="490"/>
+			<line class="ln-soft dash" x1="220" y1="76" x2="220" y2="490"/>
+			<line class="ln-soft dash" x1="360" y1="76" x2="360" y2="490"/>
+			<line class="ln-soft dash" x1="500" y1="76" x2="500" y2="490"/>
+			<line class="ln-soft dash" x1="640" y1="76" x2="640" y2="490"/>
+			<line class="ln-soft dash" x1="780" y1="76" x2="780" y2="490"/>
+			<rect class="r-exec" x="20" y="20" width="121" height="56" rx="8"/>
+			<text class="t-b t-ink" x="80" y="45" text-anchor="middle">kernel</text>
+			<text class="t-xs t-exec" x="80" y="63" text-anchor="middle">内核</text>
+			<rect class="r-ok" x="160" y="20" width="121" height="56" rx="8"/>
+			<text class="t-b t-ink" x="220" y="45" text-anchor="middle">代码/数据区</text>
+			<text class="t-xs t-ok" x="220" y="63" text-anchor="middle">Text/Data</text>
+			<rect class="r-user" x="300" y="20" width="121" height="56" rx="8"/>
+			<text class="t-b t-ink" x="360" y="45" text-anchor="middle">栈</text>
+			<text class="t-xs t-user" x="360" y="63" text-anchor="middle">Stack</text>
+			<rect class="r-model" x="440" y="20" width="121" height="56" rx="8"/>
+			<text class="t-b t-ink" x="500" y="45" text-anchor="middle">mmap 区</text>
+			<text class="t-xs t-model" x="500" y="63" text-anchor="middle">共享库/映射</text>
+			<rect class="r-ctx" x="580" y="20" width="121" height="56" rx="8"/>
+			<text class="t-b t-ink" x="640" y="45" text-anchor="middle">堆</text>
+			<text class="t-xs t-ctx" x="640" y="63" text-anchor="middle">Heap</text>
+			<rect class="r-obs" x="720" y="20" width="121" height="56" rx="8"/>
+			<text class="t-b t-ink" x="780" y="45" text-anchor="middle">用户逻辑</text>
+			<text class="t-xs t-obs" x="780" y="63" text-anchor="middle">main()</text>
+			<path class="ln-ok" d="M86 130L214 130" marker-end="url(#ps-mem-seq-ah-ok)"/>
+			<text class="t-xs t-sb t-ink" x="150" y="122" text-anchor="middle">1. 映射 .text / .rodata / .data</text>
+			<path class="ln-exec" d="M86 166L354 166" marker-end="url(#ps-mem-seq-ah-exec)"/>
+			<rect class="lbl-bg" x="89" y="145" width="262" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="220" y="158" text-anchor="middle">2. 创建初始栈（写入 argc/argv/envp/auxv）</text>
+			<path class="ln-model" d="M86 204L494 204" marker-end="url(#ps-mem-seq-ah-model)"/>
+			<rect class="lbl-bg" x="170" y="183" width="241" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="290" y="196" text-anchor="middle">3. 将动态链接器 ld.so 载入 mmap 区</text>
+			<rect class="r-model" x="430" y="265" width="140" height="26" rx="5"/>
+			<text class="t-xs t-sb t-model" x="500" y="282" text-anchor="middle">4. 装入 .so · 重定位</text>
+			<path class="ln" d="M494 310L366 310" marker-end="url(#ps-mem-seq-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="430" y="302" text-anchor="middle">5. 读取初始栈启动参数</text>
+			<path class="ln-ok" d="M494 334L226 334" marker-end="url(#ps-mem-seq-ah-ok)"/>
+			<rect class="lbl-bg" x="280" y="313" width="161" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="360" y="326" text-anchor="middle">6. 跳转程序入口 _start</text>
+			<path class="ln-ctx" d="M774 394L646 394" marker-end="url(#ps-mem-seq-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="710" y="386" text-anchor="middle">7. 按需动态分配（malloc / new）</text>
+			<path class="ln" d="M774 428L366 428" marker-end="url(#ps-mem-seq-ah-m)"/>
+			<rect class="lbl-bg" x="487" y="407" width="166" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="570" y="420" text-anchor="middle">8. 函数调用持续压栈/弹栈</text>
+			<path class="ln-model" d="M774 462L506 462" marker-end="url(#ps-mem-seq-ah-model)"/>
+			<rect class="lbl-bg" x="524" y="441" width="232" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="640" y="454" text-anchor="middle">9. 运行期按需新增文件或大块匿名映射</text>
+		</svg>
+	</div>
+	<figcaption>各内存区域的登场顺序：代码/数据段、初始栈与 mmap 早在 main 之前就已投入工作，堆通常进入 main 后才开始扩张。</figcaption>
+</figure>
 
 从这张图里可以读出几个很关键的节奏：
 
@@ -411,19 +549,55 @@ main return
 
 ### 退出时序图
 
-```mermaid
-sequenceDiagram
-	participant App as main
-	participant CRT as libc/runtime
-	participant Kernel as kernel
-
-	App->>CRT: return status
-	CRT->>CRT: 调用 exit
-	CRT->>CRT: 执行 atexit 回调 / 析构逻辑
-	CRT->>CRT: 刷新并关闭用户态资源
-	CRT->>Kernel: 触发进程退出系统调用
-	Kernel->>Kernel: 回收进程资源，通知父进程
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 414" role="img" aria-labelledby="ps-exit-seq-t ps-exit-seq-d">
+			<title id="ps-exit-seq-t">从 main 返回到内核回收进程资源的退出时序</title>
+			<desc id="ps-exit-seq-d">main 返回状态码后，控制权回到 libc/runtime，依次执行 atexit 回调、全局析构与用户态缓冲区刷新，再通过 exit_group 系统调用交由内核回收地址空间与文件描述符并通知父进程。</desc>
+			<defs>
+				<marker id="ps-exit-seq-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-exit-seq-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="184" rx="8"/>
+			<text class="t-kicker t-ctx" x="28" y="110">用户态收尾 · 刷新缓冲与执行清理回调（_exit 会跳过此阶段）</text>
+			<rect class="ln-soft" x="16" y="288" width="828" height="88" rx="8"/>
+			<text class="t-kicker t-exec" x="28" y="306">内核态终结 · 回收资源并向父进程发送退出状态</text>
+			<line class="ln-soft dash" x1="148" y1="76" x2="148" y2="386"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="386"/>
+			<line class="ln-soft dash" x1="712" y1="76" x2="712" y2="386"/>
+			<rect class="r-ok" x="74" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-ok" cx="91" cy="41" r="4"/>
+			<path class="ico ico-ok" d="M85 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="156" y="45" text-anchor="middle">main()</text>
+			<text class="t-xs t-ok" x="156" y="63" text-anchor="middle">用户代码</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="430" y="45" text-anchor="middle">libc / runtime</text>
+			<text class="t-xs t-ctx" x="430" y="63" text-anchor="middle">用户态收尾</text>
+			<rect class="r-exec" x="638" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="712" y="45" text-anchor="middle">kernel</text>
+			<text class="t-xs t-exec" x="712" y="63" text-anchor="middle">内核态回收</text>
+			<path class="ln-ok" d="M154 134L424 134" marker-end="url(#ps-exit-seq-ah-ok)"/>
+			<text class="t-xs t-sb t-ink" x="289" y="126" text-anchor="middle">1. return status</text>
+			<rect class="r-ctx" x="340" y="157" width="180" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="430" y="174" text-anchor="middle">2. 调用 exit(status)</text>
+			<rect class="r-ctx" x="318" y="197" width="224" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="430" y="214" text-anchor="middle">3. 执行 atexit 回调与全局析构</text>
+			<rect class="r-ctx" x="325" y="237" width="210" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="430" y="254" text-anchor="middle">4. 刷新 stdio 缓冲并关闭流</text>
+			<path class="ln-exec" d="M436 322L706 322" marker-end="url(#ps-exit-seq-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="571" y="314" text-anchor="middle">5. syscall exit_group(status)</text>
+			<rect class="r-exec" x="584" y="345" width="256" height="26" rx="5"/>
+			<text class="t-xs t-sb t-exec" x="712" y="362" text-anchor="middle">6. 回收内存/fd · 置僵尸态通知父进程</text>
+		</svg>
+	</div>
+	<figcaption>正常退出链路：用户态先由 libc 执行 atexit 回调并刷新 stdio 缓冲，最后才陷入内核回收进程资源。</figcaption>
+</figure>
 
 从这张图可以看出，`main` 返回之后，用户态运行库和内核仍然都还有工作要做。
 
@@ -968,22 +1142,57 @@ strace -f -e execve,openat ./a.out
 
 ## 一张总结图
 
-```mermaid
-flowchart TB
-	A[execve] --> B[阶段一：装载]
-	B --> B1[解析 ELF]
-	B --> B2[建立代码/数据段映射]
-	B --> B3[创建初始用户栈]
-	B --> C[阶段二：启动准备]
-	C --> C1[放置 argc argv envp auxv]
-	C --> C2[装入共享库]
-	C --> C3[符号解析与重定位]
-	C --> D[阶段三：运行时初始化]
-	D --> D1[_start]
-	D --> D2[libc / init_array / TLS]
-	D --> E[main]
-	E --> F[exit / 清理]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 308" role="img" aria-labelledby="ps-summary-t ps-summary-d">
+			<title id="ps-summary-t">从 execve 到 main 的三阶段职责拆解总览</title>
+			<desc id="ps-summary-d">按执行顺序并列展示三个启动阶段的核心任务：阶段一装载（解析 ELF、建段映射、建初始栈）、阶段二启动准备（摆好启动参数、装入共享库、重定位）、阶段三运行时初始化（_start、libc、init_array、TLS），最终汇入 main 执行与 exit 清理。</desc>
+			<defs>
+				<marker id="ps-summary-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-summary-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-summary-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-summary-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ps-summary-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<!-- Top trigger -->
+			<rect class="r-user" x="348" y="16" width="184" height="36" rx="18"/>
+			<text class="t-b t-mono t-ink" x="440" y="39" text-anchor="middle">execve() 启动入口</text>
+			<path class="ln-exec" d="M348 34C220 34 156 50 156 72" marker-end="url(#ps-summary-ah-exec)"/>
+			<!-- Stage 1 -> 2 -> 3 arrows -->
+			<path class="ln-obs" d="M284 146L310 146" marker-end="url(#ps-summary-ah-obs)"/>
+			<path class="ln-ctx" d="M566 146L592 146" marker-end="url(#ps-summary-ah-ctx)"/>
+			<!-- Stage 1 card -->
+			<rect class="r-exec" x="28" y="76" width="256" height="148" rx="10"/>
+			<text class="t-kicker t-exec" x="44" y="98">STAGE 1 · KERNEL</text>
+			<text class="t-b t-ink" x="44" y="120">阶段一：装载</text>
+			<rect class="tok" x="44" y="132" width="224" height="22" rx="4"/><text class="t-xs t-ink" x="156" y="147" text-anchor="middle">解析 ELF 头与 Program Header</text>
+			<rect class="tok" x="44" y="160" width="224" height="22" rx="4"/><text class="t-xs t-ink" x="156" y="175" text-anchor="middle">建立代码段 / 数据段虚拟映射</text>
+			<rect class="tok" x="44" y="188" width="224" height="22" rx="4"/><text class="t-xs t-ink" x="156" y="203" text-anchor="middle">创建初始用户栈与入口点</text>
+			<!-- Stage 2 card -->
+			<rect class="r-obs" x="314" y="76" width="252" height="148" rx="10"/>
+			<text class="t-kicker t-obs" x="330" y="98">STAGE 2 · LD.SO</text>
+			<text class="t-b t-ink" x="330" y="120">阶段二：启动准备</text>
+			<rect class="tok" x="330" y="132" width="220" height="22" rx="4"/><text class="t-xs t-mono t-ink" x="440" y="147" text-anchor="middle">argc / argv / envp / auxv</text>
+			<rect class="tok" x="330" y="160" width="220" height="22" rx="4"/><text class="t-xs t-ink" x="440" y="175" text-anchor="middle">按依赖装入共享库（.so）</text>
+			<rect class="tok" x="330" y="188" width="220" height="22" rx="4"/><text class="t-xs t-ink" x="440" y="203" text-anchor="middle">完成符号解析与重定位</text>
+			<!-- Stage 3 card -->
+			<rect class="r-ctx" x="596" y="76" width="256" height="148" rx="10"/>
+			<text class="t-kicker t-ctx" x="612" y="98">STAGE 3 · RUNTIME</text>
+			<text class="t-b t-ink" x="612" y="120">阶段三：运行时初始化</text>
+			<rect class="tok" x="612" y="132" width="224" height="22" rx="4"/><text class="t-xs t-mono t-ink" x="724" y="147" text-anchor="middle">从 _start 交接至 __libc_start_main</text>
+			<rect class="tok" x="612" y="160" width="224" height="22" rx="4"/><text class="t-xs t-ink" x="724" y="175" text-anchor="middle">初始化 TLS、堆分配器与 I/O</text>
+			<rect class="tok" x="612" y="188" width="224" height="22" rx="4"/><text class="t-xs t-ink" x="724" y="203" text-anchor="middle">执行 init_array / 全局构造函数</text>
+			<!-- Bottom main -> exit -->
+			<path class="ln-ok" d="M724 224L724 246Q724 252 718 252L464 252L464 256" marker-end="url(#ps-summary-ah-ok)"/>
+			<rect class="r-ok" x="268" y="256" width="220" height="38" rx="8"/>
+			<text class="t-b t-mono t-ink" x="378" y="280" text-anchor="middle">main(argc, argv, envp)</text>
+			<path class="ln" d="M488 275L538 275" marker-end="url(#ps-summary-ah-m)"/>
+			<rect class="card-soft" x="542" y="256" width="160" height="38" rx="8"/>
+			<text class="t-s t-sb t-ink" x="622" y="280" text-anchor="middle">exit() / 资源清理</text>
+		</svg>
+	</div>
+	<figcaption>三阶段职责总览：内核负责把静态映像变成可运行的地址空间，动态链接器与运行时负责把运行环境装配齐备，最后移交 main。</figcaption>
+</figure>
 
 可以把从进程启动到 `main` 的路径理解为：
 
