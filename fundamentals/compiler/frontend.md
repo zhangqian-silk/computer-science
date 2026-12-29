@@ -4,13 +4,73 @@
 
 典型流程如下：
 
-```mermaid
-flowchart LR
-	A[字符流] --> B[词法分析<br/>Token]
-	B --> C[语法分析<br/>AST]
-	C --> D[语义分析<br/>符号表 / 类型检查]
-	D --> E[前端 IR]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 220" role="img" aria-labelledby="fe-pipe-t fe-pipe-d">
+			<title id="fe-pipe-t">编译器前端五阶段与中间数据形态演变</title>
+			<desc id="fe-pipe-d">源码字符流依次经词法分析切分为 Token 序列、经语法分析组织为 AST 语法树、经语义分析补全符号表与类型约束，最终降级输出前端 IR。</desc>
+			<defs>
+				<marker id="fe-pipe-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-pipe-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-pipe-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-pipe-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="r-user" x="16" y="28" width="136" height="156" rx="8"/>
+			<text class="t-kicker t-user" x="84" y="48" text-anchor="middle">INPUT</text>
+			<text class="t-b t-ink" x="84" y="70" text-anchor="middle">字符流</text>
+			<rect class="tok" x="28" y="92" width="112" height="32" rx="4"/>
+			<text class="t-xs t-mono t-ink" x="84" y="112" text-anchor="middle">a = x + 1;</text>
+			<text class="t-xs t-m" x="84" y="156" text-anchor="middle">无结构纯文本</text>
+			<path class="ln" d="M152 106L180 106" marker-end="url(#fe-pipe-ah-m)"/>
+			<rect class="r-ctx" x="184" y="28" width="152" height="156" rx="8"/>
+			<text class="t-kicker t-ctx" x="260" y="48" text-anchor="middle">LEXER</text>
+			<text class="t-b t-ink" x="260" y="70" text-anchor="middle">词法分析</text>
+			<rect class="tok-hi" x="196" y="92" width="28" height="24" rx="4"/>
+			<text class="t-xs t-mono t-ctx" x="210" y="108" text-anchor="middle">a</text>
+			<rect class="tok" x="228" y="92" width="20" height="24" rx="4"/>
+			<text class="t-xs t-mono t-m" x="238" y="108" text-anchor="middle">=</text>
+			<rect class="tok-hi" x="252" y="92" width="26" height="24" rx="4"/>
+			<text class="t-xs t-mono t-ctx" x="265" y="108" text-anchor="middle">x</text>
+			<rect class="tok" x="282" y="92" width="20" height="24" rx="4"/>
+			<text class="t-xs t-mono t-m" x="292" y="108" text-anchor="middle">+</text>
+			<rect class="tok-hi" x="306" y="92" width="20" height="24" rx="4"/>
+			<text class="t-xs t-mono t-ctx" x="316" y="108" text-anchor="middle">1</text>
+			<text class="t-xs t-m" x="260" y="156" text-anchor="middle">输出 Token 序列</text>
+			<path class="ln" d="M336 106L364 106" marker-end="url(#fe-pipe-ah-m)"/>
+			<rect class="r-obs" x="368" y="28" width="144" height="156" rx="8"/>
+			<text class="t-kicker t-obs" x="440" y="48" text-anchor="middle">PARSER</text>
+			<text class="t-b t-ink" x="440" y="70" text-anchor="middle">语法分析</text>
+			<line class="ln-obs" x1="440" y1="98" x2="412" y2="122"/>
+			<line class="ln-obs" x1="440" y1="98" x2="468" y2="122"/>
+			<line class="ln-obs" x1="468" y1="122" x2="452" y2="144"/>
+			<line class="ln-obs" x1="468" y1="122" x2="484" y2="144"/>
+			<circle class="card" cx="440" cy="96" r="10"/><text class="t-xs t-mono" x="440" y="100" text-anchor="middle">=</text>
+			<circle class="card" cx="412" cy="122" r="9"/><text class="t-xs t-mono" x="412" y="126" text-anchor="middle">a</text>
+			<circle class="card" cx="468" cy="122" r="9"/><text class="t-xs t-mono" x="468" y="126" text-anchor="middle">+</text>
+			<circle class="card" cx="452" cy="144" r="8"/><text class="t-xs t-mono" x="452" y="148" text-anchor="middle">x</text>
+			<circle class="card" cx="484" cy="144" r="8"/><text class="t-xs t-mono" x="484" y="148" text-anchor="middle">1</text>
+			<text class="t-xs t-m" x="440" y="172" text-anchor="middle">构建 AST 语法树</text>
+			<path class="ln" d="M512 106L540 106" marker-end="url(#fe-pipe-ah-m)"/>
+			<rect class="r-exec" x="544" y="28" width="152" height="156" rx="8"/>
+			<text class="t-kicker t-exec" x="620" y="48" text-anchor="middle">SEMANTIC</text>
+			<text class="t-b t-ink" x="620" y="70" text-anchor="middle">语义分析</text>
+			<rect class="tok" x="558" y="88" width="124" height="24" rx="4"/>
+			<text class="t-xs t-mono t-ink" x="620" y="104" text-anchor="middle">a: int · x: int</text>
+			<rect class="tok-ok" x="558" y="118" width="124" height="24" rx="4"/>
+			<text class="t-xs t-ok" x="620" y="134" text-anchor="middle">类型与作用域 ✓</text>
+			<text class="t-xs t-m" x="620" y="166" text-anchor="middle">符号表 / 类型检查</text>
+			<path class="ln-model" d="M696 106L724 106" marker-end="url(#fe-pipe-ah-model)"/>
+			<rect class="r-model" x="728" y="28" width="136" height="156" rx="8"/>
+			<text class="t-kicker t-model" x="796" y="48" text-anchor="middle">OUTPUT</text>
+			<text class="t-b t-ink" x="796" y="70" text-anchor="middle">前端 IR</text>
+			<rect class="tok-model" x="740" y="92" width="112" height="44" rx="4"/>
+			<text class="t-xs t-mono t-model" x="796" y="110" text-anchor="middle">t1 = add x, 1</text>
+			<text class="t-xs t-mono t-model" x="796" y="128" text-anchor="middle">store t1 → a</text>
+			<text class="t-xs t-m" x="796" y="164" text-anchor="middle">移交中端优化</text>
+		</svg>
+	</div>
+	<figcaption>编译器前端的实质是表示形态逐级结构化：字符流 → Token 序列 → 抽象语法树（AST）→ 带类型约束的前端 IR。</figcaption>
+</figure>
 
 ---
 
@@ -58,21 +118,77 @@ inr age = 25;
 
 以一个简化 C 风格词法分析器为例：
 
-```mermaid
-stateDiagram-v2
-	[*] --> Start
-	Start --> Identifier: 字母或 _
-	Identifier --> Identifier: 字母 / 数字 / _
-	Identifier --> EmitIdentifier: 其他字符
-	Start --> Number: 数字
-	Number --> Number: 数字
-	Number --> EmitNumber: 其他字符
-	Start --> Operator: + - * = < >
-	Operator --> EmitOperator: 完成匹配
-	Start --> String: "
-	String --> String: 普通字符
-	String --> EmitString: "
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 356" role="img" aria-labelledby="fe-fsm-t fe-fsm-d">
+			<title id="fe-fsm-t">词法分析器的有限状态机（FSM）转移图</title>
+			<desc id="fe-fsm-d">从 Start 初始状态按首字符分流至 Identifier、Number、Operator 与 String 四个状态，其中标识符、数字与字符串通过自环持续吞入字符，遇到分隔或闭合字符后转入各自 Emit 终态输出 Token。</desc>
+			<defs>
+				<marker id="fe-fsm-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-fsm-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-fsm-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-fsm-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="fe-fsm-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<circle class="f-mut" cx="32" cy="178" r="6"/>
+			<path class="ln" d="M38 178L70 178" marker-end="url(#fe-fsm-ah-m)"/>
+			<circle class="r-user" cx="114" cy="178" r="40"/>
+			<text class="t-b t-ink" x="114" y="175" text-anchor="middle">Start</text>
+			<text class="t-xs t-user" x="114" y="193" text-anchor="middle">初始态</text>
+			<!-- 4 branches from Start -->
+			<path class="ln-ctx" d="M148 154C204 100 228 60 318 60" marker-end="url(#fe-fsm-ah-ctx)"/>
+			<rect class="lbl-bg" x="180" y="64" width="96" height="18" rx="3"/>
+			<text class="t-xs t-sb t-ctx" x="228" y="77" text-anchor="middle">字母或 _</text>
+			<path class="ln-model" d="M153 168C214 148 242 138 318 138" marker-end="url(#fe-fsm-ah-model)"/>
+			<rect class="lbl-bg" x="198" y="136" width="60" height="18" rx="3"/>
+			<text class="t-xs t-sb t-model" x="228" y="149" text-anchor="middle">数字 0-9</text>
+			<path class="ln-exec" d="M153 188C214 208 242 218 318 218" marker-end="url(#fe-fsm-ah-exec)"/>
+			<rect class="lbl-bg" x="176" y="206" width="108" height="18" rx="3"/>
+			<text class="t-xs t-sb t-exec" x="230" y="219" text-anchor="middle">+ - * = &lt; &gt;</text>
+			<path class="ln-ok" d="M148 202C204 256 228 298 318 298" marker-end="url(#fe-fsm-ah-ok)"/>
+			<rect class="lbl-bg" x="192" y="268" width="76" height="18" rx="3"/>
+			<text class="t-xs t-sb t-ok" x="230" y="281" text-anchor="middle">双引号 "</text>
+			<!-- Middle states + self loops -->
+			<rect class="r-ctx" x="322" y="38" width="144" height="44" rx="22"/>
+			<text class="t-b t-ink" x="394" y="65" text-anchor="middle">Identifier</text>
+			<path class="ln-ctx" d="M366 38C366 10 422 10 422 36" marker-end="url(#fe-fsm-ah-ctx)"/>
+			<text class="t-xs t-ctx" x="394" y="14" text-anchor="middle">字母 / 数字 / _</text>
+			<rect class="r-model" x="322" y="120" width="144" height="44" rx="22"/>
+			<text class="t-b t-ink" x="394" y="147" text-anchor="middle">Number</text>
+			<path class="ln-model" d="M366 120C366 96 422 96 422 118" marker-end="url(#fe-fsm-ah-model)"/>
+			<text class="t-xs t-model" x="394" y="92" text-anchor="middle">数字 0-9</text>
+			<rect class="r-exec" x="322" y="196" width="144" height="44" rx="22"/>
+			<text class="t-b t-ink" x="394" y="223" text-anchor="middle">Operator</text>
+			<rect class="r-ok" x="322" y="276" width="144" height="44" rx="22"/>
+			<text class="t-b t-ink" x="394" y="303" text-anchor="middle">String</text>
+			<path class="ln-ok" d="M366 320C366 346 422 346 422 322" marker-end="url(#fe-fsm-ah-ok)"/>
+			<text class="t-xs t-ok" x="394" y="350" text-anchor="middle">普通字符（非 "）</text>
+			<!-- Transitions to Emit states -->
+			<path class="ln" d="M466 60L620 60" marker-end="url(#fe-fsm-ah-m)"/>
+			<text class="t-xs t-m" x="543" y="52" text-anchor="middle">其他字符</text>
+			<path class="ln" d="M466 138L620 138" marker-end="url(#fe-fsm-ah-m)"/>
+			<text class="t-xs t-m" x="543" y="130" text-anchor="middle">其他字符</text>
+			<path class="ln" d="M466 218L620 218" marker-end="url(#fe-fsm-ah-m)"/>
+			<text class="t-xs t-m" x="543" y="210" text-anchor="middle">完成匹配</text>
+			<path class="ln" d="M466 298L620 298" marker-end="url(#fe-fsm-ah-m)"/>
+			<text class="t-xs t-m" x="543" y="290" text-anchor="middle">闭合引号 "</text>
+			<!-- Emit terminal pills (double border feel) -->
+			<rect class="card" x="624" y="38" width="204" height="44" rx="22"/>
+			<rect class="r-ctx" x="629" y="43" width="194" height="34" rx="17"/>
+			<text class="t-s t-sb t-ctx" x="726" y="65" text-anchor="middle">EmitIdentifier</text>
+			<rect class="card" x="624" y="116" width="204" height="44" rx="22"/>
+			<rect class="r-model" x="629" y="121" width="194" height="34" rx="17"/>
+			<text class="t-s t-sb t-model" x="726" y="143" text-anchor="middle">EmitNumber</text>
+			<rect class="card" x="624" y="196" width="204" height="44" rx="22"/>
+			<rect class="r-exec" x="629" y="201" width="194" height="34" rx="17"/>
+			<text class="t-s t-sb t-exec" x="726" y="223" text-anchor="middle">EmitOperator</text>
+			<rect class="card" x="624" y="276" width="204" height="44" rx="22"/>
+			<rect class="r-ok" x="629" y="281" width="194" height="34" rx="17"/>
+			<text class="t-s t-sb t-ok" x="726" y="303" text-anchor="middle">EmitString</text>
+		</svg>
+	</div>
+	<figcaption>词法扫描有限状态机：按首字符路由到对应状态并借自环吞入连续字符，遇边界字符即触发 Emit 产出 Token。</figcaption>
+</figure>
 
 真实编译器会更复杂，但基本思想一致：
 

@@ -8,18 +8,67 @@
 
 ## 总览图
 
-```mermaid
-flowchart TD
-	Source["源代码<br/>C / C++ / Go / Java / Python"] --> Preprocess["预处理<br/>宏展开、头文件包含、条件编译"]
-	Preprocess --> Frontend["编译器前端<br/>词法分析、语法分析、语义分析"]
-	Frontend --> IR["中间表示<br/>IR / SSA / 字节码"]
-	IR --> Optimize["优化<br/>常量折叠、内联、死代码删除"]
-	Optimize --> Backend["编译器后端<br/>指令选择、寄存器分配"]
-	Backend --> Assembly["汇编 / 目标代码"]
-	Assembly --> Link["链接<br/>符号解析、重定位、库合并"]
-	Link --> Executable["可执行文件 / 字节码文件"]
-	Executable --> Load["装载与运行<br/>地址空间、动态库、runtime"]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 880 304" role="img" aria-labelledby="cp-overview-t cp-overview-d">
+			<title id="cp-overview-t">从源代码到进程装载的完整编译与链接流水线</title>
+			<desc id="cp-overview-d">上行展示编译期前中端：源代码经预处理、前端分析、IR 生成与优化；右端折返下行进入后端代码生成、汇编目标文件、链接器合成可执行文件，最后由操作系统装载到内存运行。</desc>
+			<defs>
+				<marker id="cp-overview-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cp-overview-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cp-overview-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cp-overview-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="cp-overview-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="zone-subtle" x="16" y="16" width="848" height="122" rx="10"/>
+			<text class="t-kicker t-ctx" x="28" y="34">COMPILE TIME · 前端解析与中端优化</text>
+			<rect class="zone-subtle" x="16" y="156" width="528" height="124" rx="10"/>
+			<text class="t-kicker t-exec" x="28" y="174">BACKEND &amp; LINK TIME · 目标代码与符号链接</text>
+			<rect class="zone-subtle" x="560" y="156" width="304" height="124" rx="10"/>
+			<text class="t-kicker t-ok" x="572" y="174">LOAD &amp; RUN TIME · 装载运行</text>
+			<rect class="r-user" x="28" y="48" width="136" height="72" rx="8"/>
+			<text class="t-b t-ink" x="96" y="74" text-anchor="middle">源代码</text>
+			<text class="t-xs t-user" x="96" y="96" text-anchor="middle">C / Go / Java / Py</text>
+			<path class="ln" d="M164 84L192 84" marker-end="url(#cp-overview-ah-m)"/>
+			<rect class="r-ctx" x="196" y="48" width="132" height="72" rx="8"/>
+			<text class="t-b t-ink" x="262" y="74" text-anchor="middle">预处理</text>
+			<text class="t-xs t-ctx" x="262" y="96" text-anchor="middle">宏展开 / 头文件</text>
+			<path class="ln" d="M328 84L356 84" marker-end="url(#cp-overview-ah-m)"/>
+			<rect class="r-ctx" x="360" y="48" width="144" height="72" rx="8"/>
+			<text class="t-b t-ink" x="432" y="74" text-anchor="middle">编译器前端</text>
+			<text class="t-xs t-ctx" x="432" y="96" text-anchor="middle">词法 / 语法 / 语义</text>
+			<path class="ln-model" d="M504 84L532 84" marker-end="url(#cp-overview-ah-model)"/>
+			<rect class="r-model" x="536" y="48" width="136" height="72" rx="8"/>
+			<text class="t-b t-ink" x="604" y="74" text-anchor="middle">中间表示</text>
+			<text class="t-xs t-model" x="604" y="96" text-anchor="middle">IR / SSA / 字节码</text>
+			<path class="ln-model" d="M672 84L700 84" marker-end="url(#cp-overview-ah-model)"/>
+			<rect class="r-model" x="704" y="48" width="144" height="72" rx="8"/>
+			<text class="t-b t-ink" x="776" y="74" text-anchor="middle">中端优化</text>
+			<text class="t-xs t-model" x="776" y="96" text-anchor="middle">常量折叠 / 内联 / DCE</text>
+			<path class="ln-exec" d="M776 120L776 146Q776 148 770 148L102 148Q96 148 96 154L96 184" marker-end="url(#cp-overview-ah-exec)"/>
+			<rect class="r-exec" x="28" y="188" width="148" height="72" rx="8"/>
+			<text class="t-b t-ink" x="102" y="214" text-anchor="middle">编译器后端</text>
+			<text class="t-xs t-exec" x="102" y="236" text-anchor="middle">指令选择 / 寄存器分配</text>
+			<path class="ln" d="M176 224L204 224" marker-end="url(#cp-overview-ah-m)"/>
+			<rect class="r-exec" x="208" y="188" width="140" height="72" rx="8"/>
+			<text class="t-b t-ink" x="278" y="214" text-anchor="middle">汇编 / 目标代码</text>
+			<text class="t-xs t-exec" x="278" y="236" text-anchor="middle">.s / .o 目标文件</text>
+			<path class="ln" d="M348 224L376 224" marker-end="url(#cp-overview-ah-m)"/>
+			<rect class="r-obs" x="380" y="188" width="148" height="72" rx="8"/>
+			<text class="t-b t-ink" x="454" y="214" text-anchor="middle">链接</text>
+			<text class="t-xs t-obs" x="454" y="236" text-anchor="middle">符号解析 / 重定位 / 合并</text>
+			<path class="ln-ok" d="M528 224L572 224" marker-end="url(#cp-overview-ah-ok)"/>
+			<rect class="r-ok" x="576" y="188" width="124" height="72" rx="8"/>
+			<text class="t-b t-ink" x="638" y="214" text-anchor="middle">可执行产物</text>
+			<text class="t-xs t-ok" x="638" y="236" text-anchor="middle">ELF / 字节码</text>
+			<path class="ln-ok" d="M700 224L724 224" marker-end="url(#cp-overview-ah-ok)"/>
+			<rect class="r-ok" x="728" y="188" width="124" height="72" rx="8"/>
+			<text class="t-b t-ink" x="790" y="214" text-anchor="middle">装载与运行</text>
+			<text class="t-xs t-ok" x="790" y="236" text-anchor="middle">地址空间 / Runtime</text>
+		</svg>
+	</div>
+	<figcaption>编译、链接与装载全链路：上行完成语言无关化与优化，下行完成目标平台代码生成、符号链接与进程装载。</figcaption>
+</figure>
 
 这条链路可以分成三层：
 

@@ -94,13 +94,54 @@ main.o
 
 静态链接会把依赖库中需要的目标代码合并进最终可执行文件。
 
-```mermaid
-flowchart LR
-	A[main.o] --> L[静态链接器]
-	B[math.o] --> L
-	C[libc.a 中需要的对象] --> L
-	L --> E[可执行文件]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 840 248" role="img" aria-labelledby="lk-static-t lk-static-d">
+			<title id="lk-static-t">静态链接：将目标文件与静态库按需合并进独立可执行文件</title>
+			<desc id="lk-static-d">main.o、math.o 与 libc.a 中被实际引用的对象文件送入静态链接器，完成符号解析与重定位后，直接打包为包含全部代码段的独立可执行文件。</desc>
+			<defs>
+				<marker id="lk-static-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="lk-static-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<!-- Fan-in curves -->
+			<path class="ln-ctx" d="M236 58C288 58 296 106 348 112" marker-end="url(#lk-static-ah-ctx)"/>
+			<path class="ln-ctx" d="M236 124L348 124" marker-end="url(#lk-static-ah-ctx)"/>
+			<path class="ln-ctx" d="M236 190C288 190 296 142 348 136" marker-end="url(#lk-static-ah-ctx)"/>
+			<path class="ln-ok" d="M524 124L584 124" marker-end="url(#lk-static-ah-ok)"/>
+			<!-- Left inputs -->
+			<rect class="r-ctx" x="28" y="34" width="208" height="48" rx="8"/>
+			<text class="t-b t-mono t-ink" x="132" y="56" text-anchor="middle">main.o</text>
+			<text class="t-xs t-ctx" x="132" y="74" text-anchor="middle">调用 add() / printf()</text>
+			<rect class="r-ctx" x="28" y="100" width="208" height="48" rx="8"/>
+			<text class="t-b t-mono t-ink" x="132" y="122" text-anchor="middle">math.o</text>
+			<text class="t-xs t-ctx" x="132" y="140" text-anchor="middle">导出符号 add()</text>
+			<rect class="card-soft" x="28" y="164" width="208" height="56" rx="8"/>
+			<text class="t-xs t-sb t-m" x="42" y="182">libc.a 归档包</text>
+			<rect class="tok-hi" x="42" y="190" width="66" height="22" rx="4"/>
+			<text class="t-xs t-mono t-ctx" x="75" y="205" text-anchor="middle">printf.o</text>
+			<rect class="tok-muted" x="114" y="190" width="52" height="22" rx="4"/>
+			<text class="t-xs t-m" x="140" y="205" text-anchor="middle">未引用</text>
+			<rect class="tok-muted" x="172" y="190" width="52" height="22" rx="4"/>
+			<text class="t-xs t-m" x="198" y="205" text-anchor="middle">未引用</text>
+			<!-- Linker -->
+			<rect class="r-obs" x="352" y="68" width="172" height="112" rx="10"/>
+			<text class="t-kicker t-obs" x="438" y="90" text-anchor="middle">BUILD TIME</text>
+			<text class="t-b t-ink" x="438" y="114" text-anchor="middle">静态链接器</text>
+			<text class="t-xs t-obs" x="438" y="138" text-anchor="middle">符号解析 · 段合并</text>
+			<text class="t-xs t-obs" x="438" y="158" text-anchor="middle">地址重定位</text>
+			<!-- Output executable -->
+			<rect class="r-ok" x="588" y="42" width="224" height="164" rx="10"/>
+			<text class="t-kicker t-ok" x="700" y="64" text-anchor="middle">SELF-CONTAINED BINARY</text>
+			<text class="t-b t-ink" x="700" y="86" text-anchor="middle">独立可执行文件</text>
+			<rect class="tok" x="608" y="100" width="184" height="24" rx="4"/>
+			<text class="t-xs t-mono t-ink" x="700" y="116" text-anchor="middle">.text (main + math + printf)</text>
+			<rect class="tok" x="608" y="130" width="184" height="24" rx="4"/>
+			<text class="t-xs t-mono t-ink" x="700" y="146" text-anchor="middle">.rodata / .data / .bss</text>
+			<text class="t-xs t-ok" x="700" y="182" text-anchor="middle">零外部库依赖 · 二进制体积较大</text>
+		</svg>
+	</div>
+	<figcaption>静态链接在编译构建期即完成所有符号解析与代码合并，生成的独立可执行文件不依赖外部运行库。</figcaption>
+</figure>
 
 优点：
 
@@ -122,13 +163,50 @@ flowchart LR
 
 动态链接不会把共享库完整复制进每个可执行文件，而是在可执行文件中保留依赖信息。程序启动或运行时，由动态链接器把共享库装入进程地址空间。
 
-```mermaid
-flowchart LR
-	A[可执行文件] --> Loader[动态链接器 ld.so]
-	B[libc.so] --> Loader
-	C[libm.so] --> Loader
-	Loader --> P[进程地址空间]
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 840 248" role="img" aria-labelledby="lk-dynamic-t lk-dynamic-d">
+			<title id="lk-dynamic-t">动态链接：运行期由 ld.so 将共享库映射到进程地址空间</title>
+			<desc id="lk-dynamic-d">轻量可执行文件只记录共享库依赖与符号桩，启动时由动态链接器 ld.so 将 libc.so、libm.so 映射到进程虚拟地址空间并修补 GOT/PLT 跳转表。</desc>
+			<defs>
+				<marker id="lk-dynamic-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="lk-dynamic-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="lk-dynamic-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<path class="ln-ctx" d="M236 58C288 58 296 106 348 112" marker-end="url(#lk-dynamic-ah-ctx)"/>
+			<path class="ln-exec" d="M236 124L348 124" marker-end="url(#lk-dynamic-ah-exec)"/>
+			<path class="ln-exec" d="M236 190C288 190 296 142 348 136" marker-end="url(#lk-dynamic-ah-exec)"/>
+			<path class="ln-ok" d="M524 124L584 124" marker-end="url(#lk-dynamic-ah-ok)"/>
+			<!-- Left inputs -->
+			<rect class="r-ctx" x="28" y="34" width="208" height="48" rx="8"/>
+			<text class="t-b t-ink" x="132" y="56" text-anchor="middle">可执行文件</text>
+			<text class="t-xs t-ctx" x="132" y="74" text-anchor="middle">仅含 PLT / GOT 符号桩</text>
+			<rect class="r-exec" x="28" y="100" width="208" height="48" rx="8"/>
+			<text class="t-b t-mono t-ink" x="132" y="122" text-anchor="middle">libc.so</text>
+			<text class="t-xs t-exec" x="132" y="140" text-anchor="middle">系统共享 C 运行库</text>
+			<rect class="r-exec" x="28" y="166" width="208" height="48" rx="8"/>
+			<text class="t-b t-mono t-ink" x="132" y="188" text-anchor="middle">libm.so</text>
+			<text class="t-xs t-exec" x="132" y="206" text-anchor="middle">数学函数共享库</text>
+			<!-- Dynamic linker -->
+			<rect class="r-obs" x="352" y="68" width="172" height="112" rx="10"/>
+			<text class="t-kicker t-obs" x="438" y="90" text-anchor="middle">LOAD / RUN TIME</text>
+			<text class="t-b t-ink" x="438" y="114" text-anchor="middle">动态链接器 ld.so</text>
+			<text class="t-xs t-obs" x="438" y="138" text-anchor="middle">mmap 映射共享库</text>
+			<text class="t-xs t-obs" x="438" y="158" text-anchor="middle">重定位 / 延迟绑定</text>
+			<!-- Process address space -->
+			<rect class="r-ok" x="588" y="34" width="224" height="180" rx="10"/>
+			<text class="t-kicker t-ok" x="700" y="56" text-anchor="middle">PROCESS ADDRESS SPACE</text>
+			<text class="t-b t-ink" x="700" y="78" text-anchor="middle">进程虚拟地址空间</text>
+			<rect class="tok-hi" x="608" y="92" width="184" height="28" rx="4"/>
+			<text class="t-xs t-ctx" x="700" y="110" text-anchor="middle">主程序段 (.text / .data)</text>
+			<rect class="tok-exec" x="608" y="126" width="184" height="44" rx="4"/>
+			<text class="t-xs t-sb t-exec" x="700" y="144" text-anchor="middle">mmap 共享库区</text>
+			<text class="t-xs t-mono t-m" x="700" y="162" text-anchor="middle">libc.so · libm.so（物理页共享）</text>
+			<text class="t-xs t-ok" x="700" y="196" text-anchor="middle">产物轻量 · 节省内存与磁盘</text>
+		</svg>
+	</div>
+	<figcaption>动态链接把共享库的合并推迟到装载/运行期，多进程可共享同一份物理代码页并独立升级底层库。</figcaption>
+</figure>
 
 优点：
 

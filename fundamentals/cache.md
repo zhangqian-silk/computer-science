@@ -69,56 +69,76 @@ Cache Aside 是最常用的一种缓存策略，其核心思想是应用层来�
 
 主要流程如下
 
-```mermaid
-sequenceDiagram
-    participant App as 应用程序
-    participant Cache as 缓存
-    participant DB as 数据库
-
-    Note over App, DB: 初始状态：缓存中无数据
-
-    %% Cache Miss (缓存未命中) 的情况 %%
-    App->>Cache: 1. 读取数据 (Read key)
-    activate Cache
-    Cache-->>App: 2. 缓存中未找到 (Miss)
-    deactivate Cache
-
-    App->>DB: 3. 从数据库读取数据 (Read key)
-    activate DB
-    DB-->>App: 4. 返回数据
-    deactivate DB
-
-    App->>Cache: 5. 将数据写入缓存 (Set key, value)
-    activate Cache
-    Cache-->>App: 6. 确认写入成功
-    deactivate Cache
-
-    App->>App: 7. (向调用方) 返回数据
-
-    %% Cache Hit (缓存命中) 的情况 %%
-    Note over App, DB: 后续请求
-
-    App->>Cache: 8. 再次读取数据 (Read key)
-    activate Cache
-    Cache-->>App: 9. 缓存中找到数据 (Hit), 直接返回
-    deactivate Cache
-
-    App->>App: 10. (向调用方) 返回数据
-
-    %% 数据更新 (Data Update) 的情况 %%
-    Note over App, DB: 当需要更新数据时
-
-    App->>DB: 11. 更新数据库 (e.g., UPDATE...)
-    activate DB
-    DB-->>App: 12. 确认更新成功
-    deactivate DB
-
-    App->>Cache: 13. 从缓存中删除旧数据 (Invalidate/Delete key)
-    activate Cache
-    Note right of Cache: 为什么是删除而不是更新缓存？<br/>- 避免脏数据<br/>- 懒加载 (Lazy Loading)
-    Cache-->>App: 14. 确认删除成功
-    deactivate Cache
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 596" role="img" aria-labelledby="ca-aside-t ca-aside-d">
+			<title id="ca-aside-t">Cache Aside 读未命中、读命中与更新失效三阶段时序</title>
+			<desc id="ca-aside-d">应用侧同时协调缓存与数据库：读未命中时回源数据库并回填缓存，后续读直接命中缓存返回，写操作先更新数据库再删除缓存以触发懒加载。</desc>
+			<defs>
+				<marker id="ca-aside-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-aside-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="174" rx="8"/>
+			<text class="t-kicker t-wn" x="28" y="110">PHASE 1 · 读未命中（CACHE MISS → 回源并回填）</text>
+			<rect class="ln-soft" x="16" y="278" width="828" height="88" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="296">PHASE 2 · 读命中（CACHE HIT → 直接返回）</text>
+			<rect class="ln-soft" x="16" y="378" width="828" height="148" rx="8"/>
+			<text class="t-kicker t-exec" x="28" y="396">PHASE 3 · 数据更新（先更新 DB，再删除缓存）</text>
+			<line class="ln-soft dash" x1="140" y1="76" x2="140" y2="540"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="540"/>
+			<line class="ln-soft dash" x1="720" y1="76" x2="720" y2="540"/>
+			<rect class="r-user" x="66" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="83" cy="41" r="4"/>
+			<path class="ico ico-user" d="M77 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="148" y="45" text-anchor="middle">应用程序</text>
+			<text class="t-xs t-user" x="148" y="63" text-anchor="middle">App</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="368" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M372 42h6M372 47h4"/>
+			<text class="t-b t-ink" x="438" y="45" text-anchor="middle">缓存层</text>
+			<text class="t-xs t-ctx" x="438" y="63" text-anchor="middle">Cache</text>
+			<rect class="r-exec" x="646" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="662" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M655 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="728" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="728" y="63" text-anchor="middle">DB</text>
+			<path class="ln-ctx" d="M146 132L424 132" marker-end="url(#ca-aside-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="124" text-anchor="middle">1. GET key</text>
+			<path class="ln-wn dash" d="M424 164L146 164" marker-end="url(#ca-aside-ah-wn)"/>
+			<text class="t-xs t-sb t-wn" x="285" y="156" text-anchor="middle">2. Miss（未命中）</text>
+			<path class="ln-exec" d="M146 196L714 196" marker-end="url(#ca-aside-ah-exec)"/>
+			<rect class="lbl-bg" x="339" y="175" width="182" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="188" text-anchor="middle">3. SELECT key（回源查询）</text>
+			<path class="ln dash" d="M714 224L146 224" marker-end="url(#ca-aside-ah-m)"/>
+			<rect class="lbl-bg" x="353" y="203" width="154" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="216" text-anchor="middle">4. 返回最新数据 value</text>
+			<path class="ln-ctx" d="M146 252L424 252" marker-end="url(#ca-aside-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="244" text-anchor="middle">5. SET key value（回填缓存）</text>
+			<path class="ln-ctx" d="M146 318L424 318" marker-end="url(#ca-aside-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="310" text-anchor="middle">6. GET key</text>
+			<path class="ln-ok dash" d="M424 350L146 350" marker-end="url(#ca-aside-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="285" y="342" text-anchor="middle">7. Hit · 直接返回 value</text>
+			<path class="ln-exec" d="M146 420L714 420" marker-end="url(#ca-aside-ah-exec)"/>
+			<rect class="lbl-bg" x="343" y="399" width="175" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="412" text-anchor="middle">8. UPDATE DB（写入新值）</text>
+			<path class="ln dash" d="M714 450L146 450" marker-end="url(#ca-aside-ah-m)"/>
+			<rect class="lbl-bg" x="373" y="429" width="115" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="430" y="442" text-anchor="middle">9. ACK 更新成功</text>
+			<path class="ln-bd" d="M146 482L424 482" marker-end="url(#ca-aside-ah-bd)"/>
+			<text class="t-xs t-sb t-bd" x="285" y="474" text-anchor="middle">10. DEL key（删除旧缓存，避免写覆盖与无效更新）</text>
+			<path class="ln dash" d="M424 512L146 512" marker-end="url(#ca-aside-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="504" text-anchor="middle">11. ACK 删除成功</text>
+			<text class="t-xs t-m" x="430" y="584" text-anchor="middle">删除缓存而非原地更新：可规避并发写乱序覆盖，同时对冷数据实现懒加载</text>
+		</svg>
+	</div>
+	<figcaption>Cache Aside 三阶段流程：读未命中回源并回填，读命中直返，写操作采用「先更新数据库、再删除缓存」。</figcaption>
+</figure>
 
 其中较为重点的是更新策略，先更新存储层数据，再删除缓存层数据，其优势如下：
 
@@ -156,49 +176,77 @@ sequenceDiagram
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant Client_A as 客户端 A (写请求)
-    participant Client_B as 客户端 B (写请求)
-    participant Server as 服务端
-    participant DB as 数据库
-    participant Cache as 缓存
-
-    Note over Client_A, Cache: 初始状态：DB 和 Cache 均为 V0
-
-    Client_A->>Server: 1. 发起更新请求 (key, Value_A)
-    activate Server
-    Server->>DB: 2. 更新数据库为 Value_A
-    activate DB
-    DB-->>Server: 3. 数据库更新成功
-    deactivate DB
-    Note right of Server: 此时，A 的缓存更新操作<br/>因网络延迟等原因尚未执行
-
-    Client_B->>Server: 4. 发起更新请求 (key, Value_B)
-    Server->>DB: 5. 更新数据库为 Value_B
-    activate DB
-    DB-->>Server: 6. 数据库更新成功
-    deactivate DB
-
-    Server->>Cache: 7. 更新缓存为 Value_B
-    activate Cache
-    Cache-->>Server: 8. 缓存更新成功
-    deactivate Cache
-    Note over DB, Cache: 此刻 DB 和 Cache 的值都是<br/> Value_B，数据一致
-
-    Server-->>Client_B: 9. 响应客户端 B
-    
-    Note right of Server: 此时，A 的延迟操作到达
-    Server->>Cache: 10. 更新缓存为 Value_A
-    activate Cache
-    Cache-->>Server: 11. 缓存更新成功 (覆盖了 Value_B)
-    deactivate Cache
-    
-    Server-->>Client_A: 12. 响应客户端 A
-    deactivate Server
-
-    Note over Client_A, Cache: 最终状态：<br/>数据库 = Value_B (新)<br/>缓存 = Value_A (旧)<br/>数据不一致！
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 552" role="img" aria-labelledby="ca-race-upd-t ca-race-upd-d">
+			<title id="ca-race-upd-t">先更新数据库再更新缓存的并发写乱序竞态</title>
+			<desc id="ca-race-upd-d">请求 A 先把数据库更新为 Value A 但缓存更新被延迟，期间请求 B 顺序完成数据库与缓存更新为 Value B，随后延迟的 A 将旧值 Value A 覆盖写入缓存，导致数据库为 B 而缓存为 A。</desc>
+			<defs>
+				<marker id="ca-race-upd-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="132" rx="8"/>
+			<text class="t-kicker t-user" x="28" y="110">1 · 请求 A 写库完成，写缓存因调度/网络延迟挂起</text>
+			<rect class="ln-soft" x="16" y="236" width="828" height="130" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="254">2 · 请求 B 后发先至，顺序写库并写缓存为 Value B</text>
+			<rect class="r-bd-soft" x="16" y="378" width="828" height="88" rx="8"/>
+			<text class="t-kicker t-bd" x="28" y="396">3 · 请求 A 延迟恢复，用旧值 Value A 覆写缓存</text>
+			<line class="ln-soft dash" x1="112" y1="76" x2="112" y2="524"/>
+			<line class="ln-soft dash" x1="292" y1="76" x2="292" y2="524"/>
+			<line class="ln-soft dash" x1="472" y1="76" x2="472" y2="524"/>
+			<line class="ln-soft dash" x1="624" y1="76" x2="624" y2="524"/>
+			<line class="ln-soft dash" x1="764" y1="76" x2="764" y2="524"/>
+			<rect class="r-user" x="38" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="55" cy="41" r="4"/>
+			<path class="ico ico-user" d="M49 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="120" y="45" text-anchor="middle">写请求 A</text>
+			<text class="t-xs t-user" x="120" y="63" text-anchor="middle">Value A</text>
+			<rect class="r-model" x="218" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-model" cx="235" cy="41" r="4"/>
+			<path class="ico ico-model" d="M229 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="300" y="45" text-anchor="middle">写请求 B</text>
+			<text class="t-xs t-model" x="300" y="63" text-anchor="middle">Value B</text>
+			<rect class="r-obs" x="398" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="472" y="45" text-anchor="middle">服务端</text>
+			<text class="t-xs t-obs" x="472" y="63" text-anchor="middle">Server</text>
+			<rect class="r-exec" x="550" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="566" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M559 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="632" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="632" y="63" text-anchor="middle">DB</text>
+			<rect class="r-ctx" x="690" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="702" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M706 42h6M706 47h4"/>
+			<text class="t-b t-ink" x="772" y="45" text-anchor="middle">缓存层</text>
+			<text class="t-xs t-ctx" x="772" y="63" text-anchor="middle">Cache</text>
+			<path class="ln" d="M118 132L466 132" marker-end="url(#ca-race-upd-ah-m)"/>
+			<rect class="lbl-bg" x="202" y="111" width="181" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="292" y="124" text-anchor="middle">1. UPDATE(key, Value A)</text>
+			<path class="ln-exec" d="M478 164L618 164" marker-end="url(#ca-race-upd-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="548" y="156" text-anchor="middle">2. DB ← Value A</text>
+			<rect class="r-wn" x="357" y="187" width="230" height="26" rx="5"/>
+			<text class="t-xs t-sb t-wn" x="472" y="204" text-anchor="middle">A 的缓存更新因网络/GC 延迟暂停</text>
+			<path class="ln-model" d="M298 276L466 276" marker-end="url(#ca-race-upd-ah-model)"/>
+			<text class="t-xs t-sb t-ink" x="382" y="268" text-anchor="middle">3. UPDATE(key, Value B)</text>
+			<path class="ln-exec" d="M478 308L618 308" marker-end="url(#ca-race-upd-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="548" y="300" text-anchor="middle">4. DB ← Value B</text>
+			<path class="ln-ok" d="M478 342L758 342" marker-end="url(#ca-race-upd-ah-ok)"/>
+			<rect class="lbl-bg" x="481" y="321" width="274" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ok" x="618" y="334" text-anchor="middle">5. Cache ← Value B（此时 DB=Cache=B）</text>
+			<path class="ln-bd" d="M478 420L758 420" marker-end="url(#ca-race-upd-ah-bd)"/>
+			<text class="t-xs t-sb t-bd" x="618" y="412" text-anchor="middle">6. 延迟到达：Cache ← Value A（覆盖 B）</text>
+			<rect class="r-bd" x="28" y="480" width="804" height="32" rx="6"/>
+			<text class="t-s t-sb t-bd" x="430" y="501" text-anchor="middle">最终状态不一致：数据库 = Value B（新），缓存 = Value A（旧）</text>
+		</svg>
+	</div>
+	<figcaption>并发写竞态：请求 A 与请求 B 在数据库与缓存两步的执行顺序交叉，导致缓存被旧值 Value A 覆盖。</figcaption>
+</figure>
 
 #### 先更新存储层，再删除缓存层
 
@@ -218,54 +266,76 @@ sequenceDiagram
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant Client_A as 客户端 A (读请求)
-    participant Client_B as 客户端 B (写请求)
-    participant Server as 服务端
-    participant Cache as 缓存
-    participant DB as 存储层 (数据库)
-
-    Note over Client_A, DB: 初始状态：缓存为空，数据库为旧数据 (Old Value)
-
-    Client_A->>Server: 1. 发起读取请求 (key)
-    activate Server
-    Server->>Cache: 2. 读取缓存
-    activate Cache
-    Cache-->>Server: 3. 缓存未命中 (Miss)
-    deactivate Cache
-
-    Server->>DB: 4. 从存储层读取
-    activate DB
-    DB-->>Server: 5. 返回旧数据 (Old Value)
-    deactivate DB
-    Note right of Server: 服务端已获取到旧数据，<br/>但写入缓存的操作被延迟
-
-    %% 写请求在此间隙介入并完成 %%
-    Client_B->>Server: 6. 发起更新请求 (key, New Value)
-    Server->>DB: 7. 将新数据 (New Value) 写入存储层
-    activate DB
-    DB-->>Server: 8. 存储层更新成功
-    deactivate DB
-
-    Server->>Cache: 9. 删除缓存 (invalidate key)
-    activate Cache
-    Cache-->>Server: 10. 缓存删除成功
-    deactivate Cache
-    Server-->>Client_B: 11. 返回更新成功响应
-    
-    %% 延迟的读请求流程继续 %%
-    Note right of Server: 此时，步骤 5 中获取的旧数据<br/>被写入一个刚刚被清空的缓存
-    Server->>Cache: 12. 将旧数据 (Old Value) 写回缓存
-    activate Cache
-    Cache-->>Server: 13. 缓存更新成功
-    deactivate Cache
-
-    Server-->>Client_A: 14. (向客户端) 返回旧数据
-    deactivate Server
-
-    Note over Client_A, DB: 最终状态：存储层 = 新数据 (New Value) 缓存 = 旧数据 (Old Value)
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 544" role="img" aria-labelledby="ca-race-upd-del-t ca-race-upd-del-d">
+			<title id="ca-race-upd-del-t">先更新数据库再删除缓存的读写并发竞态</title>
+			<desc id="ca-race-upd-del-d">读请求 A 在缓存失效时查库拿到旧值但回填缓存前发生长延迟；期间写请求 B 完成更新数据库并删除缓存；随后 A 将旧值写回已清空的缓存，产生脏数据。</desc>
+			<defs>
+				<marker id="ca-race-upd-del-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-upd-del-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="154" rx="8"/>
+			<text class="t-kicker t-wn" x="28" y="110">1 · 缓存恰好失效，读请求 A 回源读到 Old Value 后卡顿</text>
+			<rect class="ln-soft" x="16" y="258" width="828" height="108" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="276">2 · 写请求 B 趁间隙写库 New Value 并删除缓存</text>
+			<rect class="r-bd-soft" x="16" y="378" width="828" height="78" rx="8"/>
+			<text class="t-kicker t-bd" x="28" y="396">3 · 读请求 A 恢复，把旧值写回刚清空的缓存</text>
+			<line class="ln-soft dash" x1="112" y1="76" x2="112" y2="516"/>
+			<line class="ln-soft dash" x1="292" y1="76" x2="292" y2="516"/>
+			<line class="ln-soft dash" x1="472" y1="76" x2="472" y2="516"/>
+			<line class="ln-soft dash" x1="624" y1="76" x2="624" y2="516"/>
+			<line class="ln-soft dash" x1="764" y1="76" x2="764" y2="516"/>
+			<rect class="r-user" x="38" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="55" cy="41" r="4"/>
+			<path class="ico ico-user" d="M49 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="120" y="45" text-anchor="middle">读请求 A</text>
+			<text class="t-xs t-user" x="120" y="63" text-anchor="middle">Read</text>
+			<rect class="r-model" x="218" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-model" cx="235" cy="41" r="4"/>
+			<path class="ico ico-model" d="M229 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="300" y="45" text-anchor="middle">写请求 B</text>
+			<text class="t-xs t-model" x="300" y="63" text-anchor="middle">Write New</text>
+			<rect class="r-obs" x="398" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="472" y="45" text-anchor="middle">服务端</text>
+			<text class="t-xs t-obs" x="472" y="63" text-anchor="middle">Server</text>
+			<rect class="r-ctx" x="550" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="562" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M566 42h6M566 47h4"/>
+			<text class="t-b t-ink" x="632" y="45" text-anchor="middle">缓存层</text>
+			<text class="t-xs t-ctx" x="632" y="63" text-anchor="middle">Cache</text>
+			<rect class="r-exec" x="690" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="706" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M699 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="772" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="772" y="63" text-anchor="middle">DB</text>
+			<path class="ln-wn" d="M118 130L618 130" marker-end="url(#ca-race-upd-del-ah-wn)"/>
+			<rect class="lbl-bg" x="297" y="109" width="143" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="368" y="122" text-anchor="middle">1. GET key → Miss</text>
+			<path class="ln-exec" d="M478 162L758 162" marker-end="url(#ca-race-upd-del-ah-exec)"/>
+			<rect class="lbl-bg" x="502" y="141" width="232" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="618" y="154" text-anchor="middle">2. SELECT key → 返回 Old Value</text>
+			<rect class="r-wn" x="357" y="201" width="230" height="26" rx="5"/>
+			<text class="t-xs t-sb t-wn" x="472" y="218" text-anchor="middle">A 写回缓存前出现异常长延迟</text>
+			<path class="ln-model" d="M298 298L758 298" marker-end="url(#ca-race-upd-del-ah-model)"/>
+			<rect class="lbl-bg" x="432" y="277" width="193" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="528" y="290" text-anchor="middle">3. UPDATE DB ← New Value</text>
+			<path class="ln-ok" d="M478 334L618 334" marker-end="url(#ca-race-upd-del-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="548" y="326" text-anchor="middle">4. DEL key（缓存已清空）</text>
+			<path class="ln-bd" d="M478 420L618 420" marker-end="url(#ca-race-upd-del-ah-bd)"/>
+			<text class="t-xs t-sb t-bd" x="548" y="412" text-anchor="middle">5. 延迟回填：SET Cache ← Old Value</text>
+			<rect class="r-bd" x="28" y="472" width="804" height="32" rx="6"/>
+			<text class="t-s t-sb t-bd" x="430" y="493" text-anchor="middle">最终状态不一致：数据库 = New Value，缓存 = Old Value（需给缓存设 TTL 兜底）</text>
+		</svg>
+	</div>
+	<figcaption>极端读写竞态：仅当「读回源 + 回填缓存」全程慢于「完整写库 + 删缓存」才会触发，工程中发生概率极低。</figcaption>
+</figure>
 
 #### 先删除缓存层，再更新存储层
 
@@ -285,60 +355,75 @@ sequenceDiagram
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant Client_A as 客户端 A (写请求)
-    participant Client_B as 客户端 B (读请求)
-    participant Server as 服务端
-    participant Cache as 缓存
-    participant DB as 存储层 (数据库)
-
-    Note over Client_A, DB: 初始状态：缓存和数据库均为旧数据 (Old Value)
-
-    Client_A->>Server: 1. 发起更新请求 (key, New Value)
-    activate Server
-    Server->>Cache: 2. 删除缓存 (invalidate key)
-    activate Cache
-    Cache-->>Server: 3. 缓存删除成功
-    deactivate Cache
-    deactivate Server
-    
-    Note over Client_B, Server: 此时，客户端 B 的读请求到达
-
-    Client_B->>Server: 4. 发起读取请求 (key)
-    activate Server
-    Server->>Cache: 5. 读取缓存
-    activate Cache
-    Cache-->>Server: 6. 缓存未命中 (Miss)
-    deactivate Cache
-
-    Server->>DB: 7. 从存储层读取
-    activate DB
-    DB-->>Server: 8. 返回旧数据 (Old Value)
-    deactivate DB
-    Note left of Server: 此时写请求还未更新数据库
-
-    Server->>Cache: 9. 将旧数据 (Old Value) 写回缓存
-    activate Cache
-    Cache-->>Server: 10. 缓存更新成功
-    deactivate Cache
-
-    Server-->>Client_B: 11. 返回旧数据
-    deactivate Server
-    
-    Note over Server, DB: 服务端继续处理客户端 A 的请求
-
-    activate Server
-    Server->>DB: 12. 将新数据 (New Value) 写入存储层
-    activate DB
-    DB-->>Server: 13. 存储层更新成功
-    deactivate DB
-    
-    Server-->>Client_A: 14. 返回更新成功响应
-    deactivate Server
-
-    Note over Client_A, DB: 最终状态：存储层 = 新数据 (New Value)，缓存 = 旧数据 (Old Value)
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 522" role="img" aria-labelledby="ca-race-del-upd-t ca-race-del-upd-d">
+			<title id="ca-race-del-upd-t">先删除缓存再更新数据库的读写并发竞态</title>
+			<desc id="ca-race-del-upd-d">写请求 A 先删除缓存但尚未提交数据库更新；期间读请求 B 未命中缓存，直接从数据库读出旧值并回填缓存；随后 A 完成数据库更新，留下长期脏缓存。</desc>
+			<defs>
+				<marker id="ca-race-del-upd-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-race-del-upd-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="82" rx="8"/>
+			<text class="t-kicker t-model" x="28" y="110">1 · 写请求 A 先删除缓存，准备更新数据库</text>
+			<rect class="r-bd-soft" x="16" y="186" width="828" height="158" rx="8"/>
+			<text class="t-kicker t-bd" x="28" y="204">2 · 写库前的空窗期，读请求 B 读库旧值并回填缓存</text>
+			<rect class="ln-soft" x="16" y="356" width="828" height="78" rx="8"/>
+			<text class="t-kicker t-exec" x="28" y="374">3 · 写请求 A 最终提交数据库新值，但旧缓存已驻留</text>
+			<line class="ln-soft dash" x1="112" y1="76" x2="112" y2="494"/>
+			<line class="ln-soft dash" x1="292" y1="76" x2="292" y2="494"/>
+			<line class="ln-soft dash" x1="472" y1="76" x2="472" y2="494"/>
+			<line class="ln-soft dash" x1="624" y1="76" x2="624" y2="494"/>
+			<line class="ln-soft dash" x1="764" y1="76" x2="764" y2="494"/>
+			<rect class="r-model" x="38" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-model" cx="55" cy="41" r="4"/>
+			<path class="ico ico-model" d="M49 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="120" y="45" text-anchor="middle">写请求 A</text>
+			<text class="t-xs t-model" x="120" y="63" text-anchor="middle">Write New</text>
+			<rect class="r-user" x="218" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="235" cy="41" r="4"/>
+			<path class="ico ico-user" d="M229 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="300" y="45" text-anchor="middle">读请求 B</text>
+			<text class="t-xs t-user" x="300" y="63" text-anchor="middle">Read</text>
+			<rect class="r-obs" x="398" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="472" y="45" text-anchor="middle">服务端</text>
+			<text class="t-xs t-obs" x="472" y="63" text-anchor="middle">Server</text>
+			<rect class="r-ctx" x="550" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="562" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M566 42h6M566 47h4"/>
+			<text class="t-b t-ink" x="632" y="45" text-anchor="middle">缓存层</text>
+			<text class="t-xs t-ctx" x="632" y="63" text-anchor="middle">Cache</text>
+			<rect class="r-exec" x="690" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="706" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M699 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="772" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="772" y="63" text-anchor="middle">DB</text>
+			<path class="ln-model" d="M118 138L618 138" marker-end="url(#ca-race-del-upd-ah-model)"/>
+			<rect class="lbl-bg" x="288" y="117" width="161" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="368" y="130" text-anchor="middle">1. DEL key（先删缓存）</text>
+			<path class="ln-wn" d="M298 226L618 226" marker-end="url(#ca-race-del-upd-ah-wn)"/>
+			<text class="t-xs t-sb t-ink" x="458" y="218" text-anchor="middle">2. GET key → Miss</text>
+			<path class="ln-exec" d="M478 260L758 260" marker-end="url(#ca-race-del-upd-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="618" y="252" text-anchor="middle">3. SELECT key（此时 DB 仍是 Old Value）</text>
+			<path class="ln-bd" d="M478 298L618 298" marker-end="url(#ca-race-del-upd-ah-bd)"/>
+			<text class="t-xs t-sb t-bd" x="548" y="290" text-anchor="middle">4. SET Cache ← Old Value（脏回填）</text>
+			<path class="ln dash" d="M466 328L298 328" marker-end="url(#ca-race-del-upd-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="382" y="320" text-anchor="middle">5. 返回 Old Value</text>
+			<path class="ln-exec" d="M478 398L758 398" marker-end="url(#ca-race-del-upd-ah-exec)"/>
+			<rect class="lbl-bg" x="522" y="377" width="193" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="618" y="390" text-anchor="middle">6. UPDATE DB ← New Value</text>
+			<rect class="r-bd" x="28" y="450" width="804" height="32" rx="6"/>
+			<text class="t-s t-sb t-bd" x="430" y="471" text-anchor="middle">最终状态不一致：数据库 = New Value，缓存 = Old Value（直到过期或延迟双删）</text>
+		</svg>
+	</div>
+	<figcaption>高发竞态：删缓存后到写库完成之间的整个窗口，任意并发读请求都会把数据库旧值重新灌回缓存。</figcaption>
+</figure>
 
 #### 如何处理“删除缓存”失败？
 
@@ -388,38 +473,61 @@ Read/Write Through 模式的核心思想是**将缓存作为主要的数据访�
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant App as 应用程序
-    participant Cache as 缓存服务
-    participant DB as 数据库
-
-    %% 场景一：缓存命中 (Cache Hit)
-    App->>Cache: 1. 读取数据 (GET key)
-    activate Cache
-    Note right of Cache: 缓存命中
-    Cache-->>App: 2. 直接返回数据
-    deactivate Cache
-
-    %% 分隔符
-    box transparent
-    end
-    
-    %% 场景二：缓存未命中 (Cache Miss)
-    App->>Cache: 3. 读取数据 (GET key)
-    activate Cache
-    Note right of Cache: 缓存未命中 (Miss)
-    
-    Cache->>DB: 4. 从数据库查询 (SELECT data FROM ... WHERE id=key)
-    activate DB
-    DB-->>Cache: 5. 返回数据
-    deactivate DB
-    
-    Cache->>Cache: 6. 将数据写入自身缓存 (SET key, value)
-    
-    Cache-->>App: 7. 将数据返回给应用
-    deactivate Cache
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 418" role="img" aria-labelledby="ca-read-through-t ca-read-through-d">
+			<title id="ca-read-through-t">Read Through 读穿透模式：由缓存服务统一代理回源</title>
+			<desc id="ca-read-through-d">应用只与缓存服务交互。命中时缓存直接返回；未命中时由缓存服务自行查询数据库、回填本地缓存再返回给应用，屏蔽数据源细节。</desc>
+			<defs>
+				<marker id="ca-read-through-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-read-through-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="94" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="110">场景 1 · CACHE HIT（缓存命中）</text>
+			<rect class="ln-soft" x="16" y="198" width="828" height="178" rx="8"/>
+			<text class="t-kicker t-ctx" x="28" y="216">场景 2 · CACHE MISS（由缓存服务代理回源并回填）</text>
+			<line class="ln-soft dash" x1="140" y1="76" x2="140" y2="390"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="390"/>
+			<line class="ln-soft dash" x1="720" y1="76" x2="720" y2="390"/>
+			<rect class="r-user" x="66" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="83" cy="41" r="4"/>
+			<path class="ico ico-user" d="M77 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="148" y="45" text-anchor="middle">应用程序</text>
+			<text class="t-xs t-user" x="148" y="63" text-anchor="middle">App</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="368" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M372 42h6M372 47h4"/>
+			<text class="t-b t-ink" x="438" y="45" text-anchor="middle">缓存服务</text>
+			<text class="t-xs t-ctx" x="438" y="63" text-anchor="middle">Cache Provider</text>
+			<rect class="r-exec" x="646" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="662" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M655 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="728" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="728" y="63" text-anchor="middle">DB</text>
+			<path class="ln-ctx" d="M146 134L424 134" marker-end="url(#ca-read-through-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="126" text-anchor="middle">1. GET key</text>
+			<path class="ln-ok dash" d="M424 168L146 168" marker-end="url(#ca-read-through-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="285" y="160" text-anchor="middle">2. Hit · 直接返回数据</text>
+			<path class="ln-ctx" d="M146 238L424 238" marker-end="url(#ca-read-through-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="230" text-anchor="middle">3. GET key（未命中）</text>
+			<path class="ln-exec" d="M436 270L714 270" marker-end="url(#ca-read-through-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="575" y="262" text-anchor="middle">4. SELECT key（缓存层代理查库）</text>
+			<path class="ln dash" d="M714 302L436 302" marker-end="url(#ca-read-through-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="575" y="294" text-anchor="middle">5. 返回数据 value</text>
+			<rect class="r-ctx" x="340" y="319" width="180" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="430" y="336" text-anchor="middle">6. 回填自身缓存 SET key</text>
+			<path class="ln-ok dash" d="M424 362L146 362" marker-end="url(#ca-read-through-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="285" y="354" text-anchor="middle">7. 返回数据 value</text>
+		</svg>
+	</div>
+	<figcaption>Read Through：应用只面向缓存服务发起读取，回源查询与回填全部收口在缓存层内部。</figcaption>
+</figure>
 
 #### Write Through
 
@@ -427,26 +535,55 @@ sequenceDiagram
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant App as 应用程序
-    participant Cache as 缓存服务
-    participant DB as 数据库
-    
-    App->>Cache: 1. 写入/更新数据 (SET key, NewValue)
-    activate Cache
-    
-    Cache->>Cache: 2. 更新自身缓存
-    
-    Note right of Cache: 同步操作
-    Cache->>DB: 3. 将数据写入数据库 (UPDATE ... SET value=NewValue)
-    activate DB
-    DB-->>Cache: 4. 数据库确认写入成功
-    deactivate DB
-    
-    Cache-->>App: 5. 向应用返回成功响应
-    deactivate Cache
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 334" role="img" aria-labelledby="ca-write-through-t ca-write-through-d">
+			<title id="ca-write-through-t">Write Through 写穿透模式：缓存与数据库同步双写</title>
+			<desc id="ca-write-through-d">应用向缓存服务发起写入后，缓存服务先更新自身，再同步写入数据库，待数据库确认落盘后再向应用返回成功，保证强同步一致但写入延迟较高。</desc>
+			<defs>
+				<marker id="ca-write-through-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-through-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="202" rx="8"/>
+			<text class="t-kicker t-ctx" x="28" y="110">同步写透路径（Cache 与 DB 均落盘后才响应调用方）</text>
+			<line class="ln-soft dash" x1="140" y1="76" x2="140" y2="306"/>
+			<line class="ln-soft dash" x1="430" y1="76" x2="430" y2="306"/>
+			<line class="ln-soft dash" x1="720" y1="76" x2="720" y2="306"/>
+			<rect class="r-user" x="66" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="83" cy="41" r="4"/>
+			<path class="ico ico-user" d="M77 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="148" y="45" text-anchor="middle">应用程序</text>
+			<text class="t-xs t-user" x="148" y="63" text-anchor="middle">App</text>
+			<rect class="r-ctx" x="356" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="368" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M372 42h6M372 47h4"/>
+			<text class="t-b t-ink" x="438" y="45" text-anchor="middle">缓存服务</text>
+			<text class="t-xs t-ctx" x="438" y="63" text-anchor="middle">Cache Provider</text>
+			<rect class="r-exec" x="646" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="662" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M655 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="728" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="728" y="63" text-anchor="middle">DB</text>
+			<path class="ln-ctx" d="M146 136L424 136" marker-end="url(#ca-write-through-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="285" y="128" text-anchor="middle">1. SET(key, NewValue)</text>
+			<rect class="r-ctx" x="346" y="159" width="168" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="430" y="176" text-anchor="middle">2. 更新本地缓存条目</text>
+			<path class="ln-exec" d="M436 210L714 210" marker-end="url(#ca-write-through-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="575" y="202" text-anchor="middle">3. 同步 UPDATE DB（阻塞等待）</text>
+			<path class="ln dash" d="M714 244L436 244" marker-end="url(#ca-write-through-ah-m)"/>
+			<text class="t-xs t-sb t-ink" x="575" y="236" text-anchor="middle">4. ACK 落盘成功</text>
+			<path class="ln-ok dash" d="M424 278L146 278" marker-end="url(#ca-write-through-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="285" y="270" text-anchor="middle">5. 返回写入成功</text>
+		</svg>
+	</div>
+	<figcaption>Write Through：单次写请求在缓存层内部同步落库后再返回，一致性强但写延迟包含数据库 RTT。</figcaption>
+</figure>
 
 ### Write Back
 
@@ -465,38 +602,67 @@ Write Back 是一种追求极致写入性能的方案，在应用层更新数据
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant App as 应用程序
-    participant Cache as 缓存服务
-    participant Queue as 内部写入队列
-    participant DB as 数据库
-
-    App->>Cache: 1. 写入/更新数据 (SET key, NewValue)
-    activate Cache
-    
-    Cache->>Cache: 2. 更新自身缓存
-    Cache->>Queue: 3. 将更新操作放入队列
-    
-    Cache-->>App: 4. 立即返回成功响应
-    deactivate Cache
-    Note over App, Cache: 应用认为写入已完成，延迟极低
-
-    %% 使用 Note 和空间分隔来表示异步流程
-    
-    Note over Cache, DB: --- 稍后，异步处理开始 ---
-
-    Cache->>Queue: 5. 批量取出更新
-    activate Queue
-    Queue-->>Cache: 6. 返回一批更新数据
-    deactivate Queue
-    
-    Cache->>DB: 7. 批量将数据写入数据库
-    activate DB
-    Note right of DB: 执行批量 INSERT/UPDATE
-    DB-->>Cache: 8. 数据库确认写入成功
-    deactivate DB
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 442" role="img" aria-labelledby="ca-write-back-t ca-write-back-d">
+			<title id="ca-write-back-t">Write Back 写回模式：同步写缓存入队，异步批量刷库</title>
+			<desc id="ca-write-back-d">写请求先更新缓存并将变更写入内部队列后立刻返回成功；后台再异步从队列批量拉取脏数据并合并刷入数据库，吞吐高但宕机存在未刷盘数据丢失风险。</desc>
+			<defs>
+				<marker id="ca-write-back-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-write-back-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="164" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="110">同步前台路径 · 极低写延迟</text>
+			<rect class="ln-soft" x="16" y="268" width="828" height="144" rx="8"/>
+			<text class="t-kicker t-wn" x="28" y="286">异步后台路径 · 合并与批量落盘（宕机窗口存在丢数风险）</text>
+			<line class="ln-soft dash" x1="124" y1="76" x2="124" y2="414"/>
+			<line class="ln-soft dash" x1="332" y1="76" x2="332" y2="414"/>
+			<line class="ln-soft dash" x1="540" y1="76" x2="540" y2="414"/>
+			<line class="ln-soft dash" x1="748" y1="76" x2="748" y2="414"/>
+			<rect class="r-user" x="50" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="67" cy="41" r="4"/>
+			<path class="ico ico-user" d="M61 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="132" y="45" text-anchor="middle">应用程序</text>
+			<text class="t-xs t-user" x="132" y="63" text-anchor="middle">App</text>
+			<rect class="r-ctx" x="258" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="270" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M274 42h6M274 47h4"/>
+			<text class="t-b t-ink" x="340" y="45" text-anchor="middle">缓存服务</text>
+			<text class="t-xs t-ctx" x="340" y="63" text-anchor="middle">Cache</text>
+			<rect class="r-obs" x="466" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="540" y="45" text-anchor="middle">写入队列</text>
+			<text class="t-xs t-obs" x="540" y="63" text-anchor="middle">Dirty Queue</text>
+			<rect class="r-exec" x="674" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="690" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M683 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="756" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="756" y="63" text-anchor="middle">DB</text>
+			<path class="ln-ctx" d="M130 134L326 134" marker-end="url(#ca-write-back-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="228" y="126" text-anchor="middle">1. SET(key, NewValue)</text>
+			<rect class="r-ctx" x="248" y="155" width="168" height="26" rx="5"/>
+			<text class="t-xs t-sb t-ctx" x="332" y="172" text-anchor="middle">2. 更新缓存并标记脏页</text>
+			<path class="ln-obs" d="M338 204L534 204" marker-end="url(#ca-write-back-ah-obs)"/>
+			<text class="t-xs t-sb t-ink" x="436" y="196" text-anchor="middle">3. 变更入队（Enqueue）</text>
+			<path class="ln-ok dash" d="M326 238L130 238" marker-end="url(#ca-write-back-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="228" y="230" text-anchor="middle">4. 立即返回成功</text>
+			<path class="ln-obs dash" d="M534 312L338 312" marker-end="url(#ca-write-back-ah-obs)"/>
+			<text class="t-xs t-sb t-ink" x="436" y="304" text-anchor="middle">5. 批量出队（Batch Pull）</text>
+			<path class="ln-exec" d="M338 350L742 350" marker-end="url(#ca-write-back-ah-exec)"/>
+			<rect class="lbl-bg" x="436" y="329" width="208" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="540" y="342" text-anchor="middle">6. 批量 INSERT / UPDATE 刷库</text>
+			<path class="ln dash" d="M742 386L338 386" marker-end="url(#ca-write-back-ah-m)"/>
+			<rect class="lbl-bg" x="471" y="365" width="139" height="17" rx="3"/>
+			<text class="t-xs t-sb t-ink" x="540" y="378" text-anchor="middle">7. ACK 批量落盘完成</text>
+		</svg>
+	</div>
+	<figcaption>Write Back：同步路径只触达内存缓存与队列，延迟极低；后台异步合并批量落库，但需权衡宕机丢数风险。</figcaption>
+</figure>
 
 ### Refresh Ahead
 
@@ -515,43 +681,65 @@ Refresh Ahead 是一种前瞻性的缓存刷新策略，其核心思想是在缓
 
 典型场景的时序图如下所示：
 
-```mermaid
-sequenceDiagram
-    participant Client as 客户端
-    participant App as 应用程序
-    participant Cache as 缓存
-    participant BackgroundThread as 后台线程
-    participant DB as 数据库
-
-    Note over Client, DB: 初始状态：缓存中有数据，TTL=60s，刷新阈值=50s
-
-    App->>Cache: 1. 读请求 (此时数据未到刷新阈值)
-    Cache-->>App: 2. 命中，直接返回数据
-
-    %% 时间流逝，数据即将过期 %%
-    Note over Client, DB: ...时间流逝，数据进入刷新窗口 (剩余时间 < 10s)...
-
-    App->>Cache: 3. 另一个读请求到达
-    activate Cache
-    Note right of Cache: 检查TTL，发现即将过期！
-    
-    Cache-->>App: 4. 立即返回当前缓存的旧数据 (保证低延迟)
-    deactivate Cache
-    
-    Cache-->>BackgroundThread: 5. (异步) 触发刷新任务 for key
-    activate BackgroundThread
-    
-    BackgroundThread->>DB: 6. 从数据库查询最新数据
-    activate DB
-    DB-->>BackgroundThread: 7. 返回新数据
-    deactivate DB
-    
-    BackgroundThread->>Cache: 8. 将新数据写入缓存，并重置TTL
-    activate Cache
-    Note right of Cache: 缓存已更新，TTL重置为60s
-    deactivate Cache
-    deactivate BackgroundThread
-```
+<figure class="cs-fig">
+	<div class="cs-fig__scroll" tabindex="0">
+		<svg viewBox="0 0 860 428" role="img" aria-labelledby="ca-refresh-ahead-t ca-refresh-ahead-d">
+			<title id="ca-refresh-ahead-t">Refresh Ahead 预刷新模式：临近过期时先返旧值再异步更新</title>
+			<desc id="ca-refresh-ahead-d">在 TTL 未进入刷新窗口时直接命中返回；进入刷新窗口（如剩余时间不足 10s）收到读请求时，立即返回当前缓存值保障低延迟，同时触发后台线程异步回源刷新并重置 TTL。</desc>
+			<defs>
+				<marker id="ca-refresh-ahead-ah-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-ctx" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ctx" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-exec" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-exec" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-bd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-bd" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-wn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-wn" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-obs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-obs" d="M0 1L9 5L0 9z"/></marker>
+				<marker id="ca-refresh-ahead-ah-model" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-model" d="M0 1L9 5L0 9z"/></marker>
+			</defs>
+			<rect class="ln-soft" x="16" y="92" width="828" height="92" rx="8"/>
+			<text class="t-kicker t-ok" x="28" y="110">阶段 1 · 未到刷新阈值（正常命中）</text>
+			<rect class="ln-soft" x="16" y="196" width="828" height="200" rx="8"/>
+			<text class="t-kicker t-wn" x="28" y="214">阶段 2 · 进入刷新窗口（剩余 TTL &lt; 10s，先返旧值 + 后台异步预刷新）</text>
+			<line class="ln-soft dash" x1="124" y1="76" x2="124" y2="400"/>
+			<line class="ln-soft dash" x1="332" y1="76" x2="332" y2="400"/>
+			<line class="ln-soft dash" x1="540" y1="76" x2="540" y2="400"/>
+			<line class="ln-soft dash" x1="748" y1="76" x2="748" y2="400"/>
+			<rect class="r-user" x="50" y="20" width="148" height="56" rx="8"/>
+			<circle class="ico ico-user" cx="67" cy="41" r="4"/>
+			<path class="ico ico-user" d="M61 53c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+			<text class="t-b t-ink" x="132" y="45" text-anchor="middle">应用程序</text>
+			<text class="t-xs t-user" x="132" y="63" text-anchor="middle">App</text>
+			<rect class="r-ctx" x="258" y="20" width="148" height="56" rx="8"/>
+			<rect class="ico ico-ctx" x="270" y="38" width="14" height="14" rx="2"/>
+			<path class="ico ico-ctx" d="M274 42h6M274 47h4"/>
+			<text class="t-b t-ink" x="340" y="45" text-anchor="middle">缓存层</text>
+			<text class="t-xs t-ctx" x="340" y="63" text-anchor="middle">TTL=60s · 阈值 50s</text>
+			<rect class="r-obs" x="466" y="20" width="148" height="56" rx="8"/>
+			<text class="t-b t-ink" x="540" y="45" text-anchor="middle">后台线程</text>
+			<text class="t-xs t-obs" x="540" y="63" text-anchor="middle">Async Worker</text>
+			<rect class="r-exec" x="674" y="20" width="148" height="56" rx="8"/>
+			<ellipse class="ico ico-exec" cx="690" cy="40" rx="7" ry="3"/>
+			<path class="ico ico-exec" d="M683 40v12c0 1.7 3.1 3 7 3s7-1.3 7-3V40"/>
+			<text class="t-b t-ink" x="756" y="45" text-anchor="middle">数据库</text>
+			<text class="t-xs t-exec" x="756" y="63" text-anchor="middle">DB</text>
+			<path class="ln-ctx" d="M130 134L326 134" marker-end="url(#ca-refresh-ahead-ah-ctx)"/>
+			<text class="t-xs t-sb t-ink" x="228" y="126" text-anchor="middle">1. GET key</text>
+			<path class="ln-ok dash" d="M326 166L130 166" marker-end="url(#ca-refresh-ahead-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="228" y="158" text-anchor="middle">2. Hit · 直接返回</text>
+			<path class="ln-wn" d="M130 236L326 236" marker-end="url(#ca-refresh-ahead-ah-wn)"/>
+			<text class="t-xs t-sb t-ink" x="228" y="228" text-anchor="middle">3. GET key（命中但临期）</text>
+			<path class="ln-ok dash" d="M326 270L130 270" marker-end="url(#ca-refresh-ahead-ah-ok)"/>
+			<text class="t-xs t-sb t-ok" x="228" y="262" text-anchor="middle">4. 立即返回当前旧值（不阻塞）</text>
+			<path class="ln-obs dash" d="M338 302L534 302" marker-end="url(#ca-refresh-ahead-ah-obs)"/>
+			<text class="t-xs t-sb t-obs" x="436" y="294" text-anchor="middle">5. 异步触发 refresh(key)</text>
+			<path class="ln-exec" d="M546 336L742 336" marker-end="url(#ca-refresh-ahead-ah-exec)"/>
+			<text class="t-xs t-sb t-ink" x="644" y="328" text-anchor="middle">6. SELECT key 查询最新值</text>
+			<path class="ln-ctx" d="M534 372L338 372" marker-end="url(#ca-refresh-ahead-ah-ctx)"/>
+			<text class="t-xs t-sb t-ctx" x="436" y="364" text-anchor="middle">7. 回填新值并重置 TTL = 60s</text>
+		</svg>
+	</div>
+	<figcaption>Refresh Ahead：热点键进入临期窗口后，读请求先无阻塞拿到旧值，后台线程同步回源续期以消除缓存击穿尖刺。</figcaption>
+</figure>
 
 ### 总结对比
 
