@@ -295,7 +295,7 @@ $$C_k = \Pi\!\left(\mathcal{S}_k,\, g,\, e_k\right), \qquad \lvert C_k \rvert + 
 在几十轮的复杂任务里，原始轨迹记录的是「发生过什么」，而运行时还需要向窗口注入一份**当前状态快照**，涵盖当前目标、已验证事实、时间与工作目录、工具累计次数和剩余预算。一线 Agent 里常见做法包括 Claude Code 的 `<system-reminder>` 和 Codex CLI 的 `<environment_context>`，目的都是让模型扫一眼就能拿到最新环境与约束，而不必每轮重翻整段历史去推断或心算。
 
 <div class="cs-spec">
-	<div class="cs-spec__row"><span class="cs-spec__tag">当前目标</span><p class="cs-spec__body">修复订单接口失败测试（记录 #18），同商家拨号上限 3/3 已触顶</p></div>
+	<div class="cs-spec__row"><span class="cs-spec__tag">当前目标</span><p class="cs-spec__body">修复订单接口失败测试（记录 #18），自动重试配额 3/3 已触顶</p></div>
 	<div class="cs-spec__row"><span class="cs-spec__tag">已验证事实</span><p class="cs-spec__body">测试 A 已通过（回执 #17）；测试 B 复测仍失败（回执 #18）</p></div>
 	<div class="cs-spec__row"><span class="cs-spec__tag">时间与环境</span><p class="cs-spec__body">当前时间 2026-12-09 10:30；工作目录 /workspace/app；距上次调用 4 分钟</p></div>
 	<div class="cs-spec__row"><span class="cs-spec__tag">剩余预算</span><p class="cs-spec__body">已用工具调用 4 / 8 次；剩余时限 90 秒</p></div>
