@@ -148,8 +148,7 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 				{ text: '上下文压缩', link: '/ai/agent/compression' },
 				{ text: '记忆系统', link: '/ai/agent/memory' },
 				{ text: '领域知识库', link: '/ai/agent/knowledge' },
-				{ text: '扩展机制', link: '/ai/agent/extensions' },
-				{ text: '工程接入', link: '/ai/agent/integration' }
+				{ text: 'Harness 工程', link: '/ai/agent/harness' }
 			]
 		}
 	]
