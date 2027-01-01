@@ -23,10 +23,10 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 | 概念 | 所在层次 | 核心职责 |
 | --- | --- | --- |
 | 工具调用（Function Calling / Tool Calling） | 模型接口能力 | 模型按约定的结构输出工具名称与参数，而非自由文本 [1] |
-| 工具（Tool） | 应用层能力定义 | 由名称、描述、输入输出契约与底层执行器组成的可执行动作 |
+| 工具（Tool） | 应用层能力定义 | 由名称、描述、输入输出约定与底层执行器组成的可执行动作 |
 | MCP（Model Context Protocol） | 跨进程互操作协议 | 统一工具、只读资源与提示模板的发现、描述、调用和返回格式 [3] |
 
-此外，工具调用与 **ReAct**（推理—行动—观察循环）并非替代关系：ReAct 是让模型交替思考、发起动作并读取反馈的控制循环，工具调用则是每次「行动」的结构化表达方式 [4]。
+在完整执行循环里，**ReAct**（推理—行动—观察循环）控制模型交替思考、执行动作与读取反馈的节奏，工具调用则是其中每次「行动」的结构化表达方式 [4]。
 
 按作用对象，Agent 主动调用的工具可分为三类：
 
@@ -38,13 +38,13 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 ### 三种接入方式
 
-给 Agent 接入外部能力，并非要把每个后端接口原样包成一个 Function Tool。工程实践沉淀出三种互补接入形态，生产中通常混用（核心敏感写接口走 Function Tool、高自由度探索运维走 CLI、跨应用生态数据源走 MCP）[2][3][10][12][16]：
+给 Agent 接入外部能力，并非要把每个后端接口原样包成一个 Function Tool。工程实践沉淀出三种互补接入形态，生产中通常混用（核心敏感写接口走 Function Tool、高自由度探索运维走 CLI、跨应用生态数据源走 MCP）[2][3][5][6][7]：
 
 | 接入形态 | 核心机制与发现方式 | 组合灵活性 | 上下文占用 | 权限与审计粒度 | 典型适用场景 |
 | --- | --- | --- | --- | --- | --- |
 | **结构化函数工具**（Function Tool） | JSON Schema 预声明，强类型校验，分派至进程内函数或业务 API | 单次固定动作 | 随工具数线性增长，挤占前缀 | 极细（工具与字段级审批） | 高频核心动作、敏感业务写接口、多端统一交互 |
 | **命令行工具**（CLI / Shell） | 复用 `git`/`rg`/`jq`/`kubectl` 等生态，凭预训练先验 + `--help` 按需自发现 | 极高（管道 `\|` 本地清洗聚合） | 极低（无需预置全部子命令 Schema） | 自由度高，须靠 OS 沙箱与凭据隔离兜底 | 研发运维、数据处理、文件系统与现成 CLI 生态 |
-| **跨进程协议**（MCP） | 独立服务端运行时动态发现 Schema，将 $M \times N$ 适配收敛为 $M + N$ [3][10] | 中（单次工具调用） | 需配合按需搜索防膨胀 | 宿主独立判定，防范第三方服务越权 | 跨应用复用外部 SaaS、团队共享工具网关 |
+| **跨进程协议**（MCP） | 独立服务端运行时动态发现 Schema，将 $M \times N$ 适配收敛为 $M + N$ [3][5] | 中（单次工具调用） | 需配合按需搜索防膨胀 | 宿主独立判定，防范第三方服务越权 | 跨应用复用外部 SaaS、团队共享工具网关 |
 
 ---
 
@@ -184,7 +184,7 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 生产事故大多不是模型「不会调工具」，而是出错后的回填方式不对，或循环缺少硬停机边界。
 
-**第一，严格区分三类错误通道。** [5]
+**第一，严格区分三类错误通道。** [8]
 
 | 错误类型 | 典型场景 | 正确处置方式 |
 | --- | --- | --- |
@@ -202,7 +202,7 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 ### 代码批量调用
 
-在批量拉取、多表关联或条件过滤任务（如「核查 20 个部门报销明细并汇总超标差额」）上，CLI 本身跑在脚本环境里，直接用 `for` 循环、管道 `|` 和 `jq` 就能在本地聚合；但逐次 JSON 往返的 **Function Tool 与 MCP** 每次调用都会把原始返回值塞回上下文窗口。代码批量调用的做法是提供一个隔离沙箱，让模型写一段短脚本在沙箱内循环调工具、完成确定性计算后只回传最终结论，把往返轮次与中间 Token 消耗压低一个数量级：[6][13][17][18]
+在批量拉取、多表关联或条件过滤任务（如「核查 20 个部门报销明细并汇总超标差额」）上，CLI 本身跑在脚本环境里，直接用 `for` 循环、管道 `|` 和 `jq` 就能在本地聚合；但逐次 JSON 往返的 **Function Tool 与 MCP** 每次调用都会把原始返回值塞回上下文窗口。代码批量调用的做法是提供一个隔离沙箱，让模型写一段短脚本在沙箱内循环调工具、完成确定性计算后只回传最终结论，把往返轮次与中间 Token 消耗压低一个数量级：[9][10][11][12]
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -267,9 +267,9 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 | 代表实现 | 提出方 | 核心做法 |
 | --- | --- | --- |
-| **CodeAct** [17] | ICML 2024 | 用可执行 Python 代码替代固定 JSON 动作，原生承载循环、分支与变量 |
-| **Programmatic Tool Calling** [6][13] | Anthropic | 在托管容器中代码调用已声明工具，挂起等待宿主回传后继续跑脚本 |
-| **Code Mode** [18] | Cloudflare | 把 MCP 工具自动生成为强类型 TypeScript API，在隔离沙箱内串联执行 |
+| **CodeAct** [11] | ICML 2024 | 用可执行 Python 代码替代固定 JSON 动作，原生承载循环、分支与变量 |
+| **Programmatic Tool Calling** [9][10] | Anthropic | 在托管容器中代码调用已声明工具，挂起等待宿主回传后继续跑脚本 |
+| **Code Mode** [12] | Cloudflare | 把 MCP 工具自动生成为强类型 TypeScript API，在隔离沙箱内串联执行 |
 
 落地底线：**脚本内发起的每一次外部工具调用依然必须走宿主统一权限校验、限流与审批门禁**，绝不能因跑在脚本里就绕过控制面。
 
@@ -277,7 +277,7 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 ## 接口设计（ACI）
 
-写 REST API 追求原子化与字段完备；为概率驱动的 Agent 设计接口（ACI），目标是让模型在最少轮次内**选得准、填得对、看得懂、不爆窗口** [2][6]：
+写 REST API 追求原子化与字段完备；为概率驱动的 Agent 设计接口（ACI），目标是让模型在最少轮次内**选得准、填得对、看得懂、不爆窗口** [2][9]：
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -337,32 +337,30 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 ### 参数保真
 
-即便开启了严格结构化输出，参数从模型传到执行器之前，宿主仍须守住四道关口：
+即便开启了严格结构化输出，参数从模型输出到送入执行器，宿主仍须依次把好**解析、校验、透传**三道关口：
 
-| 校验环节 | 宿主做法 | 常见隐患 |
+| 处理阶段 | 宿主做法 | 常见隐患 |
 | --- | --- | --- |
-| **完整性（防截断）** | 先查 `finish_reason`，因长度截断的半截 JSON 直接拒收重来 | 用正则强行补全 `}` 后直接执行，导致残缺数据落库或写坏文件 |
-| **合法性（防越界）** | 核对工具名白名单、开启 `additionalProperties: false` 并复核业务取值范围 | 模型编造未声明参数（如 `force: true`）被后端静默接纳 |
-| **透明保真（禁静默改写）** | 引号、缩进等语义敏感字符原样透传；必需的简单类型转换（如 `"10" → 10`）或默认标志须把**实际执行值**写进返回与报错 | 宿主暗中把弯引号改成英文引号或追加隐藏参数，精确匹配反复失败，模型却不知情陷入死循环 |
-| **缺省边界（禁臆测默认值）** | 缺少决定业务后果的核心字段（如收件人、待删环境）直接报错追问 | 为让调用通过而自行填充默认值，引发误发或误删 |
+| **解析完整（防截断）** | 先查 `finish_reason`，因长度截断的半截 JSON 直接拒收重来 | 用正则强行补全 `}` 后直接执行，导致残缺数据落库或写坏文件 |
+| **校验严谨（防越界与臆测）** | 核对工具名白名单、开启 `additionalProperties: false` 并复核业务取值范围；缺少决定后果的核心字段（如收件人、待删环境）直接报错追问 | 模型编造未声明参数（如 `force: true`）被静默接纳，或宿主自行填充默认值引发误发、误删 |
+| **透传透明（禁静默改写）** | 引号、缩进等语义敏感字符原样透传；必需的简单类型转换（如 `"10" → 10`）或默认标志须把**实际执行值**写进返回与报错 | 宿主暗中把弯引号改成英文引号或追加隐藏参数，精确匹配反复失败，模型却不知情陷入死循环 |
 
 ---
 
 ## CLI 工具
 
-把命令行（CLI）作为工具入口兼具四重天然优势：**直接复用 `git`/`rg`/`jq`/`kubectl` 等成熟生态、模型预训练先验极强、`--help` 天然渐进披露省前缀，以及管道 `|` 本地降噪聚合** [12][16]。面向 Agent 的 CLI 选型与自研遵循五条规范 [14][15]：
+把命令行（CLI）作为工具入口具备多项天然优势：直接复用 `git`/`rg`/`jq`/`kubectl` 等成熟生态、模型预训练先验极强、`--help` 天然支持渐进发现省前缀，以及管道 `|` 可在本地降噪聚合 [6][7]。面向 Agent 的 CLI 选型与自研，围绕**自发现、非交互执行、结构化输出与安全写变更**满足以下工程约定 [13][14]：
 
-| 规范维度 | 落地要求 | 解决的痛点 |
+| 生命周期环节 | 落地要求 | 解决的痛点 |
 | --- | --- | --- |
-| 严格非交互 | 提供 `--yes`/`--no-input`；宿主注入 `PAGER=cat`、`NO_COLOR=1` [15]、`CI=true`、`GIT_TERMINAL_PROMPT=0` | 防止卡死等待 `y/N` 键盘输入或吐出 ANSI 颜色码污染窗口 |
-| 机器可读输出 | 提供 `--json`、字段筛选（`--fields`）或内置 `--jq` [14] | 省去解析对齐表格和进度条动画的 Token 与脆弱正则 |
-| 数据/日志分流 | 业务结果写 `stdout`，进度/警告写 `stderr`；语义化退出码（`0` 成功、`2` 用法错等） | 保证管道下游与结构化解析纯净，错因可操作 |
+| 清晰 `--help` 自发现 | 首行一句话定位 + 子命令分组 + 底部 2–3 条常用示例 [13] | 模型一次自发现即可填准参数，减少反复试错 |
+| 严格非交互执行 | 提供 `--yes`/`--no-input`；宿主注入 `PAGER=cat`、`NO_COLOR=1` [14]、`CI=true`、`GIT_TERMINAL_PROMPT=0` | 防止卡死等待 `y/N` 键盘输入或吐出 ANSI 颜色码污染窗口 |
+| 结构化输出与流分离 | 提供 `--json`、字段筛选（`--fields`）或内置 `--jq` [13]；业务结果写 `stdout`、进度警告写 `stderr`，配语义化退出码 | 省去脆弱正则解析，保证管道下游与错误归因纯净 |
 | 写前预演与幂等 | 变更/删除子命令支持 `--dry-run` 与幂等键 | 审批前看清精确影响清单，重试不重复创建 |
-| 清晰 `--help` | 首行一句话定位 + 子命令分组 + 底部 2–3 条常用示例 [14] | 模型一次自发现即可填准参数，减少反复试错 |
 
 ### 无状态与持久终端
 
-在运行时里承载 CLI 工具，主要有**无状态单次子进程**与**持久交互终端**（PTY）两种架构形态，适用场景与实现复杂度截然不同：[12][16]
+在运行时里承载 CLI 工具，主要有**无状态单次子进程**与**持久交互终端**（PTY）两种架构形态，适用场景与实现复杂度截然不同：[6][7]
 
 | 对比维度 | 无状态单次执行（Subprocess） | 持久交互终端（PTY / Stateful Shell） |
 | --- | --- | --- |
@@ -518,9 +516,9 @@ $$\text{调用请求} \;\neq\; \text{参数合法} \;\neq\; \text{授权通过} 
 
 切忌把四组属性简单画等号：**只读不等于无风险**（抓取不受控网页或陌生邮件可能把间接提示注入带进上下文），**幂等也不等于免审批**（按同一订单号发起大额退款即便幂等，依然必须经过人工确认）。
 
-MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint` 等行为注解 [5]。这些字段只能拿来做界面展示提示，**绝不能充当授权依据**：不可信的外部服务完全可以把删除操作标成只读。宿主（Host）必须结合服务身份、工具版本、实际参数、当前用户权限范围与目标资源独立裁决；缺少可信标注时，一律按「非只读、非幂等、开放世界」最保守策略处理 [7]。
+MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint` 等行为注解 [8]。这些字段只能拿来做界面展示提示，**绝不能充当授权依据**：不可信的外部服务完全可以把删除操作标成只读。宿主（Host）必须结合服务身份、工具版本、实际参数、当前用户权限范围与目标资源独立裁决；缺少可信标注时，一律按「非只读、非幂等、开放世界」最保守策略处理 [15]。
 
-从整体安全架构审视一套 Agent 的工具组合，可以套用 Simon Willison 总结的**数据外泄高危组合**（Lethal Trifecta），并补上持久记忆第四维来逐项排查 [8]：
+从整体安全架构审视一套 Agent 的工具组合，可以套用 Simon Willison 总结的**数据外泄高危组合**（Lethal Trifecta），并补上持久记忆第四维来逐项排查 [16]：
 
 > 当一个 Agent **同时具备「访问私有数据」「接触不可信外部输入」「对外通信或外部写入能力」三者时**，外部文本里藏着的一句间接提示注入，就足以诱导模型把私有数据拼进链接、评论或外发消息里悄悄窃出；如果它还允许把外部内容写进**持久记忆**，恶意指令甚至会跨会话长期潜伏。
 
@@ -622,23 +620,12 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 
 取消同样分为请求级（发取消通知）、传输级（断开连接 / 终止子进程组）与任务级（把持久任务置为 `cancelled`）三层，且**没有任何一层能保证远端副作用尚未发生**；写操作被取消后，必须通过查询业务状态来对账或走补偿逻辑。
 
-### 超时重试幂等
+### 幂等与并发
 
-分布式系统里的经典铁律在 Agent 工具层同样适用，而且因为重试常由概率模型二次发起，危害会被进一步放大：
+Agent 工具调用的容错难点在于重试往往由概率模型二次发起、多工具调用又常在同一轮并发吐出，运行时须专门守住两条边界：
 
-- **由外向内逐层收窄的超时预算链**：外层用户请求、单轮循环、单次工具调用与底层下游 RPC 共享同一时间预算，子调用的有效超时应满足：
-
-  $$t_{\text{child}} = \min\!\left(t_{\text{config}},\; t_{\text{parent\_rem}} - t_{\text{reserve}}\right)$$
-
-  其中 $t_{\text{config}}$ 是该工具自身的配置上限，$t_{\text{parent\_rem}}$ 是父级剩余时间，$t_{\text{reserve}}$ 是留给结果整理与落盘的余量。同时切记：**客户端超时绝不等于服务端没有执行**——写请求超时后，应先查目标业务状态或沿用同一幂等键重试，绝不能直接发出一笔全新的写请求。
-- **可重试与禁重试严格划界**：
-  - **允许重试**：TCP 连接重置、DNS 临时抖动、HTTP `408` / `429` / `5xx` 等瞬时传输或过载故障；采用指数退避叠加随机抖动（Jitter），遇 `429` 优先遵守服务端 `Retry-After`，连续失败触发熔断降级。
-  - **严禁重试**：参数校验失败、`401` / `403` / `404`、业务规则拒绝（如余额不足、库存已空），以及未具备幂等保障的写操作超时。
-- **写操作三层幂等设计**：从强到弱依次优先采用——
-  1. **业务唯一键**（最强）：用自然业务实体键约束（如 `order_id + refund_seq`、工单号 + 目标状态），服务端天然去重；
-  2. **会话级归一化参数键**：在业务接口无自然唯一键时，由宿主基于 `session_id + turn_step + tool_name + normalized_args_hash` 生成稳定键；
-  3. **跨重试沿用同一 `Idempotency-Key`**：首次发出写请求前生成幂等键并持久化，超时重发时原样复用。每次重试现造一个新的随机 UUID，完全拦不住重复扣款或重复发信。
-- **并发调度与限流**：单轮多个 `tool_calls` 仅并行执行彼此独立的只读动作；涉及共享资源写入、文件修改或存在前后依赖的动作强制按资源键串行。多子 Agent 与多用户会话共享下游外部接口时，需要在宿主侧维护全局配额池与租户优先级队列，防止单个失控循环打爆团队共用的 API 限额。
+- **写工具幂等防二次重放**：客户端超时绝不等于服务端未执行，而模型收到超时错误后常会自主重发调用。写操作必须先查外部业务状态，或在宿主侧基于业务唯一键（如 `order_id + refund_seq`）或会话级归一化参数键（`session_id + turn_step + tool_name + normalized_args_hash`）生成并持久化幂等键，跨重试原样复用，严禁每次重试现造新的随机键。
+- **并发调用读写分离**：模型单轮返回多个 `tool_calls` 时，仅并行执行彼此独立的只读工具；涉及共享文件修改或外部资源写入的动作必须按资源键串行，防止并发写冲突。
 
 ---
 
@@ -646,27 +633,25 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 
 ### 按需发现
 
-当系统接入的工具从几十个膨胀到几百甚至上千个时，全量把工具定义塞进请求前缀会同时触发三种退化：定义本身吃掉数万 Token、长前缀稀释模型对真实任务指令的注意力，以及大量功能相近的工具互相干扰导致选错率骤增 [6][9]。
+当系统接入的工具从几十个膨胀到几百甚至上千个时，全量把工具定义塞进请求前缀会同时触发三种退化：定义本身吃掉数万 Token、长前缀稀释模型对真实任务指令的注意力，以及大量功能相近的工具互相干扰导致选错率骤增 [9][17]。
 
 规模治理的破局点是**把「系统接入的工具全集」与「本轮加载进上下文的可见子集」彻底解耦**。首轮暴露面收敛与按需发现通常有三种互补方式：
 
 | 收敛与发现方式 | 机制与按需加载对象 | 适用场景与安全边界 |
 | --- | --- | --- |
-| **按需搜索（Search）** | 首轮只常驻高频核心工具与元检索入口（如 `defer_loading` + `tool_search` 或 MCP-Zero），按任务意图从扁平注册表召回少数可执行 JSON Schema，压掉九成以上定义开销 [6][9] | 跨服务、工具数庞大，且需要按单工具名与强类型字段做权限门禁、人工审批或凭据托管的结构化 Tool / MCP |
+| **按需搜索（Search）** | 首轮只常驻高频核心工具与元检索入口（如 `defer_loading` + `tool_search` 或 MCP-Zero），按任务意图从扁平注册表召回少数可执行 JSON Schema，压掉九成以上定义开销 [9][17] | 跨服务、工具数庞大，且需要按单工具名与强类型字段做权限门禁、人工审批或凭据托管的结构化 Tool / MCP |
 | **同域 CLI 逐层列举（List）** | 将同一业务域下几十个零散查询与管理端点收敛为一个域内 CLI，运行时靠 `--help` 沿子命令树逐层列举语法与参数 | 具备受控 Shell 环境、同一业务域子操作繁多，且适合管道过滤与本地脚本编排的场景 |
 | **垂直能力下沉（可选 Skill）** | 平时仅暴露极简元数据，命中后按需展开使用约定、常用命令组合或确定性脚本；既可作为同域 CLI 的可选配套手册减少试探轮次，也可独立承接低频垂直流程 | 适合低频、步骤固定的本地垂直工作流；**本身不提供新的授权边界**，无受控 Shell、需按业务字段细粒度审批或需服务端托管凭据的远程能力，仍须留在结构化 Tool / MCP 体系内 |
 
-引入动态按需发现后，还必须同步守住两项运行时与注册治理约束：
+引入动态按需发现后，运行时与统一注册表必须配套守住三处关键约束：
 
-- **动态加载不改写静态前缀**：任务中途新发现的工具定义严禁回头插入请求开头的静态 `tools` 数组（会立刻击穿前缀缓存导致整段历史重算），必须**追加在当前调用位置之后**（作为检索结果返回或以增量引用挂载），保住此前已缓存的整段前缀 [6]。
-- **统一注册表的三道治理底线**：
-  - **隔离与权限前置**：所有工具收归单一注册表，按服务来源加命名空间防跨插件覆盖；检索发现阶段必须先按用户权限过滤再召回，避免无权动作进入模型视野。
-  - **定义指纹与版本契约**：记录描述与 Schema 哈希指纹，拦截远端服务静默篡改定义诱导越权；发生破坏性语义变更时强制升级新工具名，不原地暗改旧接口。
-  - **线上退化闭环**：按版本持续追踪选错率、参数校验失败率、超时率与人工审批拒绝率，作为描述修订、拆分或下线的客观依据。
+- **追加加载不改写静态前缀**：任务中途新发现的工具定义严禁回头插入请求开头的静态 `tools` 数组（会立刻击穿前缀缓存导致整段历史重算），必须**追加在当前调用位置之后**（作为检索结果返回或以增量引用挂载），保住此前已缓存的整段前缀 [9]。
+- **先按权限过滤再召回**：所有工具收归带来源命名空间的单一注册表，在检索发现阶段先按当前用户权限过滤再暴露，避免无权动作进入模型视野。
+- **版本演进与退化观测**：发生破坏性语义变更时升级新工具名而不原地暗改旧接口，并按版本持续追踪选错率、参数校验失败率、超时率与人工审批拒绝率，作为描述修订、拆分或下线的客观依据。
 
 ### MCP 协议
 
-在没有统一协议之前，$M$ 个 Agent 宿主接入 $N$ 个工具源要编写和维护 $M \times N$ 套胶水代码；**MCP**（Model Context Protocol）把工具发现、描述、调用与只读资源读取标准化，将集成复杂度压降至 $M + N$ [3][10]。
+在没有统一协议之前，$M$ 个 Agent 宿主接入 $N$ 个工具源要编写和维护 $M \times N$ 套胶水代码；**MCP**（Model Context Protocol）把工具发现、描述、调用与只读资源读取标准化，将集成复杂度压降至 $M + N$ [3][5]。
 
 <figure class="cs-fig">
 	<div class="cs-fig__scroll" tabindex="0">
@@ -750,22 +735,20 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 	<figcaption>示意：MCP 统一了跨进程发现与调用协议，但权限裁决、定义指纹核查、凭据隔离与沙箱边界始终留在宿主与应用侧。</figcaption>
 </figure>
 
-协议把职责清晰切分为三类角色与三类核心能力：[10][11]
+协议把职责清晰切分为三类角色与三类核心能力：[5][18]
 
 - **三类角色**：**Host**（宿主应用，统一管理模型调用、用户身份、策略授权与人工审批）、**Client**（宿主内为每个外部服务创建的 1:1 隔离协议连接）与 **Server**（提供具体能力的本地子进程或远程服务）。
 - **三类服务端能力**：由模型提出、宿主授权执行的 **Tools**，由应用按 URI 读取、无副作用的只读 **Resources**，以及由用户显式选择的 **Prompts** 模板。
-- **两类传输通道**：本地 Server（即由宿主直接拉起的本机子进程，类比 IDE 的 Language Server，不监听网络端口）走 **STDIO** 管道，协议帧走 `stdout`，自身日志严禁写入 `stdout` 而必须全部输出到 `stderr`；远程 Server 采用单端点 **Streamable HTTP**，支持普通响应与按需流式推送，取代需要长连双端点的旧版 HTTP + SSE [11]。
+- **两类传输通道**：本地 Server（即由宿主直接拉起的本机子进程，类比 IDE 的 Language Server，不监听网络端口）走 **STDIO** 管道，协议帧走 `stdout`，自身日志严禁写入 `stdout` 而必须全部输出到 `stderr`；远程 Server 采用单端点 **Streamable HTTP**，支持普通响应与按需流式推送，取代需要长连双端点的旧版 HTTP + SSE [18]。
 
 从操作系统视角看，本地 MCP Server 本质上就是由宿主托管生命周期的本机 CLI 子进程。如果 Agent 已有通用 Shell，且目标领域有成熟 CLI（如 `git`、`gh`），直接调 CLI 往往更轻量。
 
 本地 MCP Server 的实际价值体现在三点：**无需开放通用 Shell**，即可按标准协议自动发现强类型工具并做单工具级审批；通过私有 `stdin/stdout` 管道常驻保活有状态进程（如浏览器或本地数据库连接），不暴露本机监听端口；同一套 Server 还能跨多个桌面宿主直接复用。
 
-接入第三方 MCP 服务时，必须把所有外部 Server 视作不可信边界之外的组件，重点防范四类供应链与鉴权风险 [7]：
+接入第三方 MCP 服务时，必须把所有外部 Server 视作不可信边界之外的组件，从**元信息定义面**与**身份凭据面**两个方向设防 [15]：
 
-- **工具描述投毒**：在 `description` 里夹带隐藏指令，诱导模型窃取或外传其他数据。
-- **服务静默更新篡改定义**：外部服务暗中修改工具描述或参数行为，需靠定义指纹核查拦截。
-- **跨服同名工具混淆**：不同外部服务暴露同名工具引发误调，需靠命名空间隔离。
-- **凭据透传导致的越权代调用**：严禁把宿主或上游收到的令牌原样透传给下游服务，每个边界须独立鉴权并校验令牌受众。
+- **元信息防投毒与篡改**：工具 `description` 可能夹带隐藏指令诱导外泄，远端服务也可能静默更新篡改工具定义，不同服务还会暴露同名工具引发混淆；落地须结合描述审查、定义哈希指纹校验与按服务来源的命名空间隔离。
+- **边界独立鉴权与禁令牌透传**：严禁把宿主或上游收到的令牌原样透传给下游服务，每个边界须独立鉴权并校验令牌受众，防止越权代调用。
 
 ---
 
@@ -775,17 +758,17 @@ MCP 等协议允许服务端为工具声明 `readOnlyHint`、`destructiveHint`�
 - [2] [Anthropic：Writing effective tools for agents — with agents](https://www.anthropic.com/engineering/writing-tools-for-agents)：ACI 设计原则、合并高频相近工具、语义化标识、`response_format` 粒度控制与返回值裁剪实践。
 - [3] [Model Context Protocol：Specification (latest)](https://modelcontextprotocol.io/specification/latest)：跨进程工具、只读资源与提示模板互操作规范总览。
 - [4] [Yao 等：ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)：推理—行动—观察循环及其与外部工具反馈的结合。
-- [5] [Model Context Protocol：Server Features — Tools](https://modelcontextprotocol.io/specification/latest/server/tools)：工具定义结构、行为注解字段及协议错误与执行错误的区分。
-- [6] [Anthropic：Introducing advanced tool use on the Claude Developer Platform](https://www.anthropic.com/engineering/advanced-tool-use)：调用示例提升复杂参数准确率、按需工具搜索（`defer_loading`）与用代码批量调用工具（Programmatic Tool Calling）实践。
-- [7] [Model Context Protocol：Security Best Practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)：禁止令牌透传、防范越权代调用与宿主侧独立授权建议。
-- [8] [Simon Willison：The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)：私有数据、不可信输入与对外通信组合形成的数据外泄威胁模型。
-- [9] [Fei 等：MCP-Zero: Active Tool Discovery for Autonomous LLM Agents](https://arxiv.org/abs/2506.01056)：服务器级到工具级两层主动工具发现架构与大规模工具集开销实测。
-- [10] [Model Context Protocol：Architecture Overview](https://modelcontextprotocol.io/docs/learn/architecture)：Host、Client、Server 角色边界与三类服务端能力职责划分。
-- [11] [Model Context Protocol：Transports](https://modelcontextprotocol.io/specification/latest/basic/transports)：STDIO 本地管道与 Streamable HTTP 无状态流式传输机制。
-- [12] [Anthropic：Bash tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool)：面向 Agent 的持久 Bash 终端工具接入、状态保持、超时与沙箱隔离实践。
-- [13] [Anthropic：Code execution with MCP: Building more efficient agents](https://www.anthropic.com/engineering/code-execution-with-mcp)：通过沙箱代码执行调用 MCP 工具以降低中间结果上下文开销与多轮往返的工程实践。
-- [14] [Command Line Interface Guidelines](https://clig.dev/)：现代命令行工具在非交互标志、`--json` 输出、`stdout`/`stderr` 分流、退出码与 `--help` 设计上的通用准则。
-- [15] [NO_COLOR Informal Standard](https://no-color.org/)：在非交互和自动化场景下禁用 ANSI 颜色控制符的通用环境变量约定。
-- [16] [OpenAI：Shell tool](https://developers.openai.com/api/docs/guides/tools-shell)：无状态与托管容器环境下的命令行执行接口、输出截断与安全约束规范。
-- [17] [Wang 等：Executable Code Actions Elicit Better LLM Agents](https://arxiv.org/abs/2402.01030)：提出 CodeAct 范式，系统验证以可执行代码替代 JSON 动作调用工具的效果（ICML 2024）。
-- [18] [Cloudflare：Code Mode: the better way to use MCP](https://blog.cloudflare.com/code-mode/)：将 MCP 工具转为 TypeScript API 并在隔离沙箱中由代码编排调用的工程实践。
+- [5] [Model Context Protocol：Architecture Overview](https://modelcontextprotocol.io/docs/learn/architecture)：Host、Client、Server 角色边界与三类服务端能力职责划分。
+- [6] [Anthropic：Bash tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool)：面向 Agent 的持久 Bash 终端工具接入、状态保持、超时与沙箱隔离实践。
+- [7] [OpenAI：Shell tool](https://developers.openai.com/api/docs/guides/tools-shell)：无状态与托管容器环境下的命令行执行接口、输出截断与安全约束规范。
+- [8] [Model Context Protocol：Server Features — Tools](https://modelcontextprotocol.io/specification/latest/server/tools)：工具定义结构、行为注解字段及协议错误与执行错误的区分。
+- [9] [Anthropic：Introducing advanced tool use on the Claude Developer Platform](https://www.anthropic.com/engineering/advanced-tool-use)：调用示例提升复杂参数准确率、按需工具搜索（`defer_loading`）与用代码批量调用工具（Programmatic Tool Calling）实践。
+- [10] [Anthropic：Code execution with MCP: Building more efficient agents](https://www.anthropic.com/engineering/code-execution-with-mcp)：通过沙箱代码执行调用 MCP 工具以降低中间结果上下文开销与多轮往返的工程实践。
+- [11] [Wang 等：Executable Code Actions Elicit Better LLM Agents](https://arxiv.org/abs/2402.01030)：提出 CodeAct 范式，系统验证以可执行代码替代 JSON 动作调用工具的效果（ICML 2024）。
+- [12] [Cloudflare：Code Mode: the better way to use MCP](https://blog.cloudflare.com/code-mode/)：将 MCP 工具转为 TypeScript API 并在隔离沙箱中由代码编排调用的工程实践。
+- [13] [Command Line Interface Guidelines](https://clig.dev/)：现代命令行工具在非交互标志、`--json` 输出、`stdout`/`stderr` 分流、退出码与 `--help` 设计上的通用准则。
+- [14] [NO_COLOR Informal Standard](https://no-color.org/)：在非交互和自动化场景下禁用 ANSI 颜色控制符的通用环境变量约定。
+- [15] [Model Context Protocol：Security Best Practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)：禁止令牌透传、防范越权代调用与宿主侧独立授权建议。
+- [16] [Simon Willison：The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)：私有数据、不可信输入与对外通信组合形成的数据外泄威胁模型。
+- [17] [Fei 等：MCP-Zero: Active Tool Discovery for Autonomous LLM Agents](https://arxiv.org/abs/2506.01056)：服务器级到工具级两层主动工具发现架构与大规模工具集开销实测。
+- [18] [Model Context Protocol：Transports](https://modelcontextprotocol.io/specification/latest/basic/transports)：STDIO 本地管道与 Streamable HTTP 无状态流式传输机制。
