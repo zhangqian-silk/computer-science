@@ -104,7 +104,7 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 			items: [
 				{
 					text: '骨架与演进',
-					collapsed: false,
+					collapsed: true,
 					items: [
 						{ text: '最小 Decoder 与 KV Cache', link: '/ai/infra/mini-transformer-and-kv-cache' },
 						{ text: '现代 Decoder 的 Infra 演进', link: '/ai/infra/modern-decoder-evolution' }
@@ -112,7 +112,7 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 				},
 				{
 					text: '推理系统',
-					collapsed: false,
+					collapsed: true,
 					items: [
 						{ text: '推理带宽、量化与分页 KV', link: '/ai/infra/inference-bandwidth-and-kv-paging' },
 						{ text: '在线推理调度与引擎架构', link: '/ai/infra/serving-scheduling-and-engines' }
@@ -120,7 +120,7 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 				},
 				{
 					text: '训练系统',
-					collapsed: false,
+					collapsed: true,
 					items: [
 						{ text: '单卡训练显存与 Roofline', link: '/ai/infra/training-memory-and-roofline' },
 						{ text: '分布式训练与 5D 并行', link: '/ai/infra/distributed-training-parallelism' }
@@ -128,7 +128,7 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 				},
 				{
 					text: '硬件与算子',
-					collapsed: false,
+					collapsed: true,
 					items: [
 						{ text: 'GPU 执行模型与 Triton 算子', link: '/ai/infra/gpu-and-triton-kernels' }
 					]
@@ -157,7 +157,7 @@ function buildAiSidebar(activeLayer: AiLayer): DefaultTheme.SidebarItem[] {
 const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 	{
 		text: '操作系统',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '程序的内存布局', link: '/fundamentals/os/memory_layout' },
 			{ text: '从进程启动到 main', link: '/fundamentals/os/process_startup_to_main' },
@@ -166,7 +166,7 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '计算机网络',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '网络分层模型', link: '/fundamentals/network/network' },
 			{ text: 'IP 协议', link: '/fundamentals/network/ip' },
@@ -178,7 +178,7 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '编译与链接',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '编译与链接路线', link: '/fundamentals/compilation' },
 			{ text: '经典编译流水线', link: '/fundamentals/compiler/classic-pipeline' },
@@ -191,7 +191,7 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '形式化方法',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '形式化方法全景', link: '/fundamentals/formal-methods/overview' },
 			{ text: '状态迁移系统', link: '/fundamentals/formal-methods/transition-systems' },
@@ -205,7 +205,7 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '数据结构与算法',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '布隆过滤器', link: '/fundamentals/data_structures/bloom_filter' },
 			{ text: 'Trie 前缀树', link: '/fundamentals/data_structures/trie' },
@@ -217,7 +217,7 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '通用基础',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '缓存原理与一致性', link: '/fundamentals/cache' },
 			{ text: '字符编码', link: '/fundamentals/character_encoding' },
@@ -229,7 +229,7 @@ const fundamentalsSidebar: DefaultTheme.SidebarItem[] = [
 const languageSidebar: DefaultTheme.SidebarItem[] = [
 	{
 		text: '运行时与编译',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: 'GMP 调度模型', link: '/language/golang/runtime/gmp' },
 			{ text: '垃圾回收（GC）', link: '/language/golang/runtime/gc' },
@@ -239,7 +239,7 @@ const languageSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '类型与数据结构',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '基础类型', link: '/language/golang/type/base' },
 			{ text: '数组与切片', link: '/language/golang/type/array & slice' },
@@ -250,7 +250,7 @@ const languageSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '控制流',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: 'Defer', link: '/language/golang/control_flow/defer' },
 			{ text: 'Panic 与 Recover', link: '/language/golang/control_flow/panic & recover' },
@@ -260,7 +260,7 @@ const languageSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '标准库与并发',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: 'Context', link: '/language/golang/package/context' },
 			{ text: 'Sync 同步原语', link: '/language/golang/package/sync' }
@@ -271,7 +271,7 @@ const languageSidebar: DefaultTheme.SidebarItem[] = [
 const middlewareSidebar: DefaultTheme.SidebarItem[] = [
 	{
 		text: 'Redis',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '概览', link: '/middleware/redis/redis' },
 			{ text: '数据结构', link: '/middleware/redis/data_type' },
@@ -285,7 +285,7 @@ const middlewareSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: 'MySQL',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '执行架构', link: '/middleware/mysql/execution' },
 			{ text: '存储引擎', link: '/middleware/mysql/storage' },
@@ -298,7 +298,7 @@ const middlewareSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '消息队列',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '消息队列概览', link: '/middleware/mq/mq' },
 			{ text: 'Kafka', link: '/middleware/mq/kafka' },
@@ -307,7 +307,7 @@ const middlewareSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '文档与协调服务',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: 'MongoDB', link: '/middleware/mongodb' },
 			{ text: 'ZooKeeper', link: '/middleware/zookeeper' }
@@ -318,7 +318,7 @@ const middlewareSidebar: DefaultTheme.SidebarItem[] = [
 const distributedSidebar: DefaultTheme.SidebarItem[] = [
 	{
 		text: '理论与共识',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '分布式理论', link: '/distributed/theory' },
 			{ text: '分布式协议', link: '/distributed/protocol' }
@@ -326,7 +326,7 @@ const distributedSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '分布式基础设施',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '分布式锁', link: '/distributed/lock' },
 			{ text: 'Redis 分布式锁', link: '/distributed/lock_redis' },
@@ -340,14 +340,14 @@ const distributedSidebar: DefaultTheme.SidebarItem[] = [
 const systemDesignSidebar: DefaultTheme.SidebarItem[] = [
 	{
 		text: '方法论',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '设计可扩展分布式系统的方法论', link: '/system_design/scalable-distributed-systems' }
 		]
 	},
 	{
 		text: '通用机制',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '负载均衡', link: '/system_design/base/high_availability/load_balancing' },
 			{ text: '限流', link: '/system_design/base/high_availability/rate_limiting' },
@@ -361,7 +361,7 @@ const systemDesignSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '核心组件',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '规则引擎', link: '/system_design/components/rule_engine/rule_engine' },
 			{ text: 'Rete 工程化落地', link: '/system_design/components/rule_engine/rete' }
@@ -369,7 +369,7 @@ const systemDesignSidebar: DefaultTheme.SidebarItem[] = [
 	},
 	{
 		text: '业务专题',
-		collapsed: false,
+		collapsed: true,
 		items: [
 			{ text: '营销系统', link: '/system_design/scenarios/marketing/marketing_system' }
 		]
