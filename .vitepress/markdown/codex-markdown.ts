@@ -4,6 +4,41 @@ import type Token from 'markdown-it/lib/token.mjs'
 const SKIP_HTML_TAGS = new Set(['svg', 'pre', 'code', 'a', 'script', 'style', 'sup'])
 const REF_ITEM_PREFIX = /^\[(\d+)\]\s*/
 const CITE_RE = /\[(\d+)\]/g
+const CJK_LETTER_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+const CJK_PUNCT_RE = /[\u3001-\u303F\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF60“”‘’]/
+const CJK_PATCHED = Symbol('cs_cjk_emphasis_patched')
+
+/**
+ * 修正 CommonMark 在中文无空格排版下的 `*` / `**` 定界符判定盲区：
+ * 当闭合 `**` 前紧贴全角标点（如 `）`、`”`、`》`）且后紧跟中文字符，
+ * 或起始 `**` 前紧贴中文字符且后紧跟标点时，按中文排版习惯允许正常开合。
+ * 仅作用于 `*`（0x2A），不影响下划线 `_`、代码块、行内代码与数学公式。
+ */
+function installCjkFriendlyEmphasis(md: MarkdownIt) {
+	const proto = md.inline.State.prototype as typeof md.inline.State.prototype & {
+		[CJK_PATCHED]?: boolean
+	}
+	if (proto[CJK_PATCHED]) return
+	proto[CJK_PATCHED] = true
+
+	const origScanDelims = proto.scanDelims
+	proto.scanDelims = function (start: number, canSplitWord: boolean) {
+		const res = origScanDelims.call(this, start, canSplitWord)
+		if (this.src.charCodeAt(start) !== 0x2A) return res
+
+		const posAfter = start + res.length
+		const lastCh = start > 0 ? this.src[start - 1] : ' '
+		const nextCh = posAfter < this.posMax ? this.src[posAfter] : ' '
+
+		if (!res.can_open && !/\s/.test(nextCh) && (CJK_LETTER_RE.test(lastCh) || CJK_PUNCT_RE.test(nextCh))) {
+			res.can_open = true
+		}
+		if (!res.can_close && !/\s/.test(lastCh) && (CJK_LETTER_RE.test(nextCh) || CJK_PUNCT_RE.test(lastCh))) {
+			res.can_close = true
+		}
+		return res
+	}
+}
 
 function replaceHtmlBlockCitations(
 	html: string,
@@ -242,6 +277,7 @@ function installCitationLinks(md: MarkdownIt) {
  * 仅作用于 markdown-it 生成的文档元素，不侵入自定义 Vue 组件与显式声明类名的 HTML。
  */
 export function installCodexMarkdown(md: MarkdownIt) {
+	installCjkFriendlyEmphasis(md)
 	installCitationLinks(md)
 
 	md.renderer.rules.table_open = () => {
